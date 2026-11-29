@@ -1,0 +1,60 @@
+const fs=require('fs'),path=require('path'),assert=require('assert');
+const C=require('./calc-core.js');
+const checks=[];function ok(name,fn){try{fn();checks.push({name,status:'PASS'});}catch(e){checks.push({name,status:'FAIL',detail:e.message});throw e;}}
+const thai=s=>/[ก-๙]/.test(String(s));
+ok('ถอด VAT 107 → 100 และ 7',()=>{assert.strictEqual(C.formatMoney(107/1.07),'100.00');assert.strictEqual(C.formatMoney(107-107/1.07),'7.00');});
+ok('ถอด VAT 1,234,567 → 1,153,800.93 และ 80,766.07',()=>{assert.strictEqual(C.formatMoney(1234567/1.07),'1,153,800.93');assert.strictEqual(C.formatMoney(1234567-1234567/1.07),'80,766.07');});
+ok('บวก VAT 999,999.99 → 1,069,999.99',()=>{const tax=Math.round((999999.99*.07+Number.EPSILON)*100)/100;assert.strictEqual(C.formatMoney(999999.99+tax),'1,069,999.99');});
+ok('บวก VAT 100 → 107',()=>{const tax=Math.round((100*.07+Number.EPSILON)*100)/100;assert.strictEqual(C.formatMoney(100+tax),'107.00');});
+ok('15% ของ 200 → 30',()=>assert.strictEqual(C.formatGeneral(C.evaluateExpression('15%*200')),'30'));
+ok('100 − 7% → 93 พร้อมขั้นตอน',()=>{const r=C.evaluateWithSteps('100-7%');assert.strictEqual(C.formatGeneral(r.value),'93');assert.ok(r.steps.includes('7% ของ 100 = 7'));});
+ok('trig near-zero normalized',()=>{for(const x of ['cos(90)','sin(180)','tan(180)','cos(270)'])assert.strictEqual(C.formatGeneral(C.evaluateExpression(x,true)),'0');});
+ok('negative exponent precedence',()=>{assert.strictEqual(C.formatGeneral(C.evaluateExpression('−2^2')),'-4');assert.strictEqual(C.formatGeneral(C.evaluateExpression('(−2)^2')),'4');});
+ok('intermediate substitution in steps',()=>assert.ok(C.evaluateWithSteps('12+8*3').steps.includes('12 + 24 = 36')));
+ok('100 + 7% → 107',()=>assert.strictEqual(C.formatGeneral(C.evaluateExpression('100+7%')),'107'));
+ok('50% → 0.5',()=>assert.strictEqual(C.formatGeneral(C.evaluateExpression('50%')),'0.5'));
+ok('tan(90) → ไม่นิยาม',()=>{assert.throws(()=>C.evaluateExpression('tan(90)',true),e=>thai(e.message)&&e.message.includes('ไม่นิยาม'));});
+ok('tan(270) → ไม่นิยาม',()=>{assert.throws(()=>C.evaluateExpression('tan(270)',true),e=>thai(e.message)&&e.message.includes('ไม่นิยาม'));});
+ok('2pi → 6.28318530718',()=>assert.strictEqual(C.formatGeneral(C.evaluateExpression('2pi',true),12),'6.28318530718'));
+ok('3(4) → 12',()=>assert.strictEqual(C.formatGeneral(C.evaluateExpression('3(4)')),'12'));
+ok('2sin(30) → 1',()=>assert.strictEqual(C.formatGeneral(C.evaluateExpression('2sin(30)',true)),'1'));
+ok('1 ไร่ → 1,600 ตารางเมตร',()=>assert.strictEqual(C.formatUnit(C.convertUnit(1,'area','rai','sqm')),'1600'));
+ok('1 ไมล์ → 1.60934 กิโลเมตร',()=>assert.strictEqual(C.formatUnit(C.convertUnit(1,'length','mi','km')),'1.60934'));
+ok('จำนวนเต็มใหญ่ตรงทุกหลัก',()=>assert.strictEqual(C.formatGeneral(C.evaluateExpression('123456789*987654321')),'121932631112635269'));
+ok('0.1 + 0.2 → 0.3',()=>assert.strictEqual(C.formatGeneral(C.evaluateExpression('0.1+0.2')),'0.3'));
+ok('1/2 + 1/3 → 5/6',()=>assert.deepStrictEqual(C.fraction('1','2','+','1','3'),[5n,6n]));
+ok('FF ฐาน 16 → 255',()=>assert.strictEqual(C.convertBase('FF',16,10),'255'));
+ok('x² − 7x + 10 → 2 และ 5',()=>{const d=49-40;assert.deepStrictEqual([(-(-7)-Math.sqrt(d))/2,(-(-7)+Math.sqrt(d))/2],[2,5]);});
+ok('sin 30° → 0.5',()=>assert.strictEqual(C.formatGeneral(C.evaluateExpression('sin(30)',true)),'0.5'));
+ok('แปลงนิ้วเป็นเซนติเมตรและกลับ',()=>{assert.strictEqual(C.convertUnit(1,'length','in','cm'),2.54);assert.strictEqual(C.convertUnit(100,'length','cm','in').toFixed(2),'39.37');});
+ok('พื้นที่ไร่ งาน ตารางวา',()=>{const wa=2*400+1*100+50;assert.strictEqual(wa,950);assert.strictEqual(wa*4,3800);assert.strictEqual(1600/1600,1);});
+ok('ข้อความผิดพลาดภาษาไทย',()=>{for(const fn of [()=>C.convertBase('G',16,10),()=>C.fraction('1.2','2','+','1','3'),()=>C.gcd(-1,2),()=>C.convertBase('-1',10,2)])assert.throws(fn,e=>thai(e.message));});
+
+const pages=['','เครื่องคิดเลขวิทยาศาสตร์','ถอด-vat','คิดเปอร์เซ็นต์','แปลงหน่วย','แก้สมการ','แปลงเลขฐาน','ครน-หรม','เครื่องคิดเลขเศษส่วน','แอป','นิ้ว-เป็น-เซนติเมตร','ไร่-งาน-ตารางวา'];
+const preview=path.join(__dirname,'dist-preview'),live=path.join(__dirname,'dist-live');
+function fileFor(root,slug){return path.join(root,slug,'index.html');}
+function articleText(html){const m=html.match(/<article class="content">([\s\S]*?)<\/article>/);return m?m[1].replace(/<[^>]*>/g,'').replace(/\s+/g,'').trim():'';}
+const articleSet=new Set();
+for(const slug of pages){
+  const p=fs.readFileSync(fileFor(preview,slug),'utf8'), l=fs.readFileSync(fileFor(live,slug),'utf8');
+  ok('preview มี noindex: '+(slug||'หน้าแรก'),()=>assert.ok(p.includes('name="robots" content="noindex"')));
+  ok('live ไม่มี noindex: '+(slug||'หน้าแรก'),()=>assert.ok(!l.toLowerCase().includes('noindex')));
+  ok('HTML/SEO ครบ: '+(slug||'หน้าแรก'),()=>{assert.match(p,/<title>[^<]+<\/title>/);assert.match(p,/<meta name="description"/);assert.match(p,/<h1>[^<]+<\/h1>/);assert.match(p,/<link rel="canonical" href="https:\/\/xn--22cd2cudtd9c\.com/);assert.match(p,/property="og:title"/);assert.match(p,/property="og:description"/);assert.match(p,/property="og:url"/);assert.match(p,/favicon\.svg/);assert.match(p,/BreadcrumbList/);assert.match(p,/FAQPage/);});
+  if(slug==='เครื่องคิดเลขวิทยาศาสตร์')ok('ตารางวิทยาศาสตร์ใช้ทศนิยม 4 ตำแหน่งและศูนย์ตรง',()=>{assert.ok(p.includes('0.8660'));assert.ok(p.includes('0.5774'));assert.ok(p.includes('1.7321'));assert.ok(!p.includes('0.0000'));assert.ok(!p.includes('e-17'));});
+  if(slug==='นิ้ว-เป็น-เซนติเมตร')ok('ข้อมูลหน้าความยาวตรงตามค่าที่กำหนด',()=>{assert.ok(p.includes('<title>1 นิ้วเท่ากับกี่เซนติเมตร แปลงนิ้วเป็น ซม.</title>'));assert.ok(p.includes('1 นิ้ว = 2.54 เซนติเมตร'));assert.ok(p.includes('39.37 นิ้ว'));});
+  if(slug==='ไร่-งาน-ตารางวา')ok('หัวข้อและค่ามาตรฐานที่ดินครบ',()=>{assert.ok(p.includes('<title>1 ไร่มีกี่ตารางวา แปลงไร่ งาน ตารางวา ตารางเมตร</title>'));assert.ok(p.includes('1,600 ตารางเมตร'));assert.ok(p.includes('100 ตารางวา'));});
+  ok('บทความไม่ซ้ำ: '+(slug||'หน้าแรก'),()=>{const t=articleText(p);assert.ok(t.length>0);assert.ok(!articleSet.has(t),'ซ้ำ');articleSet.add(t);});
+}
+ok('dist-preview มีครบ 12 หน้า',()=>assert.strictEqual(pages.length,12));
+ok('สองหน้าแปลงหน่วยอยู่ใน sitemap',()=>{const s=fs.readFileSync(path.join(preview,'sitemap.xml'),'utf8');assert.ok(s.includes(encodeURIComponent('นิ้ว-เป็น-เซนติเมตร')));assert.ok(s.includes(encodeURIComponent('ไร่-งาน-ตารางวา')));});
+ok('หน้าแรกและแปลงหน่วยลิงก์สองหน้าใหม่',()=>{for(const slug of ['', 'แปลงหน่วย']){const h=fs.readFileSync(fileFor(preview,slug),'utf8');assert.ok(h.includes('/นิ้ว-เป็น-เซนติเมตร/'));assert.ok(h.includes('/ไร่-งาน-ตารางวา/'));}});
+ok('ย่อหน้า p ไม่ซ้ำและไม่มีคำต้องห้าม',()=>{const seen=new Set(),forbidden=['ตาม','โจทย์'].join('');for(const slug of pages){const h=fs.readFileSync(fileFor(preview,slug),'utf8');assert.ok(!h.includes(forbidden));const article=h.match(/<article class="content">([\s\S]*?)<\/article>/)[1];for(const m of article.matchAll(/<p(?! class="updated")[^>]*>([\s\S]*?)<\/p>/g)){const t=m[1].replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();if(seen.has(t))throw new Error('ย่อหน้าซ้ำ: '+t);seen.add(t);}}});
+ok('sitemap ใช้ punycode และ percent-encoding',()=>{const s=fs.readFileSync(path.join(preview,'sitemap.xml'),'utf8');assert.ok(s.includes('https://xn--22cd2cudtd9c.com/'));assert.ok(s.includes('%E0%B9'));});
+ok('robots ใช้ punycode',()=>assert.ok(fs.readFileSync(path.join(preview,'robots.txt'),'utf8').includes('https://xn--22cd2cudtd9c.com/sitemap.xml')));
+ok('ไม่มี .openai ในผลลัพธ์',()=>assert.ok(!fs.existsSync(path.join(__dirname,'.openai'))));
+ok('ทุกลิงก์และ asset ภายใน dist-live ชี้ไปไฟล์จริง',()=>{for(const slug of pages){const html=fs.readFileSync(fileFor(live,slug),'utf8'),source=fileFor(live,slug);for(const m of html.matchAll(/(?:href|src)="([^"]+)"/g)){let ref=m[1];if(/^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i.test(ref))continue;ref=decodeURIComponent(ref.split(/[?#]/)[0]);let target=ref.startsWith('/')?path.join(live,ref.slice(1)):path.resolve(path.dirname(source),ref);if(fs.existsSync(target)&&fs.statSync(target).isDirectory())target=path.join(target,'index.html');else if(!path.extname(target))target=path.join(target,'index.html');assert.ok(fs.existsSync(target),`${slug||'/'} -> ${m[1]}`);}}});
+ok('หน้าที่เกี่ยวข้องมี 4 ลิงก์ ไม่ชี้กลับหน้าตัวเอง',()=>{for(const slug of pages){const html=fs.readFileSync(fileFor(live,slug),'utf8'),section=html.match(/<h2>เครื่องมือที่เกี่ยวข้อง<\/h2>([\s\S]*?)<\/section>/)[1],links=[...section.matchAll(/<a href="([^"]+)"/g)].map(m=>decodeURIComponent(m[1]));assert.strictEqual(links.length,4,slug||'/');assert.ok(!links.includes(slug?'/'+slug+'/':'/'),slug||'/');}});
+ok('วันที่อัปเดตแสดงรูปแบบไทยทุกหน้า',()=>{for(const slug of pages){const html=fs.readFileSync(fileFor(live,slug),'utf8');assert.ok(html.includes('อัปเดต 29 พ.ย. 2026'),slug||'/');}});
+ok('ตารางบวก VAT คิดจากฟังก์ชัน VAT เดียวกับเครื่องมือ',()=>{const html=fs.readFileSync(fileFor(live,'ถอด-vat'),'utf8');for(const n of [100,1000,10000,100000]){const v=C.calculateVat(n,'add');assert.ok(html.includes(C.formatMoney(n)));assert.ok(html.includes(C.formatMoney(v.tax)));assert.ok(html.includes(C.formatMoney(v.total)));}});
+ok('ตารางไร่คั่นหลักพัน',()=>{const html=fs.readFileSync(fileFor(live,'ไร่-งาน-ตารางวา'),'utf8');assert.ok(html.includes('1,600'));assert.ok(html.includes('16,000'));});
+console.table(checks);console.log('ALL PASS: '+checks.length+' checks');

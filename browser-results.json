@@ -1,0 +1,251 @@
+{
+  "browser": "Edge",
+  "results": [
+    {
+      "page": "หน้าแรก",
+      "kind": "home",
+      "viewport": "360x640",
+      "result": "คำตอบ = 93 · 7% = 0.07 · 7% ของ 100 = 7 · 100 − 7 = 93",
+      "play": "PASS",
+      "no_horizontal": "PASS",
+      "input_and_button_first_viewport": "PASS",
+      "console": "PASS"
+    },
+    {
+      "page": "วิทยาศาสตร์",
+      "kind": "scientific",
+      "viewport": "360x640",
+      "result": "คำตอบ = 0 · cos(90) = 0",
+      "play": "PASS",
+      "no_horizontal": "PASS",
+      "input_and_button_first_viewport": "PASS",
+      "console": "PASS"
+    },
+    {
+      "page": "ถอด VAT",
+      "kind": "vat",
+      "viewport": "360x640",
+      "result": "ราคาก่อน VAT = 1,153,800.93 บาท ·  · VAT = 80,766.07 บาท ·  · 1,234,567.00 ÷ 1.07 = 1,153,800.93 · 1,234,567.00 − 1,153,800.93 = 80,766.07",
+      "play": "PASS",
+      "no_horizontal": "PASS",
+      "input_and_button_first_viewport": "PASS",
+      "console": "PASS"
+    },
+    {
+      "page": "คิดเปอร์เซ็นต์",
+      "kind": "percent",
+      "viewport": "360x640",
+      "result": "30.00 คือ 15% ของ 200.00 · 15 ÷ 100 = 0.15 · 0.15 × 200.00 = 30.00",
+      "play": "PASS",
+      "no_horizontal": "PASS",
+      "input_and_button_first_viewport": "PASS",
+      "console": "PASS"
+    },
+    {
+      "page": "แปลงหน่วย",
+      "kind": "unit",
+      "viewport": "360x640",
+      "result": "1 นิ้ว = 2.54 เซนติเมตร · 1 × ค่ากลางของหน่วยต้นทาง · หารด้วยค่ากลางของหน่วยปลายทาง · ได้ 2.54 เซนติเมตร",
+      "play": "PASS",
+      "no_horizontal": "PASS",
+      "input_and_button_first_viewport": "PASS",
+      "console": "PASS"
+    },
+    {
+      "page": "แก้สมการ",
+      "kind": "equation",
+      "viewport": "360x640",
+      "result": "x = 2 หรือ 5 · Δ = b² − 4ac = 9 · x = (−b − √Δ) ÷ 2a = 2 · x = (−b + √Δ) ÷ 2a = 5",
+      "play": "PASS",
+      "no_horizontal": "PASS",
+      "input_and_button_first_viewport": "PASS",
+      "console": "PASS"
+    },
+    {
+      "page": "แปลงเลขฐาน",
+      "kind": "base",
+      "viewport": "360x640",
+      "result": "255 (ฐาน 10) · อ่าน FF ในฐาน 16 · แปลงค่าจำนวนเต็มเป็นฐาน 10 · ได้ 255",
+      "play": "PASS",
+      "no_horizontal": "PASS",
+      "input_and_button_first_viewport": "PASS",
+      "console": "PASS"
+    },
+    {
+      "page": "ครน-หรม",
+      "kind": "gcd",
+      "viewport": "360x640",
+      "result": "ห.ร.ม. = 6 · ค.ร.น. = 36 · ใช้การหารเอาเศษซ้ำเพื่อหา ห.ร.ม. · ใช้ผลคูณหารด้วย ห.ร.ม. เพื่อหา ค.ร.น. · ได้ ห.ร.ม. 6 และ ค.ร.น. 36",
+      "play": "PASS",
+      "no_horizontal": "PASS",
+      "input_and_button_first_viewport": "PASS",
+      "console": "PASS"
+    },
+    {
+      "page": "เศษส่วน",
+      "kind": "fraction",
+      "viewport": "360x640",
+      "result": "คำตอบ = 5/6 · ทำส่วนให้เหมาะกับเครื่องหมาย + · คำนวณเศษและส่วน · ตัดทอนด้วย ห.ร.ม. ได้ 5/6",
+      "play": "PASS",
+      "no_horizontal": "PASS",
+      "input_and_button_first_viewport": "PASS",
+      "console": "PASS"
+    },
+    {
+      "page": "แอป",
+      "kind": "app",
+      "viewport": "360x640",
+      "result": "คำตอบ = 7 · 3 + 4 = 7",
+      "play": "PASS",
+      "no_horizontal": "PASS",
+      "input_and_button_first_viewport": "PASS",
+      "console": "PASS"
+    },
+    {
+      "page": "นิ้วเป็นเซนติเมตร",
+      "kind": "inch",
+      "viewport": "360x640",
+      "result": "100 เซนติเมตร = 39.37 นิ้ว · ใช้บนมือถือแบบไม่ต้องต่อเน็ต ติดตั้ง MathCraft ฟรี",
+      "play": "PASS",
+      "no_horizontal": "PASS",
+      "input_and_button_first_viewport": "PASS",
+      "console": "PASS"
+    },
+    {
+      "page": "ไร่ งาน ตารางวา",
+      "kind": "area",
+      "viewport": "360x640",
+      "result": "950 ตารางวา · 3,800 ตารางเมตร · ใช้บนมือถือแบบไม่ต้องต่อเน็ต ติดตั้ง MathCraft ฟรี",
+      "play": "PASS",
+      "no_horizontal": "PASS",
+      "input_and_button_first_viewport": "PASS",
+      "console": "PASS"
+    },
+    {
+      "page": "หน้าแรก",
+      "kind": "home",
+      "viewport": "1280x900",
+      "result": "คำตอบ = 93 · 7% = 0.07 · 7% ของ 100 = 7 · 100 − 7 = 93",
+      "play": "PASS",
+      "no_horizontal": "PASS",
+      "input_and_button_first_viewport": "PASS",
+      "console": "PASS"
+    },
+    {
+      "page": "วิทยาศาสตร์",
+      "kind": "scientific",
+      "viewport": "1280x900",
+      "result": "คำตอบ = 0 · cos(90) = 0",
+      "play": "PASS",
+      "no_horizontal": "PASS",
+      "input_and_button_first_viewport": "PASS",
+      "console": "PASS"
+    },
+    {
+      "page": "ถอด VAT",
+      "kind": "vat",
+      "viewport": "1280x900",
+      "result": "ราคาก่อน VAT = 1,153,800.93 บาท ·  · VAT = 80,766.07 บาท ·  · 1,234,567.00 ÷ 1.07 = 1,153,800.93 · 1,234,567.00 − 1,153,800.93 = 80,766.07",
+      "play": "PASS",
+      "no_horizontal": "PASS",
+      "input_and_button_first_viewport": "PASS",
+      "console": "PASS"
+    },
+    {
+      "page": "คิดเปอร์เซ็นต์",
+      "kind": "percent",
+      "viewport": "1280x900",
+      "result": "30.00 คือ 15% ของ 200.00 · 15 ÷ 100 = 0.15 · 0.15 × 200.00 = 30.00",
+      "play": "PASS",
+      "no_horizontal": "PASS",
+      "input_and_button_first_viewport": "PASS",
+      "console": "PASS"
+    },
+    {
+      "page": "แปลงหน่วย",
+      "kind": "unit",
+      "viewport": "1280x900",
+      "result": "1 นิ้ว = 2.54 เซนติเมตร · 1 × ค่ากลางของหน่วยต้นทาง · หารด้วยค่ากลางของหน่วยปลายทาง · ได้ 2.54 เซนติเมตร",
+      "play": "PASS",
+      "no_horizontal": "PASS",
+      "input_and_button_first_viewport": "PASS",
+      "console": "PASS"
+    },
+    {
+      "page": "แก้สมการ",
+      "kind": "equation",
+      "viewport": "1280x900",
+      "result": "x = 2 หรือ 5 · Δ = b² − 4ac = 9 · x = (−b − √Δ) ÷ 2a = 2 · x = (−b + √Δ) ÷ 2a = 5",
+      "play": "PASS",
+      "no_horizontal": "PASS",
+      "input_and_button_first_viewport": "PASS",
+      "console": "PASS"
+    },
+    {
+      "page": "แปลงเลขฐาน",
+      "kind": "base",
+      "viewport": "1280x900",
+      "result": "255 (ฐาน 10) · อ่าน FF ในฐาน 16 · แปลงค่าจำนวนเต็มเป็นฐาน 10 · ได้ 255",
+      "play": "PASS",
+      "no_horizontal": "PASS",
+      "input_and_button_first_viewport": "PASS",
+      "console": "PASS"
+    },
+    {
+      "page": "ครน-หรม",
+      "kind": "gcd",
+      "viewport": "1280x900",
+      "result": "ห.ร.ม. = 6 · ค.ร.น. = 36 · ใช้การหารเอาเศษซ้ำเพื่อหา ห.ร.ม. · ใช้ผลคูณหารด้วย ห.ร.ม. เพื่อหา ค.ร.น. · ได้ ห.ร.ม. 6 และ ค.ร.น. 36",
+      "play": "PASS",
+      "no_horizontal": "PASS",
+      "input_and_button_first_viewport": "PASS",
+      "console": "PASS"
+    },
+    {
+      "page": "เศษส่วน",
+      "kind": "fraction",
+      "viewport": "1280x900",
+      "result": "คำตอบ = 5/6 · ทำส่วนให้เหมาะกับเครื่องหมาย + · คำนวณเศษและส่วน · ตัดทอนด้วย ห.ร.ม. ได้ 5/6",
+      "play": "PASS",
+      "no_horizontal": "PASS",
+      "input_and_button_first_viewport": "PASS",
+      "console": "PASS"
+    },
+    {
+      "page": "แอป",
+      "kind": "app",
+      "viewport": "1280x900",
+      "result": "คำตอบ = 7 · 3 + 4 = 7",
+      "play": "PASS",
+      "no_horizontal": "PASS",
+      "input_and_button_first_viewport": "PASS",
+      "console": "PASS"
+    },
+    {
+      "page": "นิ้วเป็นเซนติเมตร",
+      "kind": "inch",
+      "viewport": "1280x900",
+      "result": "100 เซนติเมตร = 39.37 นิ้ว · ใช้บนมือถือแบบไม่ต้องต่อเน็ต ติดตั้ง MathCraft ฟรี",
+      "play": "PASS",
+      "no_horizontal": "PASS",
+      "input_and_button_first_viewport": "PASS",
+      "console": "PASS"
+    },
+    {
+      "page": "ไร่ งาน ตารางวา",
+      "kind": "area",
+      "viewport": "1280x900",
+      "result": "950 ตารางวา · 3,800 ตารางเมตร · ใช้บนมือถือแบบไม่ต้องต่อเน็ต ติดตั้ง MathCraft ฟรี",
+      "play": "PASS",
+      "no_horizontal": "PASS",
+      "input_and_button_first_viewport": "PASS",
+      "console": "PASS"
+    }
+  ],
+  "dark_colors": {
+    "bg": "rgb(23, 19, 29)",
+    "fg": "rgb(242, 237, 247)",
+    "surface": "rgb(34, 29, 43)",
+    "result": "rgb(22, 45, 39)"
+  }
+}
