@@ -8,7 +8,7 @@
   function error(node,e){show(node,'<strong>คำนวณไม่ได้</strong><p>'+esc(e&&e.message?e.message:'เกิดข้อผิดพลาด กรุณาตรวจข้อมูลอีกครั้ง')+'</p>');}
   function stepsHtml(list){return list&&list.length?'<ol class="steps">'+list.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol>':'';}
   function cta(){
-    $$('[data-app-cta]').forEach(n=>{if(!app.playUrl)return;const a=document.createElement('a');a.className='button primary';const page=document.body.dataset.campaign||'home';a.href=app.playUrl+'&referrer=utm_source%3Dkidlek%26utm_medium%3Dweb%26utm_campaign%3D'+encodeURIComponent(page);a.textContent='ใช้บนมือถือแบบไม่ต้องต่อเน็ต ติดตั้ง MathCraft ฟรี';n.appendChild(a);});
+    $$('[data-app-cta]').forEach(n=>{if(!app.playUrl)return;const a=document.createElement('a');a.className='button primary';const page=document.body.dataset.campaign||'home';a.href=app.playUrl+'&referrer=utm_source%3Dkidlek%26utm_medium%3Dweb%26utm_campaign%3D'+encodeURIComponent(page);a.innerHTML='<span class="nw">ใช้บนมือถือแบบไม่ต้องต่อเน็ต</span> <span class="nw">ติดตั้ง MathCraft ฟรี</span>';n.appendChild(a);});
   }
   function setupBasic(scientific){
     const form=$('[data-tool-form]'), display=$('[data-display]'), out=$('[data-result]'); if(!form||!display)return;

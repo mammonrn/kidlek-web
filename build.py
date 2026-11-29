@@ -171,6 +171,7 @@ def write_assets(out,mode):
 for mode in ['preview','live']:
     out=ROOT/('dist-'+mode); shutil.rmtree(out,ignore_errors=True); out.mkdir(parents=True)
     write_assets(out,mode)
+    if mode=='live' and (ROOT/'BingSiteAuth.xml').exists(): shutil.copyfile(ROOT/'BingSiteAuth.xml',out/'BingSiteAuth.xml')
     for key,p in PAGES.items():
         target=out if not key else out/key; target.mkdir(parents=True,exist_ok=True)
         (target/'index.html').write_text(render(key,key,0 if not key else 1,mode),encoding='utf-8')
