@@ -13,3 +13,4 @@
 @media(max-width:719px){.form-grid.pct-extra>.button{grid-column:span 2}}
 .nw{white-space:nowrap}
 .app-cta a{display:flex;flex-wrap:wrap;gap:0 .35em;padding-top:10px;padding-bottom:10px}
+.field-note{margin:8px 0 0;color:var(--muted);font-size:.87rem}

@@ -5,6 +5,7 @@ const thai=s=>/[ก-๙]/.test(String(s));
 ok('ถอด VAT 107 → 100 และ 7',()=>{assert.strictEqual(C.formatMoney(107/1.07),'100.00');assert.strictEqual(C.formatMoney(107-107/1.07),'7.00');});
 ok('ถอด VAT 1,234,567 → 1,153,800.93 และ 80,766.07',()=>{assert.strictEqual(C.formatMoney(1234567/1.07),'1,153,800.93');assert.strictEqual(C.formatMoney(1234567-1234567/1.07),'80,766.07');});
 ok('บวก VAT 999,999.99 → 1,069,999.99',()=>{const tax=Math.round((999999.99*.07+Number.EPSILON)*100)/100;assert.strictEqual(C.formatMoney(999999.99+tax),'1,069,999.99');});
+ok('VAT ปรับอัตราได้: บวก 10% ของ 100 → 110, ถอด 20% จาก 120 → 100, อัตราเดิม 7% ได้ผลเท่าเดิม',()=>{assert.strictEqual(C.formatMoney(C.calculateVat(100,'add',10).total),'110.00');assert.strictEqual(C.formatMoney(C.calculateVat(120,'remove',20).net),'100.00');assert.strictEqual(C.formatMoney(C.calculateVat(1234567,'remove').net),'1,153,800.93');assert.strictEqual(C.formatMoney(C.calculateVat(999999.99,'add',7).total),'1,069,999.99');assert.throws(()=>C.calculateVat(100,'add',150));});
 ok('บวก VAT 100 → 107',()=>{const tax=Math.round((100*.07+Number.EPSILON)*100)/100;assert.strictEqual(C.formatMoney(100+tax),'107.00');});
 ok('15% ของ 200 → 30',()=>assert.strictEqual(C.formatGeneral(C.evaluateExpression('15%*200')),'30'));
 ok('100 − 7% → 93 พร้อมขั้นตอน',()=>{const r=C.evaluateWithSteps('100-7%');assert.strictEqual(C.formatGeneral(r.value),'93');assert.ok(r.steps.includes('7% ของ 100 = 7'));});

@@ -25,10 +25,11 @@
     return fixed.join('.');
   }
 
-  function calculateVat(amount,action='remove'){
+  function calculateVat(amount,action='remove',rate=7){
     const n=Number(amount);if(!Number.isFinite(n))error('กรุณากรอกจำนวนเงินให้ถูกต้อง');
-    if(action==='add'){const tax=Math.round((n*.07+Number.EPSILON)*100)/100;return {net:n,tax,total:n+tax};}
-    const net=n/1.07;return {net,tax:n-net,total:n};
+    const r=Number(rate);if(!Number.isFinite(r)||r<0||r>100)error('อัตรา VAT ต้องอยู่ระหว่าง 0 ถึง 100');
+    if(action==='add'){const tax=Math.round((n*(r/100)+Number.EPSILON)*100)/100;return {net:n,tax,total:n+tax};}
+    const net=n/(1+r/100);return {net,tax:n-net,total:n};
   }
 
   function tokenize(input){
