@@ -14,3 +14,7 @@
 .nw{white-space:nowrap}
 .app-cta a{display:flex;flex-wrap:wrap;gap:0 .35em;padding-top:10px;padding-bottom:10px}
 .field-note{margin:8px 0 0;color:var(--muted);font-size:.87rem}
+.tool-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.tool-list li{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.tool-list a{display:block;color:var(--purple);font-weight:750;text-decoration:none}
+.tool-list span{display:block;color:var(--muted);font-size:.9rem;line-height:1.5}
