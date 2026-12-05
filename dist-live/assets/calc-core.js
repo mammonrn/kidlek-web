@@ -13,7 +13,8 @@
     if (!Number.isFinite(value)) return 'ไม่เป็นจำนวนจริง';
     if (Number.isInteger(value) && Math.abs(value) < 1e21) return String(value);
     if (Math.abs(value) < 1e-12) return '0';
-    return String(Number(value.toPrecision(significant)));
+    const intDigits=Math.abs(value)>=1?Math.floor(Math.log10(Math.abs(value)))+1:0;
+    return String(Number(value.toPrecision(Math.min(100,Math.max(significant,intDigits)))));
   }
   function formatUnit(value){ return formatGeneral(value,6); }
   function formatMoney(value){
