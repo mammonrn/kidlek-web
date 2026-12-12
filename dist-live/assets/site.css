@@ -18,3 +18,11 @@
 .tool-list li{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .tool-list a{display:block;color:var(--purple);font-weight:750;text-decoration:none}
 .tool-list span{display:block;color:var(--muted);font-size:.9rem;line-height:1.5}
+/* เครื่องคำนวณชุดที่ 2 (12 Dec 2026) */
+.textarea{width:100%;min-height:96px;padding:9px 11px;border:1px solid var(--line);border-radius:11px;font:inherit;background:var(--surface);color:var(--ink);resize:vertical}
+.wide-field{margin-top:12px}
+.date-set{border:0;padding:0;margin:0 0 12px;min-width:0}.date-set legend{font-weight:750;font-size:.93rem;margin-bottom:4px;padding:0}
+.grade-row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.8fr) minmax(0,1fr) auto;gap:8px;align-items:end;margin-bottom:8px}
+.grade-row .grade-del{min-height:48px;padding:8px 11px}
+@media(max-width:719px){.date-set .form-grid{grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr) minmax(0,1fr)}.date-set .form-grid .field:last-child:nth-child(odd){grid-column:auto}.grade-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.grade-row>label:first-child{grid-column:1/-1}}
+@media(prefers-color-scheme:dark){.textarea{background:#2a2233;color:var(--ink)}}

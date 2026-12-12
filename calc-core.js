@@ -198,3 +198,53 @@
   root.KidlekCore={tokenize,parse,evalAst,evaluateExpression:(x,d)=>evalAst(parse(x),d),evaluateWithSteps,formatGeneral,formatUnit,formatMoney,calculateVat,factorial,gcd,lcm,normalizeFraction,fraction,parseBase,convertBase,convertUnit};
   if(typeof module!=='undefined')module.exports=root.KidlekCore;
 })(typeof window!=='undefined'?window:globalThis);
+// ---- เครื่องคำนวณชุดที่ 2 (12 Dec 2026: TDEE อายุ โอห์ม เกรด ค่าไฟ SD ค่าน้ำมัน BTU) ร่างโดย gpt ตรวจแก้โดย Claude ----
+(function(root){
+  'use strict';
+  const core=root.KidlekCore;
+  function fail(m){throw new Error(m);}
+  function nonNeg(...vs){for(const v of vs)if(typeof v!=='number'||!Number.isFinite(v)||v<0)fail('กรุณากรอกตัวเลขที่ไม่ติดลบให้ครบ');}
+  function positive(...vs){nonNeg(...vs);for(const v of vs)if(v===0)fail('ค่านี้ต้องมากกว่าศูนย์');}
+  function div(a,b){if(b===0)fail('หารด้วยศูนย์ไม่ได้ ตรวจค่าที่กรอกอีกครั้ง');return a/b;}
+  // BMR สูตร Mifflin-St Jeor: 10w + 6.25h − 5a + 5 (ชาย) / − 161 (หญิง) · TDEE = BMR × ตัวคูณกิจกรรม
+  function tdee(sex,weightKg,heightCm,age,factor){positive(weightKg,heightCm,age,factor);if(sex!=='male'&&sex!=='female')fail('กรุณาเลือกเพศ');const bmr=10*weightKg+6.25*heightCm-5*age+(sex==='male'?5:-161);if(bmr<=0)fail('ข้อมูลที่กรอกให้ค่า BMR ไม่สมเหตุสมผล ตรวจน้ำหนัก ส่วนสูง และอายุ');return {bmr,tdee:bmr*factor};}
+  function toGregorianYear(y){if(!Number.isInteger(y)||y<1)fail('กรุณากรอกปีเป็นตัวเลขจำนวนเต็ม');return y>2400?y-543:y;}
+  function utc(y,m,d){const t=new Date(Date.UTC(2000,m-1,d));t.setUTCFullYear(y);return t;}
+  function realDate(y,m,d){if(!Number.isInteger(m)||m<1||m>12||!Number.isInteger(d)||d<1||d>31)fail('วันที่ไม่ถูกต้อง');const t=new Date(Date.UTC(2000,0,1));t.setUTCFullYear(y,m-1,d);if(t.getUTCFullYear()!==y||t.getUTCMonth()!==m-1||t.getUTCDate()!==d)fail('วันที่ไม่ถูกต้อง: เดือนนี้ไม่มีวันที่ '+d);return t;}
+  // อายุแบบปฏิทิน: นับเดือนเต็มจากวันเกิด (วันที่ไม่มีในเดือนนั้น เช่น 29 ก.พ. ใช้วันสุดท้ายของเดือน) แล้วนับวันที่เหลือ
+  function ageBetween(by,bm,bd,ty,tm,td){
+    const birthYear=toGregorianYear(by),targetYear=toGregorianYear(ty);
+    const birth=realDate(birthYear,bm,bd),target=realDate(targetYear,tm,td);
+    if(target<birth)fail('วันที่ที่ใช้คำนวณต้องไม่อยู่ก่อนวันเกิด');
+    function monthsAfter(k){const idx=bm-1+k,y=birthYear+Math.floor(idx/12),m=idx%12+1;const last=new Date(Date.UTC(2000,m,0));last.setUTCFullYear(y,m,0);const t=new Date(Date.UTC(2000,0,1));t.setUTCFullYear(y,m-1,Math.min(bd,last.getUTCDate()));return t;}
+    let k=(targetYear-birthYear)*12+tm-bm,anchor=monthsAfter(k);
+    if(anchor>target){k-=1;anchor=monthsAfter(k);}
+    const DAY=86400000;
+    return {years:Math.floor(k/12),months:k%12,days:Math.round((target-anchor)/DAY),totalDays:Math.round((target-birth)/DAY),birthYear,targetYear};
+  }
+  // กฎของโอห์ม V = IR และ P = VI: รับค่าที่รู้ 2 ค่าพอดี
+  function ohm(input){
+    let {V,I,R,P}=input||{};const known=[V,I,R,P].filter(v=>v!==undefined&&v!==null);
+    if(known.length!==2)fail('กรอกค่าที่รู้ 2 ช่องพอดี แล้วเว้นว่างอีก 2 ช่อง');nonNeg(...known);
+    const has=v=>v!==undefined&&v!==null;
+    if(has(V)&&has(I)){R=div(V,I);P=V*I;}
+    else if(has(V)&&has(R)){I=div(V,R);P=V*I;}
+    else if(has(V)&&has(P)){I=div(P,V);R=div(V*V,P);}
+    else if(has(I)&&has(R)){V=I*R;P=V*I;}
+    else if(has(I)&&has(P)){V=div(P,I);R=div(P,I*I);}
+    else {I=Math.sqrt(div(P,R));V=I*R;}
+    return {V,I,R,P};
+  }
+  // GPA = Σ(หน่วยกิต × เกรด) ÷ Σหน่วยกิต
+  function gpa(rows){if(!Array.isArray(rows)||!rows.length)fail('กรุณาใส่อย่างน้อย 1 วิชา');let totalCredits=0,totalPoints=0;for(const r of rows){nonNeg(r.credits,r.grade);if(r.grade>4)fail('เกรดต้องอยู่ระหว่าง 0 ถึง 4');totalCredits+=r.credits;totalPoints+=r.credits*r.grade;}if(totalCredits===0)fail('หน่วยกิตรวมต้องมากกว่าศูนย์');return {totalCredits,totalPoints,gpa:totalPoints/totalCredits};}
+  // หน่วย (kWh) = วัตต์ × ชั่วโมง/วัน × วัน ÷ 1,000 · ค่าไฟ = หน่วย × ค่าไฟต่อหน่วย
+  function electricity(watt,hoursPerDay,days,rate){nonNeg(watt,hoursPerDay,days,rate);if(hoursPerDay>24)fail('ชั่วโมงต่อวันต้องไม่เกิน 24');const kwh=watt*hoursPerDay*days/1000;return {kwh,cost:kwh*rate};}
+  // ค่าเฉลี่ย ความแปรปรวน และ SD แบบประชากร (หาร n) และตัวอย่าง (หาร n − 1)
+  function stats(values){if(!Array.isArray(values)||!values.length)fail('กรุณากรอกข้อมูลอย่างน้อย 1 ค่า');for(const v of values)if(typeof v!=='number'||!Number.isFinite(v))fail('ข้อมูลต้องเป็นตัวเลขทุกค่า');const n=values.length,sum=values.reduce((a,b)=>a+b,0),mean=sum/n,ss=values.reduce((a,v)=>a+(v-mean)*(v-mean),0),popVar=ss/n,sampleVar=n>1?ss/(n-1):null;return {n,sum,mean,ss,popVar,popSd:Math.sqrt(popVar),sampleVar,sampleSd:sampleVar===null?null:Math.sqrt(sampleVar)};}
+  // ลิตร = ระยะทาง ÷ กม./ลิตร · ค่าน้ำมัน = ลิตร × ราคาต่อลิตร
+  function fuel(distanceKm,kmPerLitre,pricePerLitre){nonNeg(distanceKm,pricePerLitre);positive(kmPerLitre);const litres=distanceKm/kmPerLitre;return {litres,cost:litres*pricePerLitre};}
+  // BTU = กว้าง × ยาว × ตัวคูณ (750 ไม่โดนแดด / 850 โดนแดด) · ขนาดแอร์ = ขนาดที่ขายทั่วไปที่เล็กที่สุดซึ่งไม่ต่ำกว่าค่าที่คำนวณ
+  const BTU_SIZES=[9000,12000,15000,18000,24000,30000,36000];
+  function btu(widthM,lengthM,sunny){positive(widthM,lengthM);const area=widthM*lengthM,factor=sunny?850:750,need=area*factor,size=BTU_SIZES.find(s=>s>=need-1e-9);return {area,factor,btu:need,size:size===undefined?null:size};}
+  Object.assign(core,{tdee,toGregorianYear,ageBetween,ohm,gpa,electricity,stats,fuel,btu,BTU_SIZES});
+})(typeof window!=='undefined'?window:globalThis);

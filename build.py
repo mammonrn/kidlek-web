@@ -43,6 +43,9 @@ EDITORIAL=[
 ('1 นิ้ว = 2.54 เซนติเมตร แปลงนิ้วเป็นเซนติเมตรโดยคูณ 2.54 และแปลงกลับโดยหาร 2.54.','หน่วยนิ้วพบได้ในขนาดจอและสินค้า ส่วนเซนติเมตรใช้วัดความยาวในระบบเมตริก.','ตารางเทียบขนาดตั้งแต่ ½ ถึง 60 นิ้ว รวม 1½ นิ้ว (1.1/2) ที่พบในขนาดท่อและข้อต่อ'),
 ('1 ไร่ = 4 งาน = 400 ตารางวา = 1,600 ตารางเมตร พื้นที่ย่อยรวมในเครื่องแปลงเดียวกันได้.','1 งาน = 100 ตารางวา และ 1 ตารางวา = 4 ตารางเมตร.','')]
 for page,content in zip(PAGES.values(),EDITORIAL): page['intro'],page['detail'],page['use']=content
+assert len(EDITORIAL)==12, 'EDITORIAL ใช้กับ 12 หน้าเดิมเท่านั้น หน้าใหม่อยู่ใน new_content.py'
+import new_pages as NP
+for _slug,_p in NP.PAGES.items(): PAGES[_slug]=_p; DATA_KEY[_slug]=_p['tool']
 
 import hashlib
 ASSET_V=hashlib.sha1(b''.join((ROOT/f).read_bytes() for f in ('site.css','app.js','calc-core.js','site-config.json','build.py'))).hexdigest()[:8]
@@ -81,6 +84,9 @@ def faq_data(key):
       'fraction':[('บวกเศษส่วนต่างส่วนอย่างไร?','หาตัวส่วนร่วมก่อน แล้วบวกตัวเศษและตัดทอน.'),('หารเศษส่วนทำอย่างไร?','คูณเศษส่วนแรกด้วยเศษส่วนที่สองกลับด้าน.'),('เศษส่วนอย่างต่ำคืออะไร?','เศษส่วนอย่างต่ำคือรูปที่ไม่มีตัวหารร่วมมากกว่า 1 ระหว่างเศษกับส่วน.'),('1/2 มีค่าเท่าไรเป็นทศนิยม?','1/2 = 0.5.')],
       'app':[('MathCraft มีเครื่องมือใดบ้าง?','มีแก้สมการ เศษส่วน เปอร์เซ็นต์ สูตรเรขาคณิต แปลงเลขฐาน และแปลงหน่วย.'),('MathCraft ใช้งานออฟไลน์ได้หรือไม่?','ได้ แอปรองรับการใช้งานออฟไลน์.'),('MathCraft รองรับภาษาใด?','รองรับภาษาไทยและภาษาอังกฤษ.'),('ดาวน์โหลด MathCraft ได้จากที่ใด?','ดาวน์โหลดได้จาก Google Play ผ่านปุ่มบนหน้านี้.')]
     }[key]
+
+_faq_old=faq_data
+def faq_data(key): return NP.FAQ[key] if key in NP.KEYS else _faq_old(key)
 
 def table_html(key):
     v=VAL[key]
@@ -124,12 +130,17 @@ def tool_markup(key,depth):
     if key=='gcd': return '<form class="tool-card" data-tool-form><h2>เครื่องหา ค.ร.น. และ ห.ร.ม.</h2><label class="field">จำนวนเต็มคั่นด้วยจุลภาค<input data-gcd-n inputmode="numeric" value="12,18"></label><button type="submit" class="button primary">คำนวณ</button><div class="result" data-result hidden></div><div class="app-cta" data-app-cta></div></form>'
     if key=='fraction': return '<form class="tool-card" data-tool-form><h2>เครื่องคำนวณเศษส่วน</h2><div class="form-grid"><label class="field">เศษ 1<input data-frac-a inputmode="numeric" value="1"></label><label class="field">ส่วน 1<input data-frac-b inputmode="numeric" value="2"></label><label class="field">เครื่องหมาย<select data-frac-op class="select"><option>+</option><option>−</option><option>×</option><option>÷</option></select></label><label class="field">เศษ 2<input data-frac-c inputmode="numeric" value="1"></label><label class="field">ส่วน 2<input data-frac-d inputmode="numeric" value="3"></label></div><button type="submit" class="button primary">คำนวณเศษส่วน</button><div class="result" data-result hidden></div><div class="app-cta" data-app-cta></div></form>'
 
+_table_old=table_html
+def table_html(key): return NP.table(key,updated_date.year) if key in NP.KEYS else _table_old(key)
+_markup_old=tool_markup
+def tool_markup(key,depth): return NP.markup(next(s for s,t in NP.TOOL.items() if t==key)) if key in NP.KEYS else _markup_old(key,depth)
+
 def render(key,path,depth,mode):
     p=PAGES[path]; c=canon('/'+path+'/' if path else '')
     data_key=DATA_KEY[path]
     robots='' if mode=='live' else '<meta name="robots" content="noindex">'
     prefix=rel(depth,'assets/')
-    nav_pages=[('', 'คิดเลข'),('เครื่องคิดเลขวิทยาศาสตร์','วิทยาศาสตร์'),('ถอด-vat','VAT'),('คิดเปอร์เซ็นต์','เปอร์เซ็นต์'),('แปลงหน่วย','แปลงหน่วย'),('แก้สมการ','แก้สมการ'),('แปลงเลขฐาน','เลขฐาน'),('ครน-หรม','ครน-หรม'),('เครื่องคิดเลขเศษส่วน','เศษส่วน'),('แอป','แอป'),('นิ้ว-เป็น-เซนติเมตร','นิ้วเป็นเซนติเมตร'),('ไร่-งาน-ตารางวา','ไร่ งาน ตารางวา')]
+    nav_pages=[('', 'คิดเลข'),('เครื่องคิดเลขวิทยาศาสตร์','วิทยาศาสตร์'),('ถอด-vat','VAT'),('คิดเปอร์เซ็นต์','เปอร์เซ็นต์'),('แปลงหน่วย','แปลงหน่วย'),('แก้สมการ','แก้สมการ'),('แปลงเลขฐาน','เลขฐาน'),('ครน-หรม','ครน-หรม'),('เครื่องคิดเลขเศษส่วน','เศษส่วน'),('แอป','แอป'),('นิ้ว-เป็น-เซนติเมตร','นิ้วเป็นเซนติเมตร'),('ไร่-งาน-ตารางวา','ไร่ งาน ตารางวา')]+NP.NAV
     def nav_link(item,group):
         slug,label=item
         href='/'+slug+'/' if slug else '/'
@@ -143,27 +154,27 @@ def render(key,path,depth,mode):
     faqs=faq_data(data_key)
     faq_schema=[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}} for q,a in faqs]
     schema={'@context':'https://schema.org','@graph':[{'@type':'WebSite','name':SITE,'alternateName':['คิดเลข.com','kidlek'],'inLanguage':'th','url':'https://'+HOST+'/'},{'@type':'Organization','name':SITE,'url':'https://'+HOST+'/'},{'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':1,'name':SITE,'item':'https://'+HOST+'/'}]+([{'@type':'ListItem','position':2,'name':p['h1'],'item':c}] if path else [])},{'@type':'FAQPage','mainEntity':faq_schema},({'@type':'MobileApplication','name':APP['name'],'operatingSystem':'Android','applicationCategory':'EducationalApplication','url':APP['playUrl'],'offers':{'@type':'Offer','price':'0','priceCurrency':'THB'}} if data_key=='app' else {'@type':'WebApplication','name':p['h1'],'url':c,'inLanguage':'th','applicationCategory':'UtilitiesApplication','operatingSystem':'Any','offers':{'@type':'Offer','price':'0','priceCurrency':'THB'}})]}
-    examples={'basic':[(VAL['basic']['table'][0]['q'],VAL['basic']['table'][0]['a']),(VAL['basic']['table'][1]['q'],VAL['basic']['table'][1]['a'])], 'scientific':[('sin(30)',VAL['scientific']['examples']['sin30']),('sqrt(144) + 2^3','20')], 'vat':[('107 บาท ถอด VAT',VAL['vat']['examples']['net']+' บาท'),('100 บาท บวก VAT', '107.00 บาท')], 'percent':[('15% ของ 200',VAL['percent']['examples']['answer']),('7% ของ 1,500',VAL['percent']['examples']['a7'])], 'unit':[('1 เมตร',VAL['unit']['examples']['meterInch']+' นิ้ว'),('1 ไร่','1,600 ตารางเมตร')], 'equation':[(VAL['equation']['examples']['quadratic'],VAL['equation']['examples']['roots']),(VAL['equation']['examples']['linear'],VAL['equation']['examples']['linearRoot'])], 'base':[('FF ฐาน 16',VAL['base']['examples']['ff']+' ฐาน 10'),('101101 ฐาน 2',VAL['base']['examples']['binary']+' ฐาน 10')], 'gcd':[('12, 18 ห.ร.ม.',VAL['gcd']['examples']['gcd']),('12, 18 ค.ร.น.',VAL['gcd']['examples']['lcm'])], 'fraction':[('1/2 + 1/3',VAL['fraction']['examples']['sum']),('3/4 × 2/3',VAL['fraction']['examples']['product'])], 'app':[(a,b) for a,b in VAL['app']['features'][:2]],'inch':[('1 นิ้ว','2.54 เซนติเมตร'),('100 เซนติเมตร','39.37 นิ้ว')],'thai-area':[('1 ไร่','400 ตารางวา · 1,600 ตารางเมตร'),('1 งาน','100 ตารางวา')]}[data_key]
+    examples={'basic':[(VAL['basic']['table'][0]['q'],VAL['basic']['table'][0]['a']),(VAL['basic']['table'][1]['q'],VAL['basic']['table'][1]['a'])], 'scientific':[('sin(30)',VAL['scientific']['examples']['sin30']),('sqrt(144) + 2^3','20')], 'vat':[('107 บาท ถอด VAT',VAL['vat']['examples']['net']+' บาท'),('100 บาท บวก VAT', '107.00 บาท')], 'percent':[('15% ของ 200',VAL['percent']['examples']['answer']),('7% ของ 1,500',VAL['percent']['examples']['a7'])], 'unit':[('1 เมตร',VAL['unit']['examples']['meterInch']+' นิ้ว'),('1 ไร่','1,600 ตารางเมตร')], 'equation':[(VAL['equation']['examples']['quadratic'],VAL['equation']['examples']['roots']),(VAL['equation']['examples']['linear'],VAL['equation']['examples']['linearRoot'])], 'base':[('FF ฐาน 16',VAL['base']['examples']['ff']+' ฐาน 10'),('101101 ฐาน 2',VAL['base']['examples']['binary']+' ฐาน 10')], 'gcd':[('12, 18 ห.ร.ม.',VAL['gcd']['examples']['gcd']),('12, 18 ค.ร.น.',VAL['gcd']['examples']['lcm'])], 'fraction':[('1/2 + 1/3',VAL['fraction']['examples']['sum']),('3/4 × 2/3',VAL['fraction']['examples']['product'])], 'app':[(a,b) for a,b in VAL['app']['features'][:2]],'inch':[('1 นิ้ว','2.54 เซนติเมตร'),('100 เซนติเมตร','39.37 นิ้ว')],'thai-area':[('1 ไร่','400 ตารางวา · 1,600 ตารางเมตร'),('1 งาน','100 ตารางวา')],**NP.EXAMPLES}[data_key]
     faq_html=''.join(f'<h3>{esc(q)}</h3><p>{esc(a)}</p>' for q,a in faqs)
     ex_html=''.join(f'<div class="example"><b>{esc(q)}</b><br>{esc(a)}</div>' for q,a in examples)
     RELATED={
-      '':['เครื่องคิดเลขวิทยาศาสตร์','คิดเปอร์เซ็นต์','แปลงหน่วย','เครื่องคิดเลขเศษส่วน'],
-      'เครื่องคิดเลขวิทยาศาสตร์':['','แก้สมการ','เครื่องคิดเลขเศษส่วน','แปลงเลขฐาน'],
-      'ถอด-vat':['คิดเปอร์เซ็นต์','แปลงหน่วย','','แอป'],
-      'คิดเปอร์เซ็นต์':['ถอด-vat','','แปลงหน่วย','แก้สมการ'],
-      'แปลงหน่วย':['นิ้ว-เป็น-เซนติเมตร','ไร่-งาน-ตารางวา','','คิดเปอร์เซ็นต์'],
-      'แก้สมการ':['','เครื่องคิดเลขวิทยาศาสตร์','เครื่องคิดเลขเศษส่วน','ครน-หรม'],
+      '':['เครื่องคิดเลขวิทยาศาสตร์','คิดเปอร์เซ็นต์','แปลงหน่วย','คำนวณ-tdee'],
+      'เครื่องคิดเลขวิทยาศาสตร์':['','แก้สมการ','เครื่องคิดเลขเศษส่วน','กฎของโอห์ม'],
+      'ถอด-vat':['คิดเปอร์เซ็นต์','แปลงหน่วย','','คำนวณค่าไฟ'],
+      'คิดเปอร์เซ็นต์':['ถอด-vat','คำนวณเกรด','แปลงหน่วย','คำนวณค่าน้ำมัน'],
+      'แปลงหน่วย':['นิ้ว-เป็น-เซนติเมตร','ไร่-งาน-ตารางวา','','คำนวณ-btu-แอร์'],
+      'แก้สมการ':['','เครื่องคิดเลขวิทยาศาสตร์','เครื่องคิดเลขเศษส่วน','ส่วนเบี่ยงเบนมาตรฐาน'],
       'แปลงเลขฐาน':['','เครื่องคิดเลขวิทยาศาสตร์','ครน-หรม','คิดเปอร์เซ็นต์'],
       'ครน-หรม':['เครื่องคิดเลขเศษส่วน','แก้สมการ','','แปลงเลขฐาน'],
       'เครื่องคิดเลขเศษส่วน':['','แก้สมการ','ครน-หรม','คิดเปอร์เซ็นต์'],
-      'แอป':['','คิดเปอร์เซ็นต์','แปลงหน่วย','เครื่องคิดเลขวิทยาศาสตร์'],
+      'แอป':['','คิดเปอร์เซ็นต์','คำนวณอายุ','เครื่องคิดเลขวิทยาศาสตร์'],
       'นิ้ว-เป็น-เซนติเมตร':['แปลงหน่วย','ไร่-งาน-ตารางวา','','คิดเปอร์เซ็นต์'],
-      'ไร่-งาน-ตารางวา':['แปลงหน่วย','นิ้ว-เป็น-เซนติเมตร','','คิดเปอร์เซ็นต์']}
+      'ไร่-งาน-ตารางวา':['แปลงหน่วย','นิ้ว-เป็น-เซนติเมตร','','คิดเปอร์เซ็นต์'],**NP.RELATED}
     related=RELATED[key]
     tools=''.join(f'<li><a href="{esc("/"+x+"/" if x else "/")}">{esc(PAGES[x]["h1"] if x else "เครื่องคิดเลขออนไลน์")}</a></li>' for x in related)
     use_html=f"<p>{esc(p['use'])}</p>" if p['use'] else ''
     h_use='MathCraft ทำอะไรได้' if data_key=='app' else 'วิธีใช้และหลักการคำนวณ'
-    h_table={'app':'ความสามารถของแอป','basic':'ตัวอย่างโจทย์คิดเลขพร้อมคำตอบ','scientific':'ตาราง sin cos tan มุม 0 30 45 60 90 องศา ค่าแม่นยำและทศนิยม','vat':'ตารางบวก VAT 7% และถอด VAT 7%','percent':'ตารางเปอร์เซ็นต์ของ 200','unit':'ตารางแปลงเมตรเป็นนิ้ว เมตรเป็นกิโลเมตร และหน่วยที่ใช้บ่อย','equation':'ตัวอย่างสมการพร้อมคำตอบ','base':'ตารางเลขฐาน 2 ฐาน 8 ฐาน 10 และฐาน 16','gcd':'ตาราง ห.ร.ม. และ ค.ร.น. ของจำนวนที่พบบ่อย','fraction':'ตัวอย่างโจทย์เศษส่วนพร้อมคำตอบ','inch':'ตารางแปลงนิ้วเป็นเซนติเมตร ½ ถึง 60 นิ้ว','thai-area':'ตารางแปลงไร่ งาน เป็นตารางวาและตารางเมตร'}.get(data_key,'ตารางค่าที่ใช้บ่อย')
+    h_table={'app':'ความสามารถของแอป','basic':'ตัวอย่างโจทย์คิดเลขพร้อมคำตอบ','scientific':'ตาราง sin cos tan มุม 0 30 45 60 90 องศา ค่าแม่นยำและทศนิยม','vat':'ตารางบวก VAT 7% และถอด VAT 7%','percent':'ตารางเปอร์เซ็นต์ของ 200','unit':'ตารางแปลงเมตรเป็นนิ้ว เมตรเป็นกิโลเมตร และหน่วยที่ใช้บ่อย','equation':'ตัวอย่างสมการพร้อมคำตอบ','base':'ตารางเลขฐาน 2 ฐาน 8 ฐาน 10 และฐาน 16','gcd':'ตาราง ห.ร.ม. และ ค.ร.น. ของจำนวนที่พบบ่อย','fraction':'ตัวอย่างโจทย์เศษส่วนพร้อมคำตอบ','inch':'ตารางแปลงนิ้วเป็นเซนติเมตร ½ ถึง 60 นิ้ว','thai-area':'ตารางแปลงไร่ งาน เป็นตารางวาและตารางเมตร',**NP.HTABLE}.get(data_key,'ตารางค่าที่ใช้บ่อย')
     all_tools=''
     if not path:
         items=''.join('<li><a href="/'+esc(k)+'/">'+esc(v['h1'])+'</a><span>'+esc(v['desc'])+'</span></li>' for k,v in PAGES.items() if k)
