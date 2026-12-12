@@ -4,8 +4,46 @@
   const app=cfg.app||{};
   const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
   function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-  function show(node,html){node.hidden=false;node.innerHTML=html;}
-  function error(node,e){show(node,'<strong>คำนวณไม่ได้</strong><p>'+esc(e&&e.message?e.message:'เกิดข้อผิดพลาด กรุณาตรวจข้อมูลอีกครั้ง')+'</p>');}
+  // ---- แถบชวนติดตั้งแอปด้านล่างจอ (12 Dec 2026) ร่างโดย gpt ตรวจโดย Claude · แผนที่หน้า→แอปอยู่ที่ site-config.json banner ----
+  let onFirstResult=null, appBannerDismissed=false;
+  function show(node,html,ok=true){node.hidden=false;node.innerHTML=html;if(ok&&onFirstResult){const t=onFirstResult;onFirstResult=null;try{t();}catch(_){}}}
+  function error(node,e){show(node,'<strong>คำนวณไม่ได้</strong><p>'+esc(e&&e.message?e.message:'เกิดข้อผิดพลาด กรุณาตรวจข้อมูลอีกครั้ง')+'</p>',false);}
+  function setupAppBanner(){
+    try{
+      if(!navigator.userAgent.includes('Android'))return;
+      const body=document.body, root=document.documentElement, page=body.dataset.page, tool=body.dataset.tool, banner=cfg.banner;
+      const owns=(o,k)=>!!o&&Object.prototype.hasOwnProperty.call(o,k);
+      if(!banner||page===undefined||page==='404'||!owns(banner.pages,page))return;
+      const name=banner.pages[page]; if(!owns(banner.apps,name))return;
+      const appInfo=banner.apps[name], production=appInfo.status==='production';
+      if(production&&!appInfo.playUrl)return;
+      const KEY='kidlek-banner-hide-until'; let deferred=null;
+      if(production)window.addEventListener('beforeinstallprompt',e=>{try{e.preventDefault();deferred=e;}catch(_){}});
+      const hidden=()=>{if(appBannerDismissed)return true;try{return Number(localStorage.getItem(KEY))>Date.now();}catch(_){return false;}};
+      const make=(tag,cls,text)=>{const el=document.createElement(tag);el.className=cls;if(text!==undefined)el.textContent=text;return el;};
+      function display(){
+        if(hidden()||document.querySelector('.app-banner'))return;
+        const aside=make('aside','app-banner'); aside.setAttribute('aria-label','ติดตั้งแอป '+name);
+        const inner=make('div','app-banner-inner'), icon=make('img','app-banner-icon');
+        icon.width=icon.height=32; icon.alt=''; icon.src=appInfo.icon;
+        const text=make('span','app-banner-text',production?'ใช้แบบออฟไลน์บนมือถือ · '+name+' ฟรี':'ลองแอป '+name+' ก่อนใคร ฟรี');
+        const link=make('a','app-banner-install',production?'ติดตั้ง':'ร่วมทดสอบ');
+        link.href=production?appInfo.playUrl+'&referrer=utm_source%3Dkidlek%26utm_medium%3Dbanner%26utm_campaign%3D'+encodeURIComponent(tool||'home'):banner.joinUrl;
+        const close=make('button','app-banner-close','✕'); close.type='button'; close.setAttribute('aria-label','ปิด');
+        if(production)link.addEventListener('click',e=>{if(!deferred)return;e.preventDefault();const d=deferred;deferred=null;try{Promise.resolve(d.prompt()).catch(()=>{location.href=link.href;});}catch(_){location.href=link.href;}});
+        close.addEventListener('click',()=>{appBannerDismissed=true;try{localStorage.setItem(KEY,String(Date.now()+(banner.hideDays||7)*86400000));}catch(_){}root.classList.remove('has-app-banner');aside.remove();});
+        [icon,text,link,close].forEach(el=>inner.appendChild(el)); aside.appendChild(inner); body.appendChild(aside); root.classList.add('has-app-banner');
+      }
+      onFirstResult=()=>{
+        if(hidden())return;
+        const links=$$('.app-cta a');
+        if(!links.length||typeof IntersectionObserver!=='function')return display();
+        const seen=new Map();
+        const io=new IntersectionObserver(entries=>{try{entries.forEach(en=>seen.set(en.target,en.isIntersecting));if(seen.size<links.length||links.some(l=>seen.get(l)))return;io.disconnect();display();}catch(_){}},{threshold:0});
+        links.forEach(l=>io.observe(l));
+      };
+    }catch(_){onFirstResult=null;}
+  }
   function stepsHtml(list){return list&&list.length?'<ol class="steps">'+list.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol>':'';}
   function cta(){
     $$('[data-app-cta]').forEach(n=>{if(!app.playUrl||n.querySelector('a'))return;const a=document.createElement('a');a.className='button primary';const page=document.body.dataset.campaign||'home';a.href=app.playUrl+'&referrer=utm_source%3Dkidlek%26utm_medium%3Dweb%26utm_campaign%3D'+encodeURIComponent(page);a.innerHTML='<span class="nw">ใช้บนมือถือแบบไม่ต้องต่อเน็ต</span> <span class="nw">ติดตั้ง MathCraft ฟรี</span>';n.appendChild(a);});
@@ -54,6 +92,7 @@
   function setupFuel(){onSubmit(out=>{const km=numberInput($('[data-fuel-km]')),kml=numberInput($('[data-fuel-kml]')),price=numberInput($('[data-fuel-price]')),trip=Number($('[data-fuel-trip]').value),dist=km*trip;const r=C.fuel(dist,kml,price);const steps=[];if(trip===2)steps.push('ไป-กลับ: '+fx(km)+' × 2 = '+fx(dist)+' กม.');steps.push('น้ำมัน = '+fx(dist)+' ÷ '+fx(kml)+' = '+fx(r.litres)+' ลิตร','ค่าน้ำมัน = '+fx(r.litres,4)+' × '+fx(price)+' = '+C.formatMoney(r.cost)+' บาท');show(out,'<strong>ค่าน้ำมันประมาณ '+C.formatMoney(r.cost)+' บาท</strong><p>ใช้น้ำมัน '+fx(r.litres)+' ลิตร ระยะทาง '+fx(dist)+' กม.</p>'+stepsHtml(steps));});}
   function setupBtu(){onSubmit(out=>{const w=numberInput($('[data-btu-w]')),l=numberInput($('[data-btu-l]')),sunny=$('[data-btu-sun]').value==='1';const r=C.btu(w,l,sunny);const steps=['พื้นที่ = '+fx(w)+' × '+fx(l)+' = '+fx(r.area)+' ตร.ม.','BTU = '+fx(r.area)+' × '+r.factor+(sunny?' (ห้องโดนแดด)':' (ห้องไม่โดนแดด)')+' = '+fx(r.btu,0)+' BTU'];steps.push(r.size?'ขนาดที่ขายทั่วไปซึ่งใกล้ที่สุดและไม่ต่ำกว่า '+fx(r.btu,0)+' คือ '+fx(r.size,0)+' BTU':'เกิน 36,000 BTU ควรแบ่งเป็นแอร์หลายเครื่องหรือให้ช่างประเมินหน้างาน');show(out,'<strong>ต้องการประมาณ '+fx(r.btu,0)+' BTU'+(r.size?' · แอร์ขนาด '+fx(r.size,0)+' BTU':'')+'</strong>'+stepsHtml(steps));});}
   cta();
+  setupAppBanner();
   setupNewConverters();
   const tool=document.body.dataset.tool;
   if(tool==='basic'||tool==='app')setupBasic(false); else if(tool==='scientific')setupBasic(true); else if(tool==='vat')setupVat(); else if(tool==='percent')setupPercent(); else if(tool==='unit')setupUnit(); else if(tool==='equation')setupEquation(); else if(tool==='base')setupBase(); else if(tool==='gcd')setupGcd(); else if(tool==='fraction')setupFraction(); else if(tool==='tdee')setupTdee(); else if(tool==='age')setupAge(); else if(tool==='ohm')setupOhm(); else if(tool==='grade')setupGrade(); else if(tool==='electric')setupElectric(); else if(tool==='sd')setupSd(); else if(tool==='fuel')setupFuel(); else if(tool==='btu')setupBtu();
