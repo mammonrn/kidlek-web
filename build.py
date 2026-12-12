@@ -205,6 +205,7 @@ for mode in ['preview','live']:
     out=ROOT/('dist-'+mode); shutil.rmtree(out,ignore_errors=True); out.mkdir(parents=True)
     write_assets(out,mode)
     if mode=='live' and (ROOT/'BingSiteAuth.xml').exists(): shutil.copyfile(ROOT/'BingSiteAuth.xml',out/'BingSiteAuth.xml')
+    if (ROOT/'app-ads.txt').exists(): shutil.copyfile(ROOT/'app-ads.txt',out/'app-ads.txt')  # AdMob: MathCraft's Play website is this domain (2 Dec 2026)
     if mode=='live':
         for f in ROOT.glob('[0-9a-f]'*32+'.txt'): shutil.copyfile(f,out/f.name)  # IndexNow ownership key (public by design)
     for key,p in PAGES.items():

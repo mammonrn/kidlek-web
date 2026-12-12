@@ -1,0 +1,2 @@
+# Publisher id from AdMob (Poom, 27 Oct 2026)
+google.com, pub-9137946627290276, DIRECT, f08c47fec0942fa0
