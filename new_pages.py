@@ -4,8 +4,11 @@ import html, math
 from new_content import CONTENT
 
 def esc(x): return html.escape(str(x), quote=True)
-def n0(x): return f'{x:,.0f}'
-def n2(x): return f'{x:,.2f}'
+from decimal import Decimal, ROUND_HALF_UP
+# ปัด .5 ขึ้นเหมือน Math.round ใน app.js (f-string ของ Python ปัด .5 ไปหาเลขคู่)
+def _r(x,d): return Decimal(repr(x)).quantize(Decimal(1).scaleb(-d),rounding=ROUND_HALF_UP)
+def n0(x): return f'{_r(x,0):,.0f}'
+def n2(x): return f'{_r(x,2):,.2f}'
 def g(x):
     s=f'{x:,.4f}'.rstrip('0').rstrip('.')
     return s
