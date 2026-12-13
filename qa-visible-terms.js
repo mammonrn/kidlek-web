@@ -103,7 +103,7 @@ function findThaiSentenceDots(roots = defaultRoots) {
         if (m[0] === '.' && abbr.has(i)) continue; // ก.ย. 2570. : an abbreviation does not end the sentence
         const prev = text[i - 1] || '', thai = /[ก-ฮ]/.test(text.slice(start, i)) || /[ก-ฮ]/.test(text);
         // Thai sentence (also one ending in a variable: "p ÷ 100 × n.") or a bare math answer ("0.1 + 0.2 = 0.3.")
-        if (m[0] === '.' && (/[ก-๙)A-Za-z]/.test(prev) && thai || /\d/.test(prev)))
+        if (m[0] === '.' && (/[ก-๙)A-Za-z]/.test(prev) && thai || /[\d₀-₉⁰-⁹²³]/.test(prev)))
           hits.push({ file: path.relative(__dirname, file), snippet: text.slice(Math.max(0, i - 40), i + 1) });
         start = i + 1;
       }
