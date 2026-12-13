@@ -247,12 +247,15 @@
   const BTU_SIZES=[9000,12000,15000,18000,24000,30000,36000];
   function btu(widthM,lengthM,sunny){positive(widthM,lengthM);const area=widthM*lengthM,factor=sunny?850:750,need=area*factor,size=BTU_SIZES.find(s=>s>=need-1e-9);return {area,factor,btu:need,size:size===undefined?null:size};}
   // Ohm display (13 Dec 2026): 4 significant digits so a non-zero value never shows as 0 (V=0.001 R=2 -> P = 0.0000005 W);
-  // every step uses the numbers on screen and says ≈ when the result or an operand was rounded. Drafted by gpt (tq), checked by Claude.
-  function sig4(n){
+  // the values the user typed are shown as typed (15 significant digits) and every step is computed from those two values only,
+  // so working the shown numbers and rounding to 4 significant digits gives exactly the shown result; ≈ marks a rounded result.
+  // (Steps used to chain a rounded intermediate: V=9.9996 R=1 showed "10 × 10 ≈ 99.99 W".) sig4 drafted by gpt (tq), checked by Claude.
+  function sig4(n,p){
+    p=p||4;
     if(n===0)return {text:'0',rounded:false};
     if(!Number.isFinite(n))return {text:String(n),rounded:false};
-    const precision=n.toPrecision(4),r=Number(precision);
-    const digits=Math.min(100,Math.max(0,3-Math.floor(Math.log10(Math.abs(r)))));
+    const precision=n.toPrecision(p),r=Number(precision);
+    const digits=Math.min(100,Math.max(0,p-1-Math.floor(Math.log10(Math.abs(r)))));
     let fixed=r.toFixed(digits);
     if(fixed.includes('e')||Number(fixed)===0){ // beyond toFixed: expand the exponent by hand
       const [mantissa,exponent]=precision.replace(/^-/,'').split('e'),raw=mantissa.replace('.',''),point=1+Number(exponent);
@@ -264,17 +267,18 @@
   }
   function ohmText(given){
     const r=ohm(given),keys=['V','I','R','P'],units={V:'V',I:'A',R:'Ω',P:'W'};
-    const shown=Object.fromEntries(keys.map(k=>[k,sig4(r[k])])),known=keys.filter(k=>given[k]!=null);
-    const sign=(...names)=>names.some(k=>shown[k].rounded)?'≈':'=';
+    const known=keys.filter(k=>given[k]!=null);
+    const shown=Object.fromEntries(keys.map(k=>[k,sig4(r[k],given[k]!=null?15:4)]));
+    const sign=k=>shown[k].rounded?'≈':'=';
     const quantity=k=>shown[k].text+' '+units[k],value=k=>k+' '+sign(k)+' '+quantity(k);
-    const formulas={VI:[['R','V ÷ I'],['P','V × I']],VR:[['I','V ÷ R'],['P','V × I']],VP:[['I','P ÷ V'],['R','V² ÷ P']],
-      IR:[['V','I × R'],['P','V × I']],IP:[['V','P ÷ I'],['R','P ÷ I²']],RP:[['I','√(P ÷ R)'],['V','I × R']]};
+    const formulas={VI:[['R','V ÷ I'],['P','V × I']],VR:[['I','V ÷ R'],['P','V² ÷ R']],VP:[['I','P ÷ V'],['R','V² ÷ P']],
+      IR:[['V','I × R'],['P','I² × R']],IP:[['V','P ÷ I'],['R','P ÷ I²']],RP:[['I','√(P ÷ R)'],['V','√(P × R)']]};
     return {
       summary:keys.filter(k=>given[k]==null).map(value).join(' · '),
       values:keys.map(value).join(' · '),
       steps:formulas[known.join('')].map(([res,formula])=>{
-        const operands=formula.match(/[VIRP]/g),numbers=formula.replace(/[VIRP]/g,k=>shown[k].text);
-        return res+' = '+formula+' = '+numbers+' '+sign(res,...operands)+' '+quantity(res);
+        const numbers=formula.replace(/[VIRP]/g,k=>shown[k].text);
+        return res+' = '+formula+' = '+numbers+' '+sign(res)+' '+quantity(res);
       }),
     };
   }
