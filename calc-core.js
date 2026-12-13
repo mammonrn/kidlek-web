@@ -254,6 +254,14 @@
     p=p||4;
     if(n===0)return {text:'0',rounded:false};
     if(!Number.isFinite(n))return {text:String(n),rounded:false};
+    const magnitude=Math.abs(n);
+    // 13 Dec 2026: |n| < 0.0001 or >= 1,000,000,000 shows as a × 10ⁿ (V=1e-30 R=3 widened the page to 702 px on a 375 px phone)
+    if(magnitude<0.0001||magnitude>=1e9){
+      const scientific=n.toExponential(p-1),[mantissa,exponent]=scientific.split('e');
+      const coefficient=mantissa.replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'');
+      const superscript=String(Number(exponent)).replace(/[-\d]/g,c=>c==='-'?'⁻':'⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(c)]);
+      return {text:coefficient+' × 10'+superscript,rounded:Math.abs(Number(scientific)-n)>1e-12*magnitude,sci:true};
+    }
     const precision=n.toPrecision(p),r=Number(precision);
     const digits=Math.min(100,Math.max(0,p-1-Math.floor(Math.log10(Math.abs(r)))));
     let fixed=r.toFixed(digits);
@@ -263,7 +271,7 @@
     }
     const plain=fixed.replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,''),[integer,fraction]=plain.split('.');
     const grouped=integer.replace(/\B(?=(\d{3})+(?!\d))/g,',');
-    return {text:fraction?grouped+'.'+fraction:grouped,rounded:Math.abs(Number(plain)-n)>1e-12*Math.abs(n)};
+    return {text:fraction?grouped+'.'+fraction:grouped,rounded:Math.abs(Number(plain)-n)>1e-12*magnitude};
   }
   function ohmText(given){
     const r=ohm(given),keys=['V','I','R','P'],units={V:'V',I:'A',R:'Ω',P:'W'};
@@ -277,7 +285,7 @@
       summary:keys.filter(k=>given[k]==null).map(value).join(' · '),
       values:keys.map(value).join(' · '),
       steps:formulas[known.join('')].map(([res,formula])=>{
-        const numbers=formula.replace(/[VIRP]/g,k=>shown[k].text);
+        const numbers=formula.replace(/[VIRP]/g,k=>shown[k].sci?'('+shown[k].text+')':shown[k].text);
         return res+' = '+formula+' = '+numbers+' '+sign(res)+' '+quantity(res);
       }),
     };

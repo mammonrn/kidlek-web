@@ -183,19 +183,29 @@ ok('หน้าร่วมทดสอบบอกให้เปิดใช�
 });
 ok('ทศนิยมไม่เกิน 2 ตำแหน่งและไม่มีศูนย์ท้าย (แปลงหน่วย, นิ้ว, โอห์ม; ยกเว้นตัวคูณหลัง × ÷) และหน้านิ้วไม่ใช้ cm',()=>{for(const slug of ['แปลงหน่วย','นิ้ว-เป็น-เซนติเมตร','กฎของโอห์ม']){const h=fs.readFileSync(fileFor(live,slug),'utf8'),body=h.match(/<body\b[^>]*>([\s\S]*?)<\/body\s*>/i);assert.ok(body,`${slug}: ไม่พบ body`);const t=body[1].replace(/<(script|title)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,' ').replace(/<!--[\s\S]*?-->|<[^>]*>/g,' ').replace(/&(?:nbsp|#160|#xA0);/gi,' ').replace(/&(?:times|#215|#xD7);/gi,'×').replace(/&(?:divide|#247|#xF7);/gi,'÷');const bad=[...t.matchAll(/([×÷]\s*)?([+\-−]?(?:\d[\d,]*)?\.(\d+))/g)].filter(m=>m[3].endsWith('0')||(m[3].length>=3&&!m[1])).map(m=>m[2]);if(slug==='นิ้ว-เป็น-เซนติเมตร')bad.push(...[...t.matchAll(/[+\-−]?(?:\d[\d,]*(?:\.\d+)?|\.\d+)\s*cm\b/gi)].map(m=>m[0]));assert.strictEqual(bad.length,0,`${slug}: ${bad.join(' | ')}`);}}); // drafted by gpt (tq), 13 Dec 2026
 ok('ค่าที่ปัดแล้วมี ≈: ตารางเซนติเมตรเป็นนิ้ว และ 1 เมตร / 100 เซนติเมตรในส่วนสรุป',()=>{const i=fs.readFileSync(fileFor(live,'นิ้ว-เป็น-เซนติเมตร'),'utf8');const rows=[...i.matchAll(/<td>(\d+) เซนติเมตร<\/td><td>([^<]*) นิ้ว<\/td>/g)];assert.ok(rows.length>=40,'rows '+rows.length);for(const [,cm,inch] of rows){const v=Number(inch.replace(/^≈ /,'').replace(/,/g,'')),exact=Math.abs(v-cm/2.54)<1e-9;assert.ok(Math.abs(v-cm/2.54)<0.005,cm);assert.strictEqual(inch.startsWith('≈ '),!exact,cm+' '+inch);}assert.ok(i.includes('<b>100 เซนติเมตร</b><br>≈ 39.37 นิ้ว</div>'));assert.ok(fs.readFileSync(fileFor(live,'แปลงหน่วย'),'utf8').includes('<b>1 เมตร</b><br>≈ 39.37 นิ้ว</div>'));});
-ok('โอห์ม: ค่าไม่เป็น 0 ไม่ขึ้น 0 (V=0.001 R=2), วิธีทำคิดตามเลขที่แสดงแล้วได้ผลตรงจอ ใส่ ≈ เมื่อปัด (V=10 R=2.2, V=9.9996 R=1), ค่าใหญ่ (V=230 R=0.5)',()=>{
-  const t1=C.ohmText({V:0.001,R:2});assert.strictEqual(t1.summary,'I = 0.0005 A · P = 0.0000005 W');
+ok('โอห์ม: ค่าไม่เป็น 0 ไม่ขึ้น 0, วิธีทำคิดตามเลขที่แสดงแล้วได้ผลตรงจอ ใส่ ≈ เมื่อปัด, ค่าเล็กกว่า 0.0001 หรือตั้งแต่ 1,000,000,000 แสดงเป็น a × 10ⁿ (1e-30/3, 1e12/0.001, 0.00005/1)',()=>{
+  const t1=C.ohmText({V:0.001,R:2});assert.strictEqual(t1.summary,'I = 0.0005 A · P = 5 × 10⁻⁷ W');
   const t2=C.ohmText({V:10,R:2.2});assert.strictEqual(t2.summary,'I ≈ 4.545 A · P ≈ 45.45 W');assert.deepStrictEqual(t2.steps,['I = V ÷ R = 10 ÷ 2.2 ≈ 4.545 A','P = V² ÷ R = 10² ÷ 2.2 ≈ 45.45 W']);
   const t3=C.ohmText({V:230,R:0.5});assert.strictEqual(t3.summary,'I = 460 A · P = 105,800 W');assert.deepStrictEqual(t3.steps,['I = V ÷ R = 230 ÷ 0.5 = 460 A','P = V² ÷ R = 230² ÷ 0.5 = 105,800 W']);
   assert.strictEqual(C.ohmText({V:12,R:2}).summary,'I = 6 A · P = 72 W');
   assert.deepStrictEqual(C.ohmText({V:9.9996,R:1}).steps,['I = V ÷ R = 9.9996 ÷ 1 ≈ 10 A','P = V² ÷ R = 9.9996² ÷ 1 ≈ 99.99 W']);
-  // every pair, tiny to huge values: work each step on the shown numbers, round to 4 significant digits -> must equal the shown result;
+  const tiny=C.ohmText({V:1e-30,R:3});assert.strictEqual(tiny.summary,'I ≈ 3.333 × 10⁻³¹ A · P ≈ 3.333 × 10⁻⁶¹ W');
+  assert.deepStrictEqual(tiny.steps,['I = V ÷ R = (1 × 10⁻³⁰) ÷ 3 ≈ 3.333 × 10⁻³¹ A','P = V² ÷ R = (1 × 10⁻³⁰)² ÷ 3 ≈ 3.333 × 10⁻⁶¹ W']);
+  const huge=C.ohmText({V:1e12,R:0.001});assert.strictEqual(huge.summary,'I = 1 × 10¹⁵ A · P = 1 × 10²⁷ W');
+  assert.deepStrictEqual(huge.steps,['I = V ÷ R = (1 × 10¹²) ÷ 0.001 = 1 × 10¹⁵ A','P = V² ÷ R = (1 × 10¹²)² ÷ 0.001 = 1 × 10²⁷ W']);
+  const small=C.ohmText({V:0.00005,R:1});assert.strictEqual(small.summary,'I = 5 × 10⁻⁵ A · P = 2.5 × 10⁻⁹ W');
+  assert.deepStrictEqual(small.steps,['I = V ÷ R = (5 × 10⁻⁵) ÷ 1 = 5 × 10⁻⁵ A','P = V² ÷ R = (5 × 10⁻⁵)² ÷ 1 = 2.5 × 10⁻⁹ W']);
+  assert.strictEqual(C.sig4(0.0001).text,'0.0001');assert.strictEqual(C.sig4(999999999).text,'1,000,000,000');assert.strictEqual(C.sig4(123456789).text,'123,500,000');assert.strictEqual(C.sig4(1e9).text,'1 × 10⁹');assert.strictEqual(C.sig4(9.99996e-5).text,'1 × 10⁻⁴');
+  // every pair, tiny to huge values: work each step on the shown numbers (plain or a × 10ⁿ), round to 4 significant digits -> must equal the shown result;
   // "=" only when that value is exact; nothing non-zero shows 0
-  const num=x=>Number(x.replace(/,/g,'')),calc=e=>{const m=e.match(/^√\(([\d.,]+) ÷ ([\d.,]+)\)$/);if(m)return Math.sqrt(num(m[1])/num(m[2]));const m2=e.match(/^√\(([\d.,]+) × ([\d.,]+)\)$/);if(m2)return Math.sqrt(num(m2[1])*num(m2[2]));const q=e.match(/^([\d.,]+)(²?) ([×÷]) ([\d.,]+)(²?)$/);assert.ok(q,e);const a=num(q[1])**(q[2]?2:1),b=num(q[4])**(q[5]?2:1);return q[3]==='×'?a*b:a/b;};
-  const vals=[0.001,0.0473,0.00012345,1,2.2,3,7.5,9.9996,12,27.31,54.53,77.46,230,1000,98765];let n=0;
+  const plain=String.raw`-?[\d,]+(?:\.\d+)?`,scientific=String.raw`-?\d+(?:\.\d+)? × 10⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+`,operand=String.raw`(?:${plain}|\(${scientific}\))`;
+  const expression=new RegExp(`^(${operand})(²?) ([×÷]) (${operand})(²?)$`),step=new RegExp(String.raw`^\w = .+ = (.+) ([=≈]) (${scientific}|${plain}) [VAΩW]$`);
+  const num=x=>{const [mantissa,exponent]=x.replace(/^\(|\)$/g,'').replace(/,/g,'').split(' × 10');if(exponent===undefined)return Number(mantissa);return Number(mantissa+'e'+exponent.replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/g,c=>c==='⁻'?'-':'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)));};
+  const calc=e=>{const sqrt=e.startsWith('√(');const m=(sqrt?e.slice(2,-1):e).match(expression);assert.ok(m,e);const a=num(m[1])**(m[2]?2:1),b=num(m[4])**(m[5]?2:1),r=m[3]==='×'?a*b:a/b;return sqrt?Math.sqrt(r):r;};
+  const vals=[0.001,0.0473,0.00012345,1,2.2,3,7.5,9.9996,12,27.31,54.53,77.46,230,1000,98765,1e-30,1e12,0.00005];let n=0,sci=0;
   for(const [x,y] of [['V','I'],['V','R'],['V','P'],['I','R'],['I','P'],['R','P']])for(const a of vals)for(const b of vals){const g={[x]:a,[y]:b},t=C.ohmText(g);
     assert.ok(!/(^|[ =≈] )0 [VAΩW]/.test(t.values),JSON.stringify(g)+' '+t.values);
-    for(const st of t.steps){const m=st.match(/^\w = .+ = (.+) ([=≈]) ([\d.,]+) [VAΩW]$/);assert.ok(m,st);const want=calc(m[1]),r4=[want,want*(1+1e-12),want*(1-1e-12)].map(w=>C.sig4(w)).find(x=>x.text===m[3])||C.sig4(want);
-      assert.strictEqual(r4.text,m[3],st+' | worked out '+want);assert.strictEqual(m[2],r4.rounded?'≈':'=',st);n++;}}
-  assert.ok(n>=2500,n);});
+    for(const st of t.steps){const m=st.match(step);assert.ok(m,st);const want=calc(m[1]),r4=[want,want*(1+1e-12),want*(1-1e-12)].map(w=>C.sig4(w)).find(x=>x.text===m[3])||C.sig4(want);
+      assert.strictEqual(r4.text,m[3],st+' | worked out '+want);assert.strictEqual(m[2],r4.rounded?'≈':'=',st);if(st.includes('× 10'))sci++;n++;}}
+  assert.ok(n>=2500,n);assert.ok(sci>=500,'sci steps '+sci);}); // drafted by gpt (tq), checked by Claude 13 Dec 2026
 console.table(checks);console.log('ALL PASS: '+checks.length+' checks');
