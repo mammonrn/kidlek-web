@@ -36,6 +36,8 @@ const NEW_PAGES=['คำนวณ-tdee','คำนวณอายุ','กฎข
 const OLD_PAGES=pages.slice();pages.push(...NEW_PAGES);
 const preview=path.join(__dirname,'dist-preview'),live=path.join(__dirname,'dist-live');
 function fileFor(root,slug){return path.join(root,slug,'index.html');}
+ok('ตัวตรวจศัพท์ SEO จับได้ทั้งข้อความ, attribute และ JSON-LD',()=>{const V=require('./qa-visible-terms.js'),os=require('os'),d=fs.mkdtempSync(path.join(os.tmpdir(),'kidlek-terms-'));try{fs.writeFileSync(path.join(d,'a.html'),'<title>x</title><img alt="ok"><p>ปกติ</p><script>var seo=1</script><script type="application/ld+json">{"name":"คนค้น&nbsp;บ่อย ไม่จับ","text":"คำตอบที่คนค้นบ่อย"}</script><meta name="description" content="Search  Volume สูง"><span aria-label="คีย์เวิร์ด">x</span>');const terms=[...new Set(V.findLeaks([d]).map(l=>l.term))].sort();assert.deepStrictEqual(terms,['ค้นบ่อย','คนค้น','คีย์เวิร์ด','search volume'].sort());}finally{fs.rmSync(d,{recursive:true,force:true});}});
+ok('ไม่มีศัพท์ทำ SEO ในข้อความที่ผู้ใช้เห็น (ทุกไฟล์ HTML ใน dist-live/dist-preview + JSON-LD)',()=>{const leaks=require('./qa-visible-terms.js').findLeaks([live,preview]);assert.strictEqual(leaks.length,0,leaks.map(l=>`${l.file} → ${l.term}: ${l.snippet}`).join('\n'));});
 function articleText(html){const m=html.match(/<article class="content">([\s\S]*?)<\/article>/);return m?m[1].replace(/<[^>]*>/g,'').replace(/\s+/g,'').trim():'';}
 const articleSet=new Set();
 for(const slug of pages){
@@ -61,8 +63,8 @@ ok('วันที่อัปเดตแสดงรูปแบบไทย�
 ok('ตารางบวก VAT คิดจากฟังก์ชัน VAT เดียวกับเครื่องมือ',()=>{const html=fs.readFileSync(fileFor(live,'ถอด-vat'),'utf8');for(const n of [100,1000,10000,100000]){const v=C.calculateVat(n,'add');assert.ok(html.includes(C.formatMoney(n)));assert.ok(html.includes(C.formatMoney(v.tax)));assert.ok(html.includes(C.formatMoney(v.total)));}});
 ok('หน่วย 6 หลักนัยสำคัญแต่ไม่ตัดหลักจำนวนเต็ม',()=>{assert.strictEqual(C.formatUnit(1234567.891),'1234568');assert.strictEqual(C.formatUnit(C.convertUnit(100,'length','m','in')),'3937.01');assert.strictEqual(C.formatUnit(C.convertUnit(7,'length','m','in')),'275.591');assert.strictEqual(C.formatUnit(C.convertUnit(2500,'length','m','km')),'2.5');});
 ok('cos 60 องศาและเรเดียน',()=>{assert.strictEqual(C.formatGeneral(C.evaluateExpression('cos(60)',true)),'0.5');assert.strictEqual(C.formatUnit(Math.cos(60)),'-0.952413');});
-ok('หน้าแปลงหน่วยมีตารางเมตร→นิ้ว/กม. ตรงกับฟังก์ชันแปลง',()=>{const h=fs.readFileSync(fileFor(live,'แปลงหน่วย'),'utf8');assert.ok(h.includes('<td>5 เมตร</td><td>'+C.formatUnit(C.convertUnit(5,'length','m','in'))+' นิ้ว</td>'));assert.ok(h.includes('<td>3,000 เมตร</td><td>'+C.formatUnit(C.convertUnit(3000,'length','m','km'))+' กิโลเมตร</td>'));assert.ok(h.includes('<td>10,000 เมตร</td><td>10 กิโลเมตร</td>'));assert.ok(h.includes('1 เมตรมีกี่นิ้ว'));assert.ok(h.includes('1600 เมตรเท่ากับกี่กิโล'));});
-ok('หน้านิ้วมีเศษนิ้วและ 52 นิ้ว',()=>{const h=fs.readFileSync(fileFor(live,'นิ้ว-เป็น-เซนติเมตร'),'utf8');assert.ok(h.includes('<td>2½</td><td>6.35</td>'));assert.ok(h.includes('<td>38</td><td>96.52</td>'));assert.ok(h.includes('<td>1½ (1.1/2)</td><td>3.81</td>'));assert.ok(h.includes('52 นิ้ว กี่เซน'));assert.ok(!/<td>\d+\.\d{3,}<\/td>/.test(h));});
+ok('หน้าแปลงหน่วยมีตารางเมตร→นิ้ว/กม. ตรงกับฟังก์ชันแปลง',()=>{const h=fs.readFileSync(fileFor(live,'แปลงหน่วย'),'utf8');assert.ok(h.includes('<td>5 เมตร</td><td>'+C.formatUnit(C.convertUnit(5,'length','m','in'))+' นิ้ว</td>'));assert.ok(h.includes('<td>3,000 เมตร</td><td>'+C.formatUnit(C.convertUnit(3000,'length','m','km'))+' กิโลเมตร</td>'));assert.ok(h.includes('<td>10,000 เมตร</td><td>10 กิโลเมตร</td>'));assert.ok(h.includes('1 เมตรเท่ากับกี่นิ้ว'));assert.ok(h.includes('1,600 เมตรเท่ากับกี่กิโลเมตร'));});
+ok('หน้านิ้วมีเศษนิ้วและ 52 นิ้ว',()=>{const h=fs.readFileSync(fileFor(live,'นิ้ว-เป็น-เซนติเมตร'),'utf8');assert.ok(h.includes('<td>2½</td><td>6.35</td>'));assert.ok(h.includes('<td>38</td><td>96.52</td>'));assert.ok(h.includes('<td>1½ (1.1/2)</td><td>3.81</td>'));assert.ok(h.includes('52 นิ้วเท่ากับกี่เซนติเมตร'));assert.ok(!/<td>\d+\.\d{3,}<\/td>/.test(h));});
 ok('ตาราง sin cos tan มีค่าแม่นยำคู่ทศนิยม',()=>{const h=fs.readFileSync(fileFor(live,'เครื่องคิดเลขวิทยาศาสตร์'),'utf8');assert.ok(h.includes('<tr><td>45°</td><td>√2/2<br><small>0.7071</small></td><td>√2/2<br><small>0.7071</small></td><td>1</td></tr>'));assert.ok(h.includes('<tr><td>30°</td><td>1/2<br><small>0.5000</small></td><td>√3/2<br><small>0.8660</small></td><td>√3/3<br><small>0.5774</small></td></tr>'));assert.ok(h.includes('<td>ไม่นิยาม</td>'));assert.ok(h.includes('cos 60 เท่ากับเท่าไร'));});
 ok('title/description หน้าแรกและเศษส่วนขึ้นต้นด้วยคำค้นหลัก',()=>{const home=fs.readFileSync(fileFor(live,''),'utf8'),fr=fs.readFileSync(fileFor(live,'เครื่องคิดเลขเศษส่วน'),'utf8');const t=home.match(/<title>([^<]+)<\/title>/)[1],d=home.match(/<meta name="description" content="([^"]+)"/)[1];assert.ok(t.startsWith('เครื่องคิดเลขออนไลน์')&&t.length<=60,t);assert.ok(d.startsWith('เครื่องคิดเลขออนไลน์')&&d.length<=160,d);assert.ok(home.includes('<meta property="og:title" content="'+t+'"'));assert.ok(/<h1>เครื่องคิดเลขออนไลน์/.test(home));assert.ok(/<title>เครื่องคิดเลขเศษส่วน/.test(fr));assert.ok(/<meta name="description" content="เครื่องคิดเลขเศษส่วน/.test(fr));const nf=fs.readFileSync(path.join(live,'404.html'),'utf8');assert.ok(nf.includes('<title>ไม่พบหน้า | คิดเลข</title>'));});
 ok('BingSiteAuth.xml อยู่ใน dist-live',()=>assert.ok(fs.existsSync(path.join(live,'BingSiteAuth.xml'))));
@@ -114,7 +116,7 @@ ok('หน้าแปลงหน่วยมีประโยคคำตอ�
     const faq = nodes.find(node => node['@type'] === 'FAQPage');
     assert(faq && Array.isArray(faq.mainEntity), slug + ' FAQPage');
 
-    const section = /<h2\b[^>]*>คนค้นถาม[^<]*\?<\/h2>([\s\S]*?)<\/section>/.exec(html);
+    const section = /<h2\b[^>]*>คำถามที่พบบ่อย[^<]*<\/h2>([\s\S]*?)<\/section>/.exec(html);
     assert(section, slug + ' FAQ section');
 
     const questions = [];
@@ -139,13 +141,13 @@ ok('หน้าแปลงหน่วยมีประโยคคำตอ�
   });
 });
 
-ok('ตารางคำค้นหน้าแปลงหน่วยคิดจากสูตรแปลงหน่วย ไม่ได้พิมพ์เอง', () => {
+ok('ตารางค่าที่ใช้บ่อยหน้าแปลงหน่วยคิดจากสูตรแปลงหน่วย ไม่ได้พิมพ์เอง', () => {
   const rows = [
-    ['นิ้ว-เป็น-เซนติเมตร', '52 นิ้ว กี่เซน', (52 * 2.54).toFixed(2) + ' เซนติเมตร'],
-    ['นิ้ว-เป็น-เซนติเมตร', 'นิ้วครึ่งเท่ากับกี่เซนติเมตร', (1.5 * 2.54).toFixed(2) + ' เซนติเมตร'],
-    ['แปลงหน่วย', '1 เมตรมีกี่นิ้ว', (100 / 2.54).toFixed(2) + ' นิ้ว'],
-    ['แปลงหน่วย', '1.5 เมตร เท่ากับกี่เซนติเมตร', (1.5 * 100) + ' เซนติเมตร'],
-    ['ไร่-งาน-ตารางวา', '7 ไร่ เท่ากับกี่ตารางเมตร', (7 * 1600).toLocaleString('en-US') + ' ตารางเมตร']
+    ['นิ้ว-เป็น-เซนติเมตร', '52 นิ้ว เป็นเซนติเมตร', (52 * 2.54).toFixed(2) + ' เซนติเมตร'],
+    ['นิ้ว-เป็น-เซนติเมตร', 'นิ้วครึ่ง (1½ นิ้ว) เป็นเซนติเมตร', (1.5 * 2.54).toFixed(2) + ' เซนติเมตร'],
+    ['แปลงหน่วย', '1 เมตร เป็นนิ้ว', (100 / 2.54).toFixed(2) + ' นิ้ว'],
+    ['แปลงหน่วย', '1.5 เมตร เป็นเซนติเมตร', (1.5 * 100) + ' เซนติเมตร'],
+    ['ไร่-งาน-ตารางวา', '7 ไร่ เป็นตารางเมตร', (7 * 1600).toLocaleString('en-US') + ' ตารางเมตร']
   ];
 
   rows.forEach(([slug, question, answer]) => {

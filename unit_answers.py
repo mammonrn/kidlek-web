@@ -1,5 +1,5 @@
 """Answers for the unit-conversion pages (13 Dec 2026): one self-contained answer sentence under the H1, a table of
-real Search Console queries, question headings and the FAQ (also the FAQPage JSON-LD). Every number is computed here
+common conversions, question headings and the FAQ (also the FAQPage JSON-LD). Every number is computed here
 with Decimal from exact constants at build time; build.py only places the strings. Drafted by gpt, checked by Claude.
 """
 from decimal import Decimal, ROUND_HALF_UP, localcontext
@@ -65,56 +65,56 @@ with localcontext() as _ctx:
     }
 
     POPULAR = {key: [] for key in KEYS}
-    for amount, question in (
-        (1, '1 เมตรมีกี่นิ้ว'),
-        (2, '2 เมตรกี่นิ้ว'),
-        (3, '3 เมตร เท่ากับกี่นิ้ว'),
-        (10, '10 เมตรเท่ากับกี่นิ้ว'),
+    for amount, label in (
+        (1, '1 เมตร เป็นนิ้ว'),
+        (2, '2 เมตร เป็นนิ้ว'),
+        (3, '3 เมตร เป็นนิ้ว'),
+        (10, '10 เมตร เป็นนิ้ว'),
     ):
         POPULAR['unit'].append(_popular(
-            question, amount * M_CM / IN_CM, 'นิ้ว',
+            label, amount * M_CM / IN_CM, 'นิ้ว',
             f'{fmt(amount)} × {fmt(M_CM)} ÷ {fmt(IN_CM)}',
         ))
     POPULAR['unit'].extend([
-        _popular('1.5 เมตร เท่ากับกี่เซนติเมตร', one_half * M_CM, 'เซนติเมตร',
+        _popular('1.5 เมตร เป็นเซนติเมตร', one_half * M_CM, 'เซนติเมตร',
                  f'{fmt(one_half)} × {fmt(M_CM)}'),
-        _popular('1,000 เมตรเท่ากับกี่กิโลเมตร', Decimal(1000) / KM_M, 'กิโลเมตร',
+        _popular('1,000 เมตร เป็นกิโลเมตร', Decimal(1000) / KM_M, 'กิโลเมตร',
                  f'{fmt(1000)} ÷ {fmt(KM_M)}'),
-        _popular('1 ฟุตกี่เซน', FT_CM, 'เซนติเมตร', f'{fmt(one)} × {fmt(FT_CM)}'),
-        _popular('1 ไมล์กี่กิโลเมตร', MILE_KM, 'กิโลเมตร',
+        _popular('1 ฟุต เป็นเซนติเมตร', FT_CM, 'เซนติเมตร', f'{fmt(one)} × {fmt(FT_CM)}'),
+        _popular('1 ไมล์ เป็นกิโลเมตร', MILE_KM, 'กิโลเมตร',
                  f'{fmt(one)} × {fmt(MILE_KM, 6)}', 3),
     ])
-    for amount, question, places in (
-        (52, '52 นิ้ว กี่เซน', 2),
-        (one_half, 'นิ้วครึ่งเท่ากับกี่เซนติเมตร', 2),
-        (Decimal('1.25'), '1.1/4 นิ้ว เท่ากับกี่เซน', 3),
-        (Decimal('4.5'), '4 นิ้วครึ่งเท่ากับกี่เซนติเมตร', 2),
-        (Decimal('5.5'), '5 นิ้วครึ่งเท่ากับกี่เซนติเมตร', 2),
-        (22, '22 นิ้วกี่เซนติเมตร', 2),
+    for amount, label, places in (
+        (52, '52 นิ้ว เป็นเซนติเมตร', 2),
+        (one_half, 'นิ้วครึ่ง (1½ นิ้ว) เป็นเซนติเมตร', 2),
+        (Decimal('1.25'), '1¼ นิ้ว เป็นเซนติเมตร', 3),
+        (Decimal('4.5'), '4½ นิ้ว เป็นเซนติเมตร', 2),
+        (Decimal('5.5'), '5½ นิ้ว เป็นเซนติเมตร', 2),
+        (22, '22 นิ้ว เป็นเซนติเมตร', 2),
     ):
         POPULAR['inch'].append(_popular(
-            question, amount * IN_CM, 'เซนติเมตร', f'{fmt(amount)} × {fmt(IN_CM)}', places,
+            label, amount * IN_CM, 'เซนติเมตร', f'{fmt(amount)} × {fmt(IN_CM)}', places,
         ))
     POPULAR['inch'].extend([
-        _popular('1 นิ้ว เท่ากับกี่เซนติเมตร (ไม้บรรทัด)', IN_CM,
+        _popular('1 นิ้ว เป็นเซนติเมตรและมิลลิเมตร', IN_CM,
                  f'เซนติเมตร หรือ {fmt(inch_mm)} มิลลิเมตร',
                  f'{fmt(one)} × {fmt(IN_CM)} แล้วคูณ {fmt(MM_PER_CM)} เพื่อแปลงเป็นมิลลิเมตร'),
-        _popular('100 เซนติเมตรเท่ากับกี่นิ้ว', meter_in, 'นิ้ว', f'{fmt(100)} ÷ {fmt(IN_CM)}'),
+        _popular('100 เซนติเมตร เป็นนิ้ว', meter_in, 'นิ้ว', f'{fmt(100)} ÷ {fmt(IN_CM)}'),
     ])
     rai, ngan, wa = map(fmt, (RAI_WA, NGAN_WA, WA_SQM))
     POPULAR['thai-area'] = [
-        _popular('7 ไร่ เท่ากับกี่ตารางเมตร', 7 * rai_sqm, 'ตารางเมตร', f'{fmt(7)} × {rai} × {wa}'),
-        _popular('3 ไร่ เท่ากับกี่ตารางวา', 3 * RAI_WA, 'ตารางวา', f'{fmt(3)} × {rai}'),
-        _popular('1 ไร่ 1 งาน เท่ากับกี่ตารางวา', RAI_WA + NGAN_WA, 'ตารางวา', f'{rai} + {ngan}'),
-        _popular('2 งาน เท่ากับกี่ตารางเมตร', 2 * NGAN_WA * WA_SQM, 'ตารางเมตร', f'{fmt(2)} × {ngan} × {wa}'),
-        _popular('1 ไร่มีกี่ตารางเมตร', rai_sqm, 'ตารางเมตร', f'{rai} × {wa}'),
-        _popular('100 ตารางวา เท่ากับกี่งาน', Decimal(100) / NGAN_WA, 'งาน', f'{fmt(100)} ÷ {ngan}'),
+        _popular('7 ไร่ เป็นตารางเมตร', 7 * rai_sqm, 'ตารางเมตร', f'{fmt(7)} × {rai} × {wa}'),
+        _popular('3 ไร่ เป็นตารางวา', 3 * RAI_WA, 'ตารางวา', f'{fmt(3)} × {rai}'),
+        _popular('1 ไร่ 1 งาน เป็นตารางวา', RAI_WA + NGAN_WA, 'ตารางวา', f'{rai} + {ngan}'),
+        _popular('2 งาน เป็นตารางเมตร', 2 * NGAN_WA * WA_SQM, 'ตารางเมตร', f'{fmt(2)} × {ngan} × {wa}'),
+        _popular('1 ไร่ เป็นตารางเมตร', rai_sqm, 'ตารางเมตร', f'{rai} × {wa}'),
+        _popular('100 ตารางวา เป็นงาน', Decimal(100) / NGAN_WA, 'งาน', f'{fmt(100)} ÷ {ngan}'),
     ]
 
     FAQ = {
         'unit': [
-            _faq('1 เมตรมีกี่นิ้ว', one, 'เมตร', meter_in, 'นิ้ว'),
-            _faq('1600 เมตรเท่ากับกี่กิโล', 1600, 'เมตร', Decimal(1600) / KM_M, 'กิโลเมตร'),
+            _faq('1 เมตรเท่ากับกี่นิ้ว', one, 'เมตร', meter_in, 'นิ้ว'),
+            _faq('1,600 เมตรเท่ากับกี่กิโลเมตร', 1600, 'เมตร', Decimal(1600) / KM_M, 'กิโลเมตร'),
             _faq('1.5 เมตรเท่ากับกี่เซนติเมตร', one_half, 'เมตร', one_half * M_CM, 'เซนติเมตร'),
             _faq('1 เมตรเท่ากับกี่เซนติเมตร', one, 'เมตร', M_CM, 'เซนติเมตร'),
             _faq('1 ฟุตเท่ากับกี่เซนติเมตร', one, 'ฟุต', FT_CM, 'เซนติเมตร'),
@@ -122,20 +122,20 @@ with localcontext() as _ctx:
             _faq('1 ไมล์เท่ากับกี่กิโลเมตร', one, 'ไมล์', MILE_KM, 'กิโลเมตร', 3),
         ],
         'inch': [
-            _faq('52 นิ้ว กี่เซน', 52, 'นิ้ว', 52 * IN_CM, 'เซนติเมตร'),
+            _faq('52 นิ้วเท่ากับกี่เซนติเมตร', 52, 'นิ้ว', 52 * IN_CM, 'เซนติเมตร'),
             _faq('นิ้วครึ่งเท่ากับกี่เซนติเมตร', one_half, 'นิ้ว', one_half * IN_CM, 'เซนติเมตร'),
-            _faq('1.1/2 นิ้ว เท่ากับกี่เซน', one_half, 'นิ้ว', one_half * IN_CM, 'เซนติเมตร',
-                 suffix=' โดยคำค้นนี้เขียนนิ้วครึ่งในรูปจำนวนคละ'),
-            _faq('1 นิ้วเท่ากับกี่มิล', one, 'นิ้ว', inch_mm, 'มิลลิเมตร'),
+            _faq('1¼ นิ้วเท่ากับกี่เซนติเมตร', Decimal('1.25'), 'นิ้ว', Decimal('1.25') * IN_CM, 'เซนติเมตร', 3,
+                 suffix=f' หรือ {fmt(Decimal("1.25") * inch_mm)} มิลลิเมตร'),
+            _faq('1 นิ้วเท่ากับกี่มิลลิเมตร', one, 'นิ้ว', inch_mm, 'มิลลิเมตร'),
             _faq('100 เซนติเมตรเท่ากับกี่นิ้ว', 100, 'เซนติเมตร', meter_in, 'นิ้ว'),
             _faq('32 นิ้วเท่ากับกี่เซนติเมตร', 32, 'นิ้ว', 32 * IN_CM, 'เซนติเมตร',
                  suffix=' สำหรับหน้าจอ ตัวเลขนี้คือความยาวแนวทแยง'),
         ],
         'thai-area': [
-            _faq('1 ไร่มีกี่ตารางวา', one, 'ไร่', RAI_WA, 'ตารางวา'),
-            _faq('1 ไร่ 1 งาน เท่ากับกี่ตารางวา', one, f'ไร่ {fmt(one)} งาน', RAI_WA + NGAN_WA, 'ตารางวา'),
+            _faq('1 ไร่เท่ากับกี่ตารางวา', one, 'ไร่', RAI_WA, 'ตารางวา'),
+            _faq('1 ไร่ 1 งานเท่ากับกี่ตารางวา', one, f'ไร่ {fmt(one)} งาน', RAI_WA + NGAN_WA, 'ตารางวา'),
             _faq('1 งานเท่ากับกี่ตารางวา', one, 'งาน', NGAN_WA, 'ตารางวา'),
-            _faq('1 ไร่มีกี่งาน', one, 'ไร่', rai_ngan, 'งาน'),
+            _faq('1 ไร่เท่ากับกี่งาน', one, 'ไร่', rai_ngan, 'งาน'),
             _faq('1 ตารางวาเท่ากับกี่ตารางเมตร', one, 'ตารางวา', WA_SQM, 'ตารางเมตร'),
             _faq('7 ไร่เท่ากับกี่ตารางเมตร', 7, 'ไร่', 7 * rai_sqm, 'ตารางเมตร'),
         ],
@@ -150,34 +150,36 @@ with localcontext() as _ctx:
     assert POPULAR['inch'][0]['a'].startswith(fmt(Decimal(52) * IN_CM) + ' ')
     assert POPULAR['unit'][4]['a'].startswith(fmt(Decimal('1.5') * M_CM) + ' ')
     assert POPULAR['thai-area'][0]['a'].startswith(fmt(Decimal(7) * RAI_WA * WA_SQM) + ' ')
+    questions = [q for items in FAQ.values() for q, _ in items]
+    assert len(questions) == len(set(questions))
     answers = [*ANSWER.values(), *(a for items in FAQ.values() for _, a in items)]
     assert len(answers) == len(set(answers))
 
 HEADINGS = {
     'unit': {
-        'popular': '1 เมตรมีกี่นิ้ว 1.5 เมตรกี่เซน คำตอบที่คนค้นบ่อย?',
+        'popular': '1 เมตรเท่ากับกี่นิ้ว และค่าที่ใช้บ่อย',
         'use': 'แปลงหน่วยคิดยังไง?',
         'table': 'เมตรเป็นนิ้วและเมตรเป็นกิโลเมตรได้เท่าไร?',
-        'faq': 'คนค้นถามอะไรเรื่องแปลงหน่วยบ่อย?',
+        'faq': 'คำถามที่พบบ่อยเรื่องการแปลงหน่วย',
     },
     'inch': {
-        'popular': '52 นิ้ว นิ้วครึ่ง กี่เซน คำตอบที่คนค้นบ่อย?',
+        'popular': '1 นิ้วเท่ากับกี่เซนติเมตร และค่าที่ใช้บ่อย',
         'use': 'แปลงนิ้วเป็นเซนติเมตรคิดยังไง?',
         'table': '½ ถึง 60 นิ้วเท่ากับกี่เซนติเมตร?',
-        'faq': 'คนค้นถามอะไรเรื่องนิ้วกับเซนติเมตรบ่อย?',
+        'faq': 'คำถามที่พบบ่อยเรื่องนิ้วกับเซนติเมตร',
     },
     'thai-area': {
-        'popular': 'กี่ไร่ กี่งาน เท่ากับกี่ตารางวาและตารางเมตร?',
+        'popular': '1 ไร่เท่ากับกี่ตารางวา และค่าที่ใช้บ่อย',
         'use': 'แปลงไร่ งาน ตารางวาคิดยังไง?',
         'table': '1 ถึง 10 ไร่เท่ากับกี่ตารางวาและตารางเมตร?',
-        'faq': 'คนค้นถามอะไรเรื่องไร่ งาน ตารางวาบ่อย?',
+        'faq': 'คำถามที่พบบ่อยเรื่องไร่ งาน ตารางวา',
     },
 }
 
 
 def popular_table(key, esc) -> str:
     header = '<div class="table-wrap"><table class="popular">'
-    header += '<tr><th>คำค้น</th><th>คำตอบ</th><th>วิธีคิด</th></tr>'
+    header += '<tr><th>แปลงจาก</th><th>ได้เท่ากับ</th><th>วิธีคิด</th></tr>'
     rows = (
         '<tr>' + ''.join(f'<td>{esc(item[field])}</td>' for field in ('q', 'a', 'how')) + '</tr>'
         for item in POPULAR[key]
