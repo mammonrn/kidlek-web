@@ -183,4 +183,17 @@ ok('หน้าร่วมทดสอบบอกให้เปิดใช�
 });
 ok('ทศนิยมไม่เกิน 2 ตำแหน่งและไม่มีศูนย์ท้าย (แปลงหน่วย, นิ้ว, โอห์ม; ยกเว้นตัวคูณหลัง × ÷) และหน้านิ้วไม่ใช้ cm',()=>{for(const slug of ['แปลงหน่วย','นิ้ว-เป็น-เซนติเมตร','กฎของโอห์ม']){const h=fs.readFileSync(fileFor(live,slug),'utf8'),body=h.match(/<body\b[^>]*>([\s\S]*?)<\/body\s*>/i);assert.ok(body,`${slug}: ไม่พบ body`);const t=body[1].replace(/<(script|title)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,' ').replace(/<!--[\s\S]*?-->|<[^>]*>/g,' ').replace(/&(?:nbsp|#160|#xA0);/gi,' ').replace(/&(?:times|#215|#xD7);/gi,'×').replace(/&(?:divide|#247|#xF7);/gi,'÷');const bad=[...t.matchAll(/([×÷]\s*)?([+\-−]?(?:\d[\d,]*)?\.(\d+))/g)].filter(m=>m[3].endsWith('0')||(m[3].length>=3&&!m[1])).map(m=>m[2]);if(slug==='นิ้ว-เป็น-เซนติเมตร')bad.push(...[...t.matchAll(/[+\-−]?(?:\d[\d,]*(?:\.\d+)?|\.\d+)\s*cm\b/gi)].map(m=>m[0]));assert.strictEqual(bad.length,0,`${slug}: ${bad.join(' | ')}`);}}); // drafted by gpt (tq), 13 Dec 2026
 ok('ค่าที่ปัดแล้วมี ≈: ตารางเซนติเมตรเป็นนิ้ว และ 1 เมตร / 100 เซนติเมตรในส่วนสรุป',()=>{const i=fs.readFileSync(fileFor(live,'นิ้ว-เป็น-เซนติเมตร'),'utf8');const rows=[...i.matchAll(/<td>(\d+) เซนติเมตร<\/td><td>([^<]*) นิ้ว<\/td>/g)];assert.ok(rows.length>=40,'rows '+rows.length);for(const [,cm,inch] of rows){const v=Number(inch.replace(/^≈ /,'').replace(/,/g,'')),exact=Math.abs(v-cm/2.54)<1e-9;assert.ok(Math.abs(v-cm/2.54)<0.005,cm);assert.strictEqual(inch.startsWith('≈ '),!exact,cm+' '+inch);}assert.ok(i.includes('<b>100 เซนติเมตร</b><br>≈ 39.37 นิ้ว</div>'));assert.ok(fs.readFileSync(fileFor(live,'แปลงหน่วย'),'utf8').includes('<b>1 เมตร</b><br>≈ 39.37 นิ้ว</div>'));});
+ok('โอห์ม: ค่าไม่เป็น 0 ไม่ขึ้น 0 (V=0.001 R=2), วิธีทำใช้ตัวเลขที่แสดงและใส่ ≈ เมื่อปัด (V=10 R=2.2), ค่าใหญ่ (V=230 R=0.5)',()=>{
+  const t1=C.ohmText({V:0.001,R:2});assert.strictEqual(t1.summary,'I = 0.0005 A · P = 0.0000005 W');
+  const t2=C.ohmText({V:10,R:2.2});assert.strictEqual(t2.summary,'I ≈ 4.545 A · P ≈ 45.45 W');assert.deepStrictEqual(t2.steps,['I = V ÷ R = 10 ÷ 2.2 ≈ 4.545 A','P = V × I = 10 × 4.545 ≈ 45.45 W']);
+  const t3=C.ohmText({V:230,R:0.5});assert.strictEqual(t3.summary,'I = 460 A · P = 105,800 W');assert.deepStrictEqual(t3.steps,['I = V ÷ R = 230 ÷ 0.5 = 460 A','P = V × I = 230 × 460 = 105,800 W']);
+  assert.strictEqual(C.ohmText({V:12,R:2}).summary,'I = 6 A · P = 72 W');
+  // every pair, tiny to huge values: a line with "=" must be exact on the shown numbers, "≈" within rounding, nothing non-zero shows 0
+  const num=x=>Number(x.replace(/,/g,'')),calc=e=>{const m=e.match(/^√\(([\d.,]+) ÷ ([\d.,]+)\)$/);if(m)return Math.sqrt(num(m[1])/num(m[2]));const q=e.match(/^([\d.,]+)(²?) ([×÷]) ([\d.,]+)(²?)$/);assert.ok(q,e);const a=num(q[1])**(q[2]?2:1),b=num(q[4])**(q[5]?2:1);return q[3]==='×'?a*b:a/b;};
+  const vals=[0.001,0.0473,1,2.2,3,7.5,12,230,1000,98765];let n=0;
+  for(const [x,y] of [['V','I'],['V','R'],['V','P'],['I','R'],['I','P'],['R','P']])for(const a of vals)for(const b of vals){const g={[x]:a,[y]:b},t=C.ohmText(g);
+    assert.ok(!/(^|[ =≈] )0 [VAΩW]/.test(t.values),JSON.stringify(g)+' '+t.values);
+    for(const st of t.steps){const m=st.match(/^\w = .+ = (.+) ([=≈]) ([\d.,]+) [VAΩW]$/);assert.ok(m,st);const want=calc(m[1]),shown=num(m[3]),rel=Math.abs(want-shown)/Math.max(Math.abs(shown),1e-300);
+      if(m[2]==='=')assert.ok(rel<1e-9,st);else assert.ok(rel<3e-3,st);n++;}}
+  assert.ok(n>=1000,n);});
 console.table(checks);console.log('ALL PASS: '+checks.length+' checks');
