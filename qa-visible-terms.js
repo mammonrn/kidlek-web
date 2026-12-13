@@ -79,11 +79,44 @@ function findLeaks(roots = defaultRoots) {
   return leaks;
 }
 
-module.exports = { findLeaks, loadTerms };
+// Thai sentences end without "." (13 Dec 2026, Poom). Body text nodes + JSON-LD strings only: title and meta
+// description are frozen until the 27 Dec 2026 measurement. Thai abbreviations (ธ.ค. ค.ร.น. ซม. ตร.ม.) are fine;
+// decimals (2.54) are not followed by a space. Drafted by gpt (tq), shortened by Claude.
+function* bodyAndJsonStrings(html, file) {
+  html = html.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<title\b[\s\S]*?<\/title>/gi, ' ').replace(/<style\b[\s\S]*?<\/style>/gi, ' ');
+  html = html.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, (m, attrs, body) => {
+    if (!/application\/ld\+json/i.test(attrs)) return ' ';
+    try { return ' ' + [...jsonStrings(JSON.parse(body))].map(s => '<x>' + s.replace(/</g, '‹') + '<x>').join(' ') + ' '; }
+    catch (e) { throw new Error(`${file}: JSON-LD ไม่ถูกต้อง (${e.message})`); }
+  });
+  for (const chunk of html.split(/<[^>]*>/)) if (chunk.trim()) yield decode(chunk);
+}
+
+function findThaiSentenceDots(roots = defaultRoots) {
+  const hits = [];
+  for (const root of roots) for (const file of htmlFiles(root)) {
+    for (const text of bodyAndJsonStrings(fs.readFileSync(file, 'utf8'), file)) {
+      const abbr = new Set(Array.from(text.matchAll(/(?:^|[\s(])(?:[ก-๙]{1,2}\.)+/g), m => m.index + m[0].length - 1));
+      let start = 0;
+      for (const m of text.matchAll(/[.!?](?=\s|$)/g)) {
+        const i = m.index;
+        if (m[0] === '.' && !abbr.has(i) && /[ก-๙0-9)]/.test(text[i - 1] || '') && /[ก-ฮ]/.test(text.slice(start, i)))
+          hits.push({ file: path.relative(__dirname, file), snippet: text.slice(Math.max(0, i - 40), i + 1) });
+        start = i + 1;
+      }
+    }
+  }
+  return hits;
+}
+
+module.exports = { findLeaks, loadTerms, findThaiSentenceDots };
 
 if (require.main === module) {
   const leaks = findLeaks();
   for (const l of leaks) console.log(`${l.file} → "${l.term}": …${l.snippet}…`);
   console.log(leaks.length ? `FAIL: ${leaks.length} leaks` : 'PASS: no internal SEO words in visible text');
-  process.exitCode = leaks.length ? 1 : 0;
+  const dots = findThaiSentenceDots();
+  for (const d of dots) console.log(`${d.file} → จุดท้ายประโยค: …${d.snippet}`);
+  console.log(dots.length ? `FAIL: ${dots.length} Thai sentences end with "."` : 'PASS: no Thai sentence ends with "."');
+  process.exitCode = leaks.length || dots.length ? 1 : 0;
 }

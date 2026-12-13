@@ -1,5 +1,6 @@
 const C=require('./calc-core.js');
 const f=(n,mode='general')=>mode==='money'?C.formatMoney(n):mode==='unit'?C.formatUnit(n):C.formatGeneral(n,12);
+const f2=n=>(Math.round(n*100)/100).toLocaleString('en-US',{maximumFractionDigits:2}); // unit page: 2 decimals everywhere (13 Dec 2026)
 const comma=s=>String(s).replace(/^-?\d+/,m=>Number(m).toLocaleString('en-US'));
 const data={
   inch:{examples:{oneCm:'2.54',hundredIn:'39.37'},table:[]},
@@ -9,9 +10,9 @@ const data={
     table:[100,1000,10000,100000].map(n=>{const v=C.calculateVat(n,'add');return {base:f(n,'money'),tax:f(v.tax,'money'),total:f(v.total,'money')}})
   },
   percent:{examples:{p15:f(15),n200:f(200),answer:f(15*200/100),p7:f(7),n1500:f(1500),a7:f(7*1500/100)},table:[5,7,10,15,20,25,50].map(p=>({p:String(p)+'%',of200:f(p*200/100)}))},
-  unit:{examples:{meterInch:f(C.convertUnit(1,'length','m','in'),'unit'),mileKm:f(C.convertUnit(1,'length','mi','km'),'unit'),raiSqm:f(C.convertUnit(1,'area','rai','sqm'),'unit'),yardMeter:f(C.convertUnit(1,'length','yd','m'),'unit')},table:[['1 หลา','0.9144 เมตร'],['1 ไมล์','1.60934 กิโลเมตร'],['1 ไร่','1,600 ตารางเมตร'],['1 ลิตร','1,000 มิลลิลิตร']].map(([from,to])=>({from,to})),
-    meterInch:[1,2,5,10,100].map(n=>({from:comma(n)+' เมตร',to:comma(f(C.convertUnit(n,'length','m','in'),'unit'))+' นิ้ว'})),
-    meterKm:[100,500,1000,1500,1600,3000,5000,10000].map(n=>({from:comma(n)+' เมตร',to:comma(f(C.convertUnit(n,'length','m','km'),'unit'))+' กิโลเมตร'}))},
+  unit:{examples:{meterInch:f2(C.convertUnit(1,'length','m','in')),mileKm:f2(C.convertUnit(1,'length','mi','km')),raiSqm:f2(C.convertUnit(1,'area','rai','sqm')),yardMeter:f2(C.convertUnit(1,'length','yd','m'))},table:[['1 หลา',f2(C.convertUnit(1,'length','yd','m'))+' เมตร'],['1 ไมล์',f2(C.convertUnit(1,'length','mi','km'))+' กิโลเมตร'],['1 ไร่','1,600 ตารางเมตร'],['1 ลิตร','1,000 มิลลิลิตร']].map(([from,to])=>({from,to})),
+    meterInch:[1,2,5,10,100].map(n=>({from:comma(n)+' เมตร',to:f2(C.convertUnit(n,'length','m','in'))+' นิ้ว'})),
+    meterKm:[100,500,1000,1500,2000,3000,5000,10000].map(n=>({from:comma(n)+' เมตร',to:f2(C.convertUnit(n,'length','m','km'))+' กิโลเมตร'}))},
   equation:{examples:{quadratic:'x² − 7x + 10 = 0',roots:'2 และ 5',linear:'3x − 12 = 0',linearRoot:'4'},table:[['x²−5x+6=0','2, 3'],['x²−7x+10=0','2, 5'],['2x−10=0','5'],['4x+8=0','−2']].map(([q,a])=>({q,a}))},
   base:{examples:{ff:C.convertBase('FF',16,10),binary:C.convertBase('101101',2,10)},table:Array.from({length:17},(_,n)=>({n:String(n),b2:C.convertBase(String(n),10,2),b8:C.convertBase(String(n),10,8),b10:String(n),b16:C.convertBase(String(n),10,16)}))},
   gcd:{examples:{gcd:String(C.gcd(12,18)),lcm:String(C.lcm(12,18)),gcd2:String(C.gcd(24,36)),lcm2:String(C.lcm(24,36))},table:[['12, 18','6','36'],['8, 20','4','40'],['15, 25','5','75'],['24, 36','12','72']].map(([n,g,l])=>({n,g,l}))},
