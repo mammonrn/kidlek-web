@@ -254,9 +254,9 @@
     p=p||4;
     if(n===0)return {text:'0',rounded:false};
     if(!Number.isFinite(n))return {text:String(n),rounded:false};
-    const magnitude=Math.abs(n);
+    const magnitude=Math.abs(n),shownMagnitude=Math.abs(Number(n.toPrecision(p))); // decide on the rounded value: 999,999,999 -> 1 × 10⁹
     // 13 Dec 2026: |n| < 0.0001 or >= 1,000,000,000 shows as a × 10ⁿ (V=1e-30 R=3 widened the page to 702 px on a 375 px phone)
-    if(magnitude<0.0001||magnitude>=1e9){
+    if(shownMagnitude<0.0001||shownMagnitude>=1e9){
       const scientific=n.toExponential(p-1),[mantissa,exponent]=scientific.split('e');
       const coefficient=mantissa.replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'');
       const superscript=String(Number(exponent)).replace(/[-\d]/g,c=>c==='-'?'⁻':'⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(c)]);

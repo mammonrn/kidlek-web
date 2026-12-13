@@ -195,7 +195,7 @@ ok('โอห์ม: ค่าไม่เป็น 0 ไม่ขึ้น 0, �
   assert.deepStrictEqual(huge.steps,['I = V ÷ R = (1 × 10¹²) ÷ 0.001 = 1 × 10¹⁵ A','P = V² ÷ R = (1 × 10¹²)² ÷ 0.001 = 1 × 10²⁷ W']);
   const small=C.ohmText({V:0.00005,R:1});assert.strictEqual(small.summary,'I = 5 × 10⁻⁵ A · P = 2.5 × 10⁻⁹ W');
   assert.deepStrictEqual(small.steps,['I = V ÷ R = (5 × 10⁻⁵) ÷ 1 = 5 × 10⁻⁵ A','P = V² ÷ R = (5 × 10⁻⁵)² ÷ 1 = 2.5 × 10⁻⁹ W']);
-  assert.strictEqual(C.sig4(0.0001).text,'0.0001');assert.strictEqual(C.sig4(999999999).text,'1,000,000,000');assert.strictEqual(C.sig4(123456789).text,'123,500,000');assert.strictEqual(C.sig4(1e9).text,'1 × 10⁹');assert.strictEqual(C.sig4(9.99996e-5).text,'1 × 10⁻⁴');
+  assert.strictEqual(C.sig4(0.0001).text,'0.0001');assert.strictEqual(C.sig4(999999999).text,'1 × 10⁹');assert.strictEqual(C.sig4(999999999,15).text,'999,999,999');assert.strictEqual(C.ohmText({V:999999999,R:1}).summary,'I ≈ 1 × 10⁹ A · P ≈ 1 × 10¹⁸ W');assert.strictEqual(C.sig4(0.000099996).text,'0.0001');assert.strictEqual(C.sig4(123456789).text,'123,500,000');assert.strictEqual(C.sig4(1e9).text,'1 × 10⁹');
   // every pair, tiny to huge values: work each step on the shown numbers (plain or a × 10ⁿ), round to 4 significant digits -> must equal the shown result;
   // "=" only when that value is exact; nothing non-zero shows 0
   const plain=String.raw`-?[\d,]+(?:\.\d+)?`,scientific=String.raw`-?\d+(?:\.\d+)? × 10⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+`,operand=String.raw`(?:${plain}|\(${scientific}\))`;
