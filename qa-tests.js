@@ -86,8 +86,95 @@ ok('ตารางหน้าใหม่คิดจากสูตรเด�
 ok('ลิงก์ Play เฉพาะ MathCraft · หน้า DailyCraft/SciCraft ส่งไป /ร่วมทดสอบ/',()=>{for(const slug of pages){const h=fs.readFileSync(fileFor(live,slug),'utf8');assert.ok(!/play\.google\.com\/[^"]*(dailycraft|scicraft|moneycraft)/i.test(h),slug);}for(const slug of ['คำนวณ-tdee','คำนวณอายุ','กฎของโอห์ม','คำนวณค่าไฟ','คำนวณค่าน้ำมัน','คำนวณ-btu-แอร์']){const h=fs.readFileSync(fileFor(live,slug),'utf8');assert.ok(h.includes('<div class="app-cta"><a class="button primary" href="/ร่วมทดสอบ/">'),slug);assert.ok(!h.includes('data-app-cta'),slug);}for(const slug of ['คำนวณเกรด','ส่วนเบี่ยงเบนมาตรฐาน'])assert.ok(fs.readFileSync(fileFor(live,slug),'utf8').includes('data-app-cta'),slug);});
 ok('หน้าใหม่ทุกหน้ามีทางเข้าจากหน้าเดิม (เครื่องมือที่เกี่ยวข้อง) หน้าแรก nav และ sitemap',()=>{const s=fs.readFileSync(path.join(live,'sitemap.xml'),'utf8'),home=fs.readFileSync(fileFor(live,''),'utf8');const incoming=new Set();for(const slug of OLD_PAGES){const sec=fs.readFileSync(fileFor(live,slug),'utf8').match(/<h2>เครื่องมือที่เกี่ยวข้อง<\/h2>([\s\S]*?)<\/section>/)[1];for(const m of sec.matchAll(/<a href="\/([^"]*)\/"/g))incoming.add(decodeURIComponent(m[1]));}for(const slug of NEW_PAGES){assert.ok(incoming.has(slug),'ไม่มีทางเข้า '+slug);assert.ok(s.includes('https://xn--22cd2cudtd9c.com/'+encodeURIComponent(slug)+'/'),slug);assert.ok(home.includes('<li><a href="/'+slug+'/">'),'หน้าแรก '+slug);assert.ok(home.includes('class="nav-more-link" href="/'+slug+'/"'),'nav '+slug);}assert.strictEqual((s.match(/<loc>/g)||[]).length,21);});
 // ---- แถบชวนติดตั้งแอป (12 Dec 2026) ----
-ok('banner.pages ครบทุกหน้าและจับคู่แอปถูกต้อง',()=>{const {banner}=JSON.parse(fs.readFileSync(path.join(__dirname,'site-config.json'),'utf8')),sci=['เครื่องคิดเลขวิทยาศาสตร์','กฎของโอห์ม'],daily=['ถอด-vat','คำนวณ-tdee','คำนวณอายุ','คำนวณค่าไฟ','คำนวณค่าน้ำมัน','คำนวณ-btu-แอร์'];assert.deepStrictEqual(Object.keys(banner.pages).sort(),[...new Set(pages)].sort());for(const slug of pages){const app=banner.pages[slug];assert.ok(Object.prototype.hasOwnProperty.call(banner.apps,app),slug);assert.strictEqual(app,sci.includes(slug)?'SciCraft':daily.includes(slug)?'DailyCraft':'MathCraft',slug);}});
+ok('banner.pages ครบทุกหน้าและจับคู่แอปถูกต้อง',()=>{const {banner}=JSON.parse(fs.readFileSync(path.join(__dirname,'site-config.json'),'utf8')),sci=['เครื่องคิดเลขวิทยาศาสตร์','กฎของโอห์ม','แปลงเลขฐาน','ส่วนเบี่ยงเบนมาตรฐาน'],daily=['','คิดเปอร์เซ็นต์','ถอด-vat','คำนวณ-tdee','คำนวณอายุ','คำนวณค่าไฟ','คำนวณค่าน้ำมัน','คำนวณ-btu-แอร์','คำนวณเกรด'];assert.deepStrictEqual(Object.keys(banner.pages).sort(),[...new Set(pages)].sort());for(const slug of pages){const app=banner.pages[slug];assert.ok(Object.prototype.hasOwnProperty.call(banner.apps,app),slug);assert.strictEqual(app,sci.includes(slug)?'SciCraft':daily.includes(slug)?'DailyCraft':'MathCraft',slug);}});
 ok('ลิงก์ Play เฉพาะ MathCraft และไฟล์ไอคอนแอปอยู่ครบ',()=>{const {banner}=JSON.parse(fs.readFileSync(path.join(__dirname,'site-config.json'),'utf8'));for(const [name,app] of Object.entries(banner.apps)){if(app.status==='production')assert.ok(typeof app.playUrl==='string'&&app.playUrl.includes('id=com.mammonrn.mathcraft'),name);else assert.ok(!Object.prototype.hasOwnProperty.call(app,'playUrl'),name);assert.ok(typeof app.icon==='string'&&app.icon.startsWith('/assets/'),name);const icon=path.resolve(live,app.icon.slice(1)),relative=path.relative(live,icon);assert.ok(relative&&!relative.startsWith('..'+path.sep)&&relative!=='..'&&!path.isAbsolute(relative)&&fs.existsSync(icon)&&fs.statSync(icon).isFile(),app.icon);}for(const file of ['assets/config.js','assets/app.js','manifest.webmanifest'])assert.ok(!/play\.google\.com\/[^"\s]*(scicraft|dailycraft|moneycraft)/i.test(fs.readFileSync(path.join(live,file),'utf8')),file);});
 ok('data-page ของหน้าร่วมทดสอบและหน้า 404 อยู่นอก banner.pages',()=>{const {banner}=JSON.parse(fs.readFileSync(path.join(__dirname,'site-config.json'),'utf8')),join=fs.readFileSync(path.join(live,'ร่วมทดสอบ','index.html'),'utf8').match(/\sdata-page=(["'])(.*?)\1/),notFound=fs.readFileSync(path.join(live,'404.html'),'utf8');assert.ok(join,'ร่วมทดสอบ');assert.ok(!Object.prototype.hasOwnProperty.call(banner.pages,join[2]),join[2]);assert.match(notFound,/\sdata-page="404"/);assert.ok(!Object.prototype.hasOwnProperty.call(banner.pages,'404'));});
 ok('manifest ให้สิทธิ์แอป MathCraft บน Play และมีไอคอนทั้งสองขนาด',()=>{const manifest=JSON.parse(fs.readFileSync(path.join(live,'manifest.webmanifest'),'utf8'));assert.strictEqual(manifest.prefer_related_applications,true);assert.strictEqual(manifest.related_applications[0].platform,'play');assert.strictEqual(manifest.related_applications[0].id,'com.mammonrn.mathcraft');const sizes=manifest.icons.flatMap(icon=>(icon.sizes||'').split(/\s+/));for(const size of ['192x192','512x512'])assert.ok(sizes.includes(size),size);});
+// 13 Dec 2026: unit-page answers, banner utm, join page (drafted by gpt)
+ok('หน้าแปลงหน่วยมีประโยคคำตอบใต้ H1 วันที่อัปเดต และ FAQPage ตรงกับคำถามในหน้า', () => {
+  const slugs = ['แปลงหน่วย', 'นิ้ว-เป็น-เซนติเมตร', 'ไร่-งาน-ตารางวา'];
+
+  slugs.forEach(slug => {
+    const html = fs.readFileSync(fileFor(live, slug), 'utf8');
+    assert(
+      /<\/h1><p class="answer"><strong>[^<]+<\/strong><\/p><p class="answer-updated">อัปเดต \d{1,2} [ก-๙.]+ \d{4}<\/p>/.test(html),
+      slug
+    );
+
+    const nodes = [];
+    const scripts = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g;
+    let script;
+    while ((script = scripts.exec(html)) !== null) {
+      const data = JSON.parse(script[1]);
+      [].concat(data).forEach(node => {
+        nodes.push(node);
+        if (Array.isArray(node['@graph'])) nodes.push(...node['@graph']);
+      });
+    }
+    const faq = nodes.find(node => node['@type'] === 'FAQPage');
+    assert(faq && Array.isArray(faq.mainEntity), slug + ' FAQPage');
+
+    const section = /<h2\b[^>]*>คนค้นถาม[^<]*\?<\/h2>([\s\S]*?)<\/section>/.exec(html);
+    assert(section, slug + ' FAQ section');
+
+    const questions = [];
+    const answers = [];
+    const headings = /<h3\b[^>]*>([\s\S]*?)<\/h3>/g;
+    let heading;
+    while ((heading = headings.exec(section[1])) !== null) {
+      const answer = /^\s*<p\b[^>]*>([\s\S]*?)<\/p>/.exec(
+        section[1].slice(headings.lastIndex)
+      );
+      assert(answer, slug + ' ' + heading[1]);
+      questions.push(heading[1].trim());
+      answers.push(answer[1].trim());
+    }
+    assert(questions.length > 0, slug + ' FAQ questions');
+    assert.deepStrictEqual(faq.mainEntity.map(item => item.name), questions, slug);
+    assert.deepStrictEqual(
+      faq.mainEntity.map(item => item.acceptedAnswer.text),
+      answers,
+      slug
+    );
+  });
+});
+
+ok('ตารางคำค้นหน้าแปลงหน่วยคิดจากสูตรแปลงหน่วย ไม่ได้พิมพ์เอง', () => {
+  const rows = [
+    ['นิ้ว-เป็น-เซนติเมตร', '52 นิ้ว กี่เซน', (52 * 2.54).toFixed(2) + ' เซนติเมตร'],
+    ['นิ้ว-เป็น-เซนติเมตร', 'นิ้วครึ่งเท่ากับกี่เซนติเมตร', (1.5 * 2.54).toFixed(2) + ' เซนติเมตร'],
+    ['แปลงหน่วย', '1 เมตรมีกี่นิ้ว', (100 / 2.54).toFixed(2) + ' นิ้ว'],
+    ['แปลงหน่วย', '1.5 เมตร เท่ากับกี่เซนติเมตร', (1.5 * 100) + ' เซนติเมตร'],
+    ['ไร่-งาน-ตารางวา', '7 ไร่ เท่ากับกี่ตารางเมตร', (7 * 1600).toLocaleString('en-US') + ' ตารางเมตร']
+  ];
+
+  rows.forEach(([slug, question, answer]) => {
+    const html = fs.readFileSync(fileFor(live, slug), 'utf8');
+    const cells = '<td>' + question + '</td><td>' + answer + '</td>';
+    assert(html.includes(cells), slug + ' ' + cells);
+  });
+});
+
+
+ok('แบนเนอร์: ลิงก์ร่วมทดสอบมี utm, ขึ้นเฉพาะ Android หลังคำนวณครั้งแรก, ✕ ซ่อน 7 วัน', () => {
+  const source = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+  [
+    "navigator.userAgent.includes('Android')",
+    'utm_source=kidlek&utm_medium=banner&utm_campaign=',
+    'onFirstResult=()=>',
+    'hideDays||7',
+    'if(ok&&onFirstResult)'
+  ].forEach(fragment => assert(source.includes(fragment), fragment));
+});
+
+ok('หน้าร่วมทดสอบบอกให้เปิดใช้ทุกวัน 14 วัน และส่ง utm ต่อไป Play', () => {
+  const html = fs.readFileSync(path.join(live, 'ร่วมทดสอบ', 'index.html'), 'utf8');
+  ['อย่างน้อยวันละครั้ง', '14 วัน', 'แค่ติดตั้ง'].forEach(fragment => {
+    assert(html.includes(fragment), fragment);
+  });
+  assert.strictEqual((html.match(/\bdata-play-pkg="com\.mammonrn\./g) || []).length, 3);
+  const source = fs.readFileSync(path.join(live, 'assets', 'join.js'), 'utf8');
+  assert(source.includes('forwardJoinUtm'), 'forwardJoinUtm');
+  assert(/<script defer src="\.\.\/assets\/join\.js\?v=[0-9a-f]+"><\/script><\/head>/.test(html), 'join.js loaded');
+});
 console.table(checks);console.log('ALL PASS: '+checks.length+' checks');
