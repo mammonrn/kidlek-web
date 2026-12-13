@@ -39,7 +39,7 @@ def _relation(x, places=2):
 
 
 def _popular(q, value, unit, calculation, places=2):
-    return {'q': q, 'a': f'{fmt(value, places)} {unit}', 'how': calculation}
+    return {'q': q, 'a': f'{approx(value, places)}{fmt(value, places)} {unit}', 'how': calculation}
 
 
 def _faq(q, amount, source, value, target, places=2, suffix=''):
@@ -87,7 +87,7 @@ with localcontext() as _ctx:
     for amount, label, places in (
         (52, '52 นิ้ว เป็นเซนติเมตร', 2),
         (one_half, 'นิ้วครึ่ง (1½ นิ้ว) เป็นเซนติเมตร', 2),
-        (Decimal('1.25'), '1¼ นิ้ว เป็นเซนติเมตร', 3),
+        (Decimal('1.25'), '1¼ นิ้ว เป็นเซนติเมตร', 2),
         (Decimal('4.5'), '4½ นิ้ว เป็นเซนติเมตร', 2),
         (Decimal('5.5'), '5½ นิ้ว เป็นเซนติเมตร', 2),
         (22, '22 นิ้ว เป็นเซนติเมตร', 2),
@@ -124,7 +124,7 @@ with localcontext() as _ctx:
         'inch': [
             _faq('52 นิ้วเท่ากับกี่เซนติเมตร', 52, 'นิ้ว', 52 * IN_CM, 'เซนติเมตร'),
             _faq('นิ้วครึ่งเท่ากับกี่เซนติเมตร', one_half, 'นิ้ว', one_half * IN_CM, 'เซนติเมตร'),
-            _faq('1¼ นิ้วเท่ากับกี่เซนติเมตร', Decimal('1.25'), 'นิ้ว', Decimal('1.25') * IN_CM, 'เซนติเมตร', 3,
+            _faq('1¼ นิ้วเท่ากับกี่เซนติเมตร', Decimal('1.25'), 'นิ้ว', Decimal('1.25') * IN_CM, 'เซนติเมตร',
                  suffix=f' หรือ {fmt(Decimal("1.25") * inch_mm)} มิลลิเมตร'),
             _faq('1 นิ้วเท่ากับกี่มิลลิเมตร', one, 'นิ้ว', inch_mm, 'มิลลิเมตร'),
             _faq('100 เซนติเมตรเท่ากับกี่นิ้ว', 100, 'เซนติเมตร', meter_in, 'นิ้ว'),
@@ -143,7 +143,7 @@ with localcontext() as _ctx:
 
     assert fmt(Decimal(100) / IN_CM) == '39.37'
     assert fmt(52 * IN_CM) == '132.08'
-    assert fmt(Decimal('1.25') * IN_CM, 3) == '3.175'
+    assert fmt(Decimal('1.25') * IN_CM) == '3.18'
     assert fmt(7 * RAI_WA * WA_SQM) == '11,200'
     assert fmt(Decimal(10) * M_CM / IN_CM) == '393.7'
     assert abs(Decimal(100) / IN_CM * IN_CM - Decimal(100)) <= Decimal('1e-20')

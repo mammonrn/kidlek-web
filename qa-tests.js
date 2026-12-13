@@ -147,7 +147,7 @@ ok('ตารางค่าที่ใช้บ่อยหน้าแปล�
   const rows = [
     ['นิ้ว-เป็น-เซนติเมตร', '52 นิ้ว เป็นเซนติเมตร', (52 * 2.54).toFixed(2) + ' เซนติเมตร'],
     ['นิ้ว-เป็น-เซนติเมตร', 'นิ้วครึ่ง (1½ นิ้ว) เป็นเซนติเมตร', (1.5 * 2.54).toFixed(2) + ' เซนติเมตร'],
-    ['แปลงหน่วย', '1 เมตร เป็นนิ้ว', (100 / 2.54).toFixed(2) + ' นิ้ว'],
+    ['แปลงหน่วย', '1 เมตร เป็นนิ้ว', '≈ ' + (100 / 2.54).toFixed(2) + ' นิ้ว'],
     ['แปลงหน่วย', '1.5 เมตร เป็นเซนติเมตร', (1.5 * 100) + ' เซนติเมตร'],
     ['ไร่-งาน-ตารางวา', '7 ไร่ เป็นตารางเมตร', (7 * 1600).toLocaleString('en-US') + ' ตารางเมตร']
   ];
@@ -181,5 +181,5 @@ ok('หน้าร่วมทดสอบบอกให้เปิดใช�
   assert(source.includes('forwardJoinUtm'), 'forwardJoinUtm');
   assert(/<script defer src="\.\.\/assets\/join\.js\?v=[0-9a-f]+"><\/script><\/head>/.test(html), 'join.js loaded');
 });
-ok('หน้าแปลงหน่วยใช้ทศนิยมไม่เกิน 2 ตำแหน่ง (ยกเว้นตัวคูณจริงในวิธีคิด) และหน้านิ้วไม่ใช้ cm',()=>{const body=h=>h.replace(/<script\b[\s\S]*?<\/script>/g,' ').replace(/<title>[\s\S]*?<\/title>/,' ').replace(/<[^>]*>/g,' ');const u=body(fs.readFileSync(fileFor(live,'แปลงหน่วย'),'utf8'));const long=[...u.matchAll(/(.{0,3})\b\d[\d,]*\.\d{3,}/g)].filter(m=>!/[×÷]\s*$/.test(m[1]));assert.strictEqual(long.length,0,long.map(m=>m[0]).join(' | '));const i=body(fs.readFileSync(fileFor(live,'นิ้ว-เป็น-เซนติเมตร'),'utf8'));assert.ok(!/\d\s*cm\b/i.test(i),'cm');});
+ok('ทศนิยมไม่เกิน 2 ตำแหน่งและไม่มีศูนย์ท้าย (แปลงหน่วย, นิ้ว, โอห์ม; ยกเว้นตัวคูณหลัง × ÷) และหน้านิ้วไม่ใช้ cm',()=>{for(const slug of ['แปลงหน่วย','นิ้ว-เป็น-เซนติเมตร','กฎของโอห์ม']){const h=fs.readFileSync(fileFor(live,slug),'utf8'),body=h.match(/<body\b[^>]*>([\s\S]*?)<\/body\s*>/i);assert.ok(body,`${slug}: ไม่พบ body`);const t=body[1].replace(/<(script|title)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,' ').replace(/<!--[\s\S]*?-->|<[^>]*>/g,' ').replace(/&(?:nbsp|#160|#xA0);/gi,' ').replace(/&(?:times|#215|#xD7);/gi,'×').replace(/&(?:divide|#247|#xF7);/gi,'÷');const bad=[...t.matchAll(/([×÷]\s*)?([+\-−]?(?:\d[\d,]*)?\.(\d+))/g)].filter(m=>m[3].endsWith('0')||(m[3].length>=3&&!m[1])).map(m=>m[2]);if(slug==='นิ้ว-เป็น-เซนติเมตร')bad.push(...[...t.matchAll(/[+\-−]?(?:\d[\d,]*(?:\.\d+)?|\.\d+)\s*cm\b/gi)].map(m=>m[0]));assert.strictEqual(bad.length,0,`${slug}: ${bad.join(' | ')}`);}}); // drafted by gpt (tq), 13 Dec 2026
 console.table(checks);console.log('ALL PASS: '+checks.length+' checks');
