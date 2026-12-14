@@ -90,6 +90,9 @@ _faq_old=faq_data
 def faq_data(key): return NP.FAQ[key] if key in NP.KEYS else _faq_old(key)
 _faq_np=faq_data
 def faq_data(key): return UA.FAQ[key] if key in UA.KEYS else _faq_np(key)
+# คำตอบ FAQ เป็นข้อความ หรือ dict(items=[...], after='...') = รายการบนหน้า, JSON-LD เป็นประโยคคั่นจุลภาคจากข้อมูลชุดเดียวกัน
+def faq_text(a): return a if isinstance(a,str) else ', '.join(a['items']+[a['after']])
+def faq_body(a): return f'<p>{esc(a)}</p>' if isinstance(a,str) else '<ul>'+''.join(f'<li>{esc(x)}</li>' for x in a['items'])+f'</ul><p>{esc(a["after"])}</p>'
 def thai_date(iso):
     d=datetime.strptime(iso,'%Y-%m-%d'); return f'อัปเดต {d.day} {MONTHS[d.month-1]} {d.year}'
 
@@ -157,10 +160,10 @@ def render(key,path,depth,mode):
     more_cur=' has-current' if key in [x[0] for x in nav_pages[5:]] else ''
     nav=f'<nav class="nav" aria-label="เมนูหลัก"><div class="nav-primary-list">{primary}</div><details class="nav-more{more_cur}"><summary>เครื่องมือทั้งหมด</summary><div class="nav-more-list">{more}</div></details><details class="nav-mobile"><summary>เมนู</summary><div class="nav-mobile-list">{mobile}</div></details></nav>'
     faqs=faq_data(data_key)
-    faq_schema=[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}} for q,a in faqs]
+    faq_schema=[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':faq_text(a)}} for q,a in faqs]
     schema={'@context':'https://schema.org','@graph':[{'@type':'WebSite','name':SITE,'alternateName':['คิดเลข.com','kidlek'],'inLanguage':'th','url':'https://'+HOST+'/'},{'@type':'Organization','name':SITE,'url':'https://'+HOST+'/'},{'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':1,'name':SITE,'item':'https://'+HOST+'/'}]+([{'@type':'ListItem','position':2,'name':p['h1'],'item':c}] if path else [])},{'@type':'FAQPage','mainEntity':faq_schema},({'@type':'MobileApplication','name':APP['name'],'operatingSystem':'Android','applicationCategory':'EducationalApplication','url':APP['playUrl'],'offers':{'@type':'Offer','price':'0','priceCurrency':'THB'}} if data_key=='app' else {'@type':'WebApplication','name':p['h1'],'url':c,'inLanguage':'th','applicationCategory':'UtilitiesApplication','operatingSystem':'Any','offers':{'@type':'Offer','price':'0','priceCurrency':'THB'}})]}
     examples={'basic':[(VAL['basic']['table'][0]['q'],VAL['basic']['table'][0]['a']),(VAL['basic']['table'][1]['q'],VAL['basic']['table'][1]['a'])], 'scientific':[('sin(30)',VAL['scientific']['examples']['sin30']),('sqrt(144) + 2^3','20')], 'vat':[('107 บาท ถอด VAT',VAL['vat']['examples']['net']+' บาท'),('100 บาท บวก VAT', '107.00 บาท')], 'percent':[('15% ของ 200',VAL['percent']['examples']['answer']),('7% ของ 1,500',VAL['percent']['examples']['a7'])], 'unit':[('1 เมตร','≈ '+VAL['unit']['examples']['meterInch']+' นิ้ว'),('1 ไร่','1,600 ตารางเมตร')], 'equation':[(VAL['equation']['examples']['quadratic'],VAL['equation']['examples']['roots']),(VAL['equation']['examples']['linear'],VAL['equation']['examples']['linearRoot'])], 'base':[('FF ฐาน 16',VAL['base']['examples']['ff']+' ฐาน 10'),('101101 ฐาน 2',VAL['base']['examples']['binary']+' ฐาน 10')], 'gcd':[('12, 18 ห.ร.ม.',VAL['gcd']['examples']['gcd']),('12, 18 ค.ร.น.',VAL['gcd']['examples']['lcm'])], 'fraction':[('1/2 + 1/3',VAL['fraction']['examples']['sum']),('3/4 × 2/3',VAL['fraction']['examples']['product'])], 'app':[(a,b) for a,b in VAL['app']['features'][:2]],'inch':[('1 นิ้ว','2.54 เซนติเมตร'),('100 เซนติเมตร','≈ 39.37 นิ้ว')],'thai-area':[('1 ไร่','400 ตารางวา · 1,600 ตารางเมตร'),('1 งาน','100 ตารางวา')],**NP.EXAMPLES}[data_key]
-    faq_html=''.join(f'<h3>{esc(q)}</h3><p>{esc(a)}</p>' for q,a in faqs)
+    faq_html=''.join(f'<h3>{esc(q)}</h3>{faq_body(a)}' for q,a in faqs)
     ex_html=''.join(f'<div class="example"><b>{esc(q)}</b><br>{esc(a)}</div>' for q,a in examples)
     RELATED={
       '':['เครื่องคิดเลขวิทยาศาสตร์','คิดเปอร์เซ็นต์','แปลงหน่วย','คำนวณ-tdee'],
