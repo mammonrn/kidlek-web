@@ -37,3 +37,15 @@
 /* เครื่องมือไฟฟ้า (14 Dec 2026) */
 .swatch{display:inline-block;width:1em;height:1em;margin-right:.4em;border:1px solid #0003;border-radius:3px;vertical-align:-.15em}
 .resistor-svg{display:block;width:100%;max-width:360px;height:auto;margin:.75rem auto}
+/* ตารางธาตุและเครื่องมือชุดที่ 3 (14 Dec 2026) */
+.pt-wrap{border:1px solid var(--line);border-radius:10px;padding:6px;margin:8px 0}
+.pt-grid{display:grid;grid-template-columns:repeat(18,40px);grid-auto-rows:44px;gap:2px;width:max-content}
+.pt-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;line-height:1.1}
+.pt-cell small{font-size:.65rem;color:var(--muted)}.pt-cell b{font-size:.95rem}
+.pt-cell.pt-f{background:var(--soft)}.pt-cell:hover{border-color:var(--purple)}
+.pt-cell.pt-sel{background:var(--purple);border-color:var(--purple);color:#fff}.pt-cell.pt-sel small{color:#fff}
+.pt-cell:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.pt-head{display:flex;align-items:center;justify-content:center;font-size:.7rem;color:var(--muted)}
+.pt-ph{display:flex;align-items:center;justify-content:center;font-size:.6rem;color:var(--muted);border:1px dashed var(--line);border-radius:6px}
+[data-trig-tool] section,[data-cap-tool] section{margin-top:10px}
+[data-cap-tool] .tool-actions,[data-circuit-tool] .tool-actions{flex-wrap:wrap}

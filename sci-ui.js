@@ -206,6 +206,12 @@
     var form = host.querySelector('.sci-form');
     var result = host.querySelector('[data-sci-result]');
 
+    // ?f=Fe จากหน้าตารางธาตุ: ใส่ช่องสูตรแล้วคำนวณทันที (ตั้งค่าผ่าน .value ข้อความที่แสดงผ่าน esc ทั้งหมด)
+    try {
+      var fromUrl = new URLSearchParams(window.location.search).get('f');
+      if (fromUrl && fromUrl.length <= 60) form.elements.formula.value = fromUrl;
+    } catch (e) { /* เบราว์เซอร์เก่าไม่มี URLSearchParams: ใช้สูตรตั้งต้น */ }
+
     function calculate() {
       var formula = form.elements.formula.value;
       var outcome = Sci.solveInput(molarTool, { formula: formula });

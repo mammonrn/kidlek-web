@@ -24,7 +24,9 @@
     return s.indexOf('.') < 0 ? s : s.replace(/0+$/, '').replace(/\.$/, '');
   }
   function num(text) {
-    var s = String(text == null ? '' : text).trim().replace(/,/g, '').replace(/−/g, '-');
+    var s = String(text == null ? '' : text).trim().replace(/−/g, '-');
+    // จุลภาครับเฉพาะคั่นหลักพัน (1,200) ส่วน 4,7 ที่ตั้งใจเป็นทศนิยมถือว่าไม่ใช่ตัวเลข ไม่อ่านเป็น 47
+    if (s.indexOf(',') >= 0) { if (!/^[-+]?\d{1,3}(,\d{3})+(\.\d*)?$/.test(s)) return NaN; s = s.replace(/,/g, ''); }
     if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)) return NaN;
     return Number(s);
   }
@@ -49,7 +51,8 @@
   function acPower(btu, seer, hoursPerDay, days, rate) {
     if (!(btu > 0) || !(seer > 0)) throw new Error('กรุณากรอก BTU และค่า SEER ที่มากกว่า 0');
     if (!(hoursPerDay >= 0) || hoursPerDay > 24) throw new Error('ชั่วโมงที่เปิดต่อวันต้องอยู่ระหว่าง 0 ถึง 24');
-    if (!(days >= 0) || !(rate >= 0)) throw new Error('จำนวนวันและค่าไฟต่อหน่วยต้องไม่ติดลบ');
+    if (isNaN(days) || isNaN(rate) || isNaN(hoursPerDay)) throw new Error('กรุณากรอกชั่วโมง จำนวนวัน และค่าไฟต่อหน่วยเป็นตัวเลข');
+    if (days < 0 || rate < 0) throw new Error('จำนวนวันและค่าไฟต่อหน่วยต้องไม่ติดลบ');
     var watt = btu / seer;
     var shownW = Math.round(watt);
     var kwh = shownW * hoursPerDay * days / 1000;      // คิดต่อจากวัตต์ที่แสดง วิธีทำจึงคิดตามได้
@@ -105,10 +108,12 @@
   }
 
   /** ค่าโอห์มเป็นข้อความ เช่น 4.7 kΩ, 220 Ω, 1 MΩ (ตัวเลขนัยสำคัญไม่เกิน 5 หลัก) */
-  function ohmText(ohms) {
-    var units = [[1e9, 'GΩ'], [1e6, 'MΩ'], [1e3, 'kΩ'], [1, 'Ω']];
+  var UNITS = [[1e9, 'GΩ'], [1e6, 'MΩ'], [1e3, 'kΩ'], [1, 'Ω']];
+  /** like: เลือกหน่วยตามค่านี้แทน เพื่อให้ช่วงค่าจริงใช้หน่วยเดียวกับค่าระบุ */
+  function ohmText(ohms, like) {
+    var units = UNITS, ref = like === undefined ? ohms : like;
     for (var i = 0; i < units.length; i++) {
-      if (ohms >= units[i][0] || i === units.length - 1) {
+      if (ref >= units[i][0] || i === units.length - 1) {
         var v = ohms / units[i][0];
         return trim(Number(v.toPrecision(5)), 4) + ' ' + units[i][1]; // 5 หลักพอให้เห็น ±0.01% ของค่าเลขกลม
       }
@@ -138,10 +143,10 @@
       'ตัวเลข ' + roles.filter(function (r) { return r === 'digit'; }).map(function (r, i) { return names[i] + ' = ' + BY_ID[bands[i]].digit; }).join(', ') + ' จึงได้ ' + digits,
       'ตัวคูณ ' + names[roles.indexOf('mult')] + ' = × ' + multText,
       'ค่าความต้านทาน = ' + digits + ' × ' + multText + ' = ' + trim(ohms, 6) + ' Ω' + (trim(ohms, 6) + ' Ω' === ohmText(ohms) ? '' : ' = ' + ohmText(ohms)),
-      'ค่าคลาดเคลื่อน ' + names[roles.indexOf('tol')] + ' = ' + pctText(tol) + ' ค่าจริงอยู่ระหว่าง ' + ohmText(lo) + ' ถึง ' + ohmText(hi)
+      'ค่าคลาดเคลื่อน ' + names[roles.indexOf('tol')] + ' = ' + pctText(tol) + ' ค่าจริงอยู่ระหว่าง ' + ohmText(lo, ohms) + ' ถึง ' + ohmText(hi, ohms)
     ];
     if (tcr !== null) steps.push('สัมประสิทธิ์อุณหภูมิ ' + names[roles.indexOf('tcr')] + ' = ' + tcr + ' ppm/K');
-    return { ohms: ohms, text: ohmText(ohms), tol: tol, tolText: pctText(tol), min: ohmText(lo), max: ohmText(hi), tcr: tcr, steps: steps };
+    return { ohms: ohms, text: ohmText(ohms), tol: tol, tolText: pctText(tol), min: ohmText(lo, ohms), max: ohmText(hi, ohms), tcr: tcr, steps: steps };
   }
   function sup(n) { return String(n).replace(/\d/g, function (d) { return '⁰¹²³⁴⁵⁶⁷⁸⁹'.charAt(Number(d)); }); }
 

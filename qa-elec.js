@@ -7,6 +7,12 @@ module.exports = function (ok, live, fileFor) {
   const E = require('./elec-tools.js');
   const read = s => fs.readFileSync(fileFor(live, s), 'utf8');
 
+  ok('ช่องตัวเลข: 4,7 ไม่ถูกอ่านเป็น 47 แต่ 12,000 และ 1,200.5 อ่านได้ (ทั้ง elec และ set3)', () => {
+    for (const M of [E, require('./set3-tools.js')]) {
+      assert.ok(isNaN(M.num('4,7')) && isNaN(M.num('1,20')));
+      assert.strictEqual(M.num('12,000'), 12000); assert.strictEqual(M.num('1,200.5'), 1200.5); assert.strictEqual(M.num('−3'), -3);
+    }
+  });
   ok('SEER เบอร์ 5 ตรงเอกสาร กฟผ. และค่าไฟตั้งต้น 4 บาทเท่าหน้าค่าไฟ', () => {
     assert.deepStrictEqual(E.SEER_LABEL5.inverter.map(x => x.seer), [17.06, 16.04, 14.00]);
     assert.deepStrictEqual(E.SEER_LABEL5.fixed.map(x => x.seer), [13.17, 12.56, 10.00]);
@@ -44,20 +50,20 @@ module.exports = function (ok, live, fileFor) {
 
   // [แถบสี, ข้อความค่า, ค่าคลาดเคลื่อน, ต่ำสุด, สูงสุด, tcr]
   const RES = [
-    [['brown', 'black', 'red', 'gold'], '1 kΩ', '±5%', '950 Ω', '1.05 kΩ', null],
+    [['brown', 'black', 'red', 'gold'], '1 kΩ', '±5%', '0.95 kΩ', '1.05 kΩ', null],
     [['yellow', 'violet', 'red', 'gold'], '4.7 kΩ', '±5%', '4.465 kΩ', '4.935 kΩ', null],
     [['red', 'red', 'brown', 'gold'], '220 Ω', '±5%', '209 Ω', '231 Ω', null],
     [['brown', 'black', 'orange', 'gold'], '10 kΩ', '±5%', '9.5 kΩ', '10.5 kΩ', null],
     [['brown', 'black', 'yellow', 'silver'], '100 kΩ', '±10%', '90 kΩ', '110 kΩ', null],
-    [['brown', 'black', 'green', 'gold'], '1 MΩ', '±5%', '950 kΩ', '1.05 MΩ', null],
+    [['brown', 'black', 'green', 'gold'], '1 MΩ', '±5%', '0.95 MΩ', '1.05 MΩ', null],
     [['orange', 'orange', 'brown', 'gold'], '330 Ω', '±5%', '313.5 Ω', '346.5 Ω', null],
     [['blue', 'grey', 'black', 'gold'], '68 Ω', '±5%', '64.6 Ω', '71.4 Ω', null],
     [['red', 'red', 'gold', 'gold'], '2.2 Ω', '±5%', '2.09 Ω', '2.31 Ω', null],
     [['red', 'red', 'silver', 'gold'], '0.22 Ω', '±5%', '0.209 Ω', '0.231 Ω', null],
     [['green', 'blue', 'pink', 'none'], '0.056 Ω', '±20%', '0.0448 Ω', '0.0672 Ω', null],
     [['brown', 'black', 'blue', 'none'], '10 MΩ', '±20%', '8 MΩ', '12 MΩ', null],
-    [['white', 'white', 'violet', 'silver'], '990 MΩ', '±10%', '891 MΩ', '1.089 GΩ', null],
-    [['brown', 'black', 'black', 'brown', 'brown'], '1 kΩ', '±1%', '990 Ω', '1.01 kΩ', null],
+    [['white', 'white', 'violet', 'silver'], '990 MΩ', '±10%', '891 MΩ', '1,089 MΩ', null],
+    [['brown', 'black', 'black', 'brown', 'brown'], '1 kΩ', '±1%', '0.99 kΩ', '1.01 kΩ', null],
     [['yellow', 'violet', 'black', 'brown', 'brown'], '4.7 kΩ', '±1%', '4.653 kΩ', '4.747 kΩ', null],
     [['red', 'red', 'black', 'black', 'red'], '220 Ω', '±2%', '215.6 Ω', '224.4 Ω', null],
     [['brown', 'black', 'black', 'red', 'green'], '10 kΩ', '±0.5%', '9.95 kΩ', '10.05 kΩ', null],

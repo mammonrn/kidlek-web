@@ -1,6 +1,7 @@
 # หน้าเครื่องคำนวณชุดที่ 2 (12 Dec 2026) แยกจาก build.py เพื่อไม่ให้กระทบการ render 12 หน้าเดิม
 # build.py นำ NEW_PAGES ไปต่อท้าย PAGES หลังจับคู่ EDITORIAL แล้ว ลำดับหน้าเดิมจึงไม่เปลี่ยน
-import html, math
+import html, math, json, subprocess
+from pathlib import Path
 from new_content import CONTENT
 
 def esc(x): return html.escape(str(x), quote=True)
@@ -15,21 +16,25 @@ def g(x):
 
 JOIN='/ร่วมทดสอบ/'
 # แอปที่ยังไม่ production ห้ามลิงก์ Play: ส่งไปหน้าร่วมทดสอบแทน · None = ปุ่ม MathCraft เดิม (app.js เติมลิงก์ Play)
-CTA={'คำนวณ-tdee':'DailyCraft','คำนวณอายุ':'DailyCraft','กฎของโอห์ม':'SciCraft','คำนวณเกรด':None,'คำนวณค่าไฟ':'DailyCraft','ส่วนเบี่ยงเบนมาตรฐาน':None,'คำนวณค่าน้ำมัน':'DailyCraft','คำนวณ-btu-แอร์':'DailyCraft','คำนวณมวลโมเลกุล':'SciCraft','แอร์กินไฟกี่วัตต์':'DailyCraft','ค่าสีตัวต้านทาน':'SciCraft'}
-TOOL={'คำนวณ-tdee':'tdee','คำนวณอายุ':'age','กฎของโอห์ม':'ohm','คำนวณเกรด':'grade','คำนวณค่าไฟ':'electric','ส่วนเบี่ยงเบนมาตรฐาน':'sd','คำนวณค่าน้ำมัน':'fuel','คำนวณ-btu-แอร์':'btu','คำนวณมวลโมเลกุล':'molar','แอร์กินไฟกี่วัตต์':'acwatt','ค่าสีตัวต้านทาน':'resistor'}
-NAV=[('คำนวณ-tdee','TDEE'),('คำนวณอายุ','คำนวณอายุ'),('กฎของโอห์ม','กฎของโอห์ม'),('คำนวณเกรด','เกรด GPA'),('คำนวณค่าไฟ','ค่าไฟ'),('ส่วนเบี่ยงเบนมาตรฐาน','SD'),('คำนวณค่าน้ำมัน','ค่าน้ำมัน'),('คำนวณ-btu-แอร์','BTU แอร์'),('คำนวณมวลโมเลกุล','มวลโมเลกุล'),('แอร์กินไฟกี่วัตต์','แอร์กินไฟ'),('ค่าสีตัวต้านทาน','ค่าสีตัวต้านทาน')]
+CTA={'คำนวณ-tdee':'DailyCraft','คำนวณอายุ':'DailyCraft','กฎของโอห์ม':'SciCraft','คำนวณเกรด':None,'คำนวณค่าไฟ':'DailyCraft','ส่วนเบี่ยงเบนมาตรฐาน':None,'คำนวณค่าน้ำมัน':'DailyCraft','คำนวณ-btu-แอร์':'DailyCraft','คำนวณมวลโมเลกุล':'SciCraft','แอร์กินไฟกี่วัตต์':'DailyCraft','ค่าสีตัวต้านทาน':'SciCraft','ตารางธาตุ':'SciCraft','ตรีโกณมิติ':None,'ตัวเก็บประจุ':'SciCraft','วงจรอนุกรม-ขนาน':'SciCraft'}
+TOOL={'คำนวณ-tdee':'tdee','คำนวณอายุ':'age','กฎของโอห์ม':'ohm','คำนวณเกรด':'grade','คำนวณค่าไฟ':'electric','ส่วนเบี่ยงเบนมาตรฐาน':'sd','คำนวณค่าน้ำมัน':'fuel','คำนวณ-btu-แอร์':'btu','คำนวณมวลโมเลกุล':'molar','แอร์กินไฟกี่วัตต์':'acwatt','ค่าสีตัวต้านทาน':'resistor','ตารางธาตุ':'ptable','ตรีโกณมิติ':'trig','ตัวเก็บประจุ':'cap','วงจรอนุกรม-ขนาน':'circuit'}
+NAV=[('คำนวณ-tdee','TDEE'),('คำนวณอายุ','คำนวณอายุ'),('กฎของโอห์ม','กฎของโอห์ม'),('คำนวณเกรด','เกรด GPA'),('คำนวณค่าไฟ','ค่าไฟ'),('ส่วนเบี่ยงเบนมาตรฐาน','SD'),('คำนวณค่าน้ำมัน','ค่าน้ำมัน'),('คำนวณ-btu-แอร์','BTU แอร์'),('คำนวณมวลโมเลกุล','มวลโมเลกุล'),('แอร์กินไฟกี่วัตต์','แอร์กินไฟ'),('ค่าสีตัวต้านทาน','ค่าสีตัวต้านทาน'),('ตารางธาตุ','ตารางธาตุ'),('ตรีโกณมิติ','ตรีโกณมิติ'),('ตัวเก็บประจุ','ตัวเก็บประจุ'),('วงจรอนุกรม-ขนาน','วงจรอนุกรม-ขนาน')]
 RELATED={
   'คำนวณ-tdee':['คำนวณอายุ','แปลงหน่วย','คิดเปอร์เซ็นต์',''],
   'คำนวณอายุ':['คำนวณ-tdee','คำนวณเกรด','','แปลงหน่วย'],
-  'กฎของโอห์ม':['ค่าสีตัวต้านทาน','คำนวณค่าไฟ','เครื่องคิดเลขวิทยาศาสตร์','แก้สมการ'],
+  'กฎของโอห์ม':['ค่าสีตัวต้านทาน','คำนวณค่าไฟ','เครื่องคิดเลขวิทยาศาสตร์','วงจรอนุกรม-ขนาน'],
   'คำนวณเกรด':['ส่วนเบี่ยงเบนมาตรฐาน','คิดเปอร์เซ็นต์','คำนวณอายุ',''],
   'คำนวณค่าไฟ':['แอร์กินไฟกี่วัตต์','คำนวณ-btu-แอร์','กฎของโอห์ม','ถอด-vat'],
   'ส่วนเบี่ยงเบนมาตรฐาน':['คำนวณเกรด','เครื่องคิดเลขวิทยาศาสตร์','คิดเปอร์เซ็นต์',''],
   'คำนวณค่าน้ำมัน':['คำนวณค่าไฟ','แปลงหน่วย','คิดเปอร์เซ็นต์','ถอด-vat'],
   'คำนวณ-btu-แอร์':['แอร์กินไฟกี่วัตต์','คำนวณค่าไฟ','แปลงหน่วย','ไร่-งาน-ตารางวา'],
-  'คำนวณมวลโมเลกุล':['เครื่องคิดเลขวิทยาศาสตร์','กฎของโอห์ม','คิดเปอร์เซ็นต์','แปลงหน่วย'],
+  'คำนวณมวลโมเลกุล':['เครื่องคิดเลขวิทยาศาสตร์','ตารางธาตุ','คิดเปอร์เซ็นต์','แปลงหน่วย'],
   'แอร์กินไฟกี่วัตต์':['คำนวณ-btu-แอร์','คำนวณค่าไฟ','คำนวณค่าน้ำมัน','แปลงหน่วย'],
-  'ค่าสีตัวต้านทาน':['กฎของโอห์ม','เครื่องคิดเลขวิทยาศาสตร์','แปลงหน่วย','คำนวณค่าไฟ']}
+  'ค่าสีตัวต้านทาน':['กฎของโอห์ม','เครื่องคิดเลขวิทยาศาสตร์','วงจรอนุกรม-ขนาน','คำนวณค่าไฟ'],
+  'ตารางธาตุ':['คำนวณมวลโมเลกุล','เครื่องคิดเลขวิทยาศาสตร์','แปลงหน่วย','คิดเปอร์เซ็นต์'],
+  'ตรีโกณมิติ':['เครื่องคิดเลขวิทยาศาสตร์','แก้สมการ','แปลงหน่วย','เครื่องคิดเลขเศษส่วน'],
+  'ตัวเก็บประจุ':['วงจรอนุกรม-ขนาน','ค่าสีตัวต้านทาน','กฎของโอห์ม','แปลงหน่วย'],
+  'วงจรอนุกรม-ขนาน':['กฎของโอห์ม','ค่าสีตัวต้านทาน','ตัวเก็บประจุ','คำนวณค่าไฟ']}
 
 PAGES={slug:dict(tool=TOOL[slug],title=c['title'],h1=c['h1'],desc=c['desc'],intro=c['intro'],detail=c['detail'],use=c['use']) for slug,c in CONTENT.items()}
 FAQ={TOOL[s]:c['faq'] for s,c in CONTENT.items()}
@@ -61,7 +66,26 @@ RES_COLORS=[('ดำ','#111111','0','× 1','–','250'),('น้ำตาล','#
  ('ชมพู','#f48fb1','–','× 0.001','–','–'),('ไม่มีแถบ','transparent','–','–','±20%','–')]
 GRADES=[('A',4),('B+',3.5),('B',3),('C+',2.5),('C',2),('D+',1.5),('D',1),('F',0)]
 
+# ตารางของชุดที่ 3 อ่านจาก set3-tools.js ตัวเดียวกับเครื่องคำนวณ (qa-set3.js ตรวจซ้ำกับค่าอ้างอิงที่เขียนมือ)
+_S3_JS = """
+const T=require(%s);
+const zs=[...Array.from({length:20},(_,i)=>i+1),26,29,30,35,47,53,56,57,58,71,79,80,82,92,118];
+const els=zs.map(z=>{const e=T.element(z);return {z,symbol:e.symbol,th:e.th,en:e.en,weight:e.weightText,group:e.group,period:e.period,series:e.series}});
+const trig=[0,30,45,60,90].map(d=>{const r=T.trigValues(String(d),'deg');return {deg:d,rad:r.radText,sin:r.sin.text,cos:r.cos.text,tan:r.tan.text}});
+const caps=['109','229','101','221','471','102','222','472','103','223','473','104','224','474','105','106'].map(c=>{const r=T.decodeCap(c);return {code:c,pf:r.text.pf,nf:r.text.nf,uf:r.text.uf}});
+const tol=Object.keys(T.CAP_TOL).map(k=>[k,T.CAP_TOL[k].label]);
+const cir=[[100,100],[1000,1000],[1000,2200],[220,330],[1000,2200,3300],[10000,10000,10000,10000]].map(l=>{const s=T.circuit('series',l,12),p=T.circuit('parallel',l,12);return {r:l.map(x=>T.eng(x,[[1e6,'MΩ'],[1e3,'kΩ'],[1,'Ω']],4).text),sr:s.total.text.R,si:s.total.text.I,pr:p.total.text.R,pi:p.total.text.I}});
+console.log(JSON.stringify({els,trig,caps,tol,cir}));
+""" % json.dumps(str(Path(__file__).resolve().parent/'set3-tools.js'))
+S3=json.loads(subprocess.check_output(['node','-e',_S3_JS],text=True,encoding='utf-8'))
+TRIG_FORMULAS=[('sin A = ด้านตรงข้าม ÷ ด้านตรงข้ามมุมฉาก','สามเหลี่ยมมุมฉาก'),('cos A = ด้านประชิด ÷ ด้านตรงข้ามมุมฉาก','สามเหลี่ยมมุมฉาก'),('tan A = ด้านตรงข้าม ÷ ด้านประชิด = sin A ÷ cos A','สามเหลี่ยมมุมฉาก'),
+ ('a² + b² = c²','ทฤษฎีบทพีทาโกรัส เมื่อ c เป็นด้านตรงข้ามมุมฉาก'),('a ÷ sin A = b ÷ sin B = c ÷ sin C','กฎของไซน์ ใช้เมื่อรู้ด้านกับมุมตรงข้าม (ASA AAS SSA)'),
+ ('c² = a² + b² − 2ab cos C','กฎของโคไซน์ ใช้เมื่อรู้ 3 ด้าน (SSS) หรือ 2 ด้านกับมุมระหว่าง (SAS)'),('A + B + C = 180°','ผลรวมมุมภายในสามเหลี่ยม'),
+ ('พื้นที่ = ½ × a × b × sin C','สามเหลี่ยมทั่วไป'),('sin² A + cos² A = 1','ใช้ได้กับทุกมุม'),('เรเดียน = องศา × π ÷ 180','แปลงองศาเป็นเรเดียน')]
+
+
 def table(key,updated_year):
+    extra=''
     if key=='tdee':
         b=bmr('male',70,175,30)
         rows='<tr><th>ระดับกิจกรรม</th><th>ตัวคูณ</th><th>TDEE (kcal/วัน)</th></tr>'+''.join(f'<tr><td>{esc(d)}</td><td>{f}</td><td>{n0(b*f)}</td></tr>' for f,d in ACT)
@@ -99,7 +123,21 @@ def table(key,updated_year):
     elif key=='resistor':
         rows='<tr><th>สี</th><th>ตัวเลข</th><th>ตัวคูณ</th><th>ค่าคลาดเคลื่อน</th><th>สัมประสิทธิ์อุณหภูมิ (ppm/K)</th></tr>'+''.join(
             f'<tr><td><span class="swatch" style="background:{hx}"></span>{esc(th)}</td><td>{d}</td><td>{m}</td><td>{t}</td><td>{tc}</td></tr>' for th,hx,d,m,t,tc in RES_COLORS)
-    return '<div class="table-wrap"><table>'+rows+'</table></div>'
+    elif key=='ptable':
+        rows='<tr><th>เลขอะตอม</th><th>สัญลักษณ์</th><th>ชื่อไทย</th><th>ชื่ออังกฤษ</th><th>มวลอะตอม (g/mol)</th><th>หมู่</th><th>คาบ</th></tr>'+''.join(
+            f'<tr data-pt-check="{e["z"]}"><td>{e["z"]}</td><td>{esc(e["symbol"])}</td><td>{esc(e["th"])}</td><td>{esc(e["en"])}</td><td>{e["weight"]}</td><td>{e["group"]}{" (แถวแยก)" if e["series"] else ""}</td><td>{e["period"]}</td></tr>' for e in S3['els'])
+    elif key=='trig':
+        rows='<tr><th>มุม</th><th>เรเดียน</th><th>sin</th><th>cos</th><th>tan</th></tr>'+''.join(
+            f'<tr data-trig-check="{t["deg"]}"><td>{t["deg"]}°</td><td>{esc(t["rad"])}</td><td>{esc(t["sin"])}</td><td>{esc(t["cos"])}</td><td>{esc(t["tan"])}</td></tr>' for t in S3['trig'])
+        extra='<div class="table-wrap"><table><tr><th>สูตร</th><th>ใช้เมื่อ</th></tr>'+''.join(f'<tr><td>{esc(a)}</td><td>{esc(b)}</td></tr>' for a,b in TRIG_FORMULAS)+'</table></div>'
+    elif key=='cap':
+        rows='<tr><th>รหัส</th><th>pF</th><th>nF</th><th>µF</th></tr>'+''.join(
+            f'<tr data-cap-check="{c["code"]}"><td>{c["code"]}</td><td>{esc(c["pf"])}</td><td>{esc(c["nf"])}</td><td>{esc(c["uf"])}</td></tr>' for c in S3['caps'])
+        extra='<div class="table-wrap"><table><tr><th>ตัวอักษร</th><th>ค่าคลาดเคลื่อน</th></tr>'+''.join(f'<tr><td>{k}</td><td>{esc(v)}</td></tr>' for k,v in S3['tol'])+'</table></div>'
+    elif key=='circuit':
+        rows='<tr><th>ตัวต้านทาน</th><th>อนุกรม R รวม</th><th>อนุกรม I (12 V)</th><th>ขนาน R รวม</th><th>ขนาน I รวม (12 V)</th></tr>'+''.join(
+            f'<tr data-cir-check="{i}"><td>{esc(" + ".join(c["r"]))}</td><td>{esc(c["sr"])}</td><td>{esc(c["si"])}</td><td>{esc(c["pr"])}</td><td>{esc(c["pi"])}</td></tr>' for i,c in enumerate(S3['cir']))
+    return '<div class="table-wrap"><table>'+rows+'</table></div>'+extra
 
 def cta(slug):
     app=CTA[slug]
@@ -130,6 +168,18 @@ def markup(slug):
                 '<div class="tool-actions"><button class="button primary" type="submit">คำนวณ</button></div>'
                 '<p class="field-note">SEER ตั้งต้นเป็นค่าต่ำสุดของฉลากเบอร์ 5 ที่การไฟฟ้าฝ่ายผลิตแห่งประเทศไทยใช้ตั้งแต่ 1 ม.ค. 2567 แอร์ที่ได้ดาวเพิ่มมี SEER สูงกว่านี้ ค่าไฟต่อหน่วยใช้ 4 บาทเท่ากับหน้าคำนวณค่าไฟ</p>'
                 '<div class="result" data-result hidden></div>'+cta(slug)+'</form>')
+    if key=='ptable':
+        return ('<section class="tool-card"><h2>ตารางธาตุ 118 ธาตุ</h2><div data-pt-tool data-elec-tool></div>'
+                '<noscript><p class="field-note">ตารางธาตุแบบกดดูครบ 118 ธาตุต้องเปิด JavaScript ด้านล่างของหน้ามีตารางธาตุที่ใช้บ่อยไว้ดูแทน</p></noscript>'+cta(slug)+'</section>')
+    if key=='trig':
+        return ('<section class="tool-card"><h2>คำนวณตรีโกณมิติ</h2><div data-trig-tool data-elec-tool></div>'
+                '<noscript><p class="field-note">เครื่องคำนวณนี้ต้องเปิด JavaScript</p></noscript>'+cta(slug)+'</section>')
+    if key=='cap':
+        return ('<section class="tool-card"><h2>ตัวเก็บประจุ อ่านรหัส แปลงหน่วย ต่ออนุกรมขนาน</h2><div data-cap-tool data-elec-tool></div>'
+                '<noscript><p class="field-note">เครื่องคำนวณนี้ต้องเปิด JavaScript</p></noscript>'+cta(slug)+'</section>')
+    if key=='circuit':
+        return ('<section class="tool-card"><h2>คำนวณวงจรตัวต้านทานอนุกรมและขนาน</h2><div data-circuit-tool data-elec-tool></div>'
+                '<noscript><p class="field-note">เครื่องคำนวณนี้ต้องเปิด JavaScript</p></noscript>'+cta(slug)+'</section>')
     if key=='resistor':
         return ('<section class="tool-card"><h2>อ่านค่าสีตัวต้านทาน</h2><div data-resistor-tool data-elec-tool></div>'
                 '<p class="field-note">เลือกสีจากแถบที่อยู่ชิดขาด้านหนึ่งก่อน แถบค่าคลาดเคลื่อนมักเป็นสีทอง เงิน หรือน้ำตาล และเว้นห่างจากแถบอื่นเล็กน้อย</p>'
