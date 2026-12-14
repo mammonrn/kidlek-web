@@ -419,6 +419,8 @@
 
   /** Same shape for results that are not a single number (complex numbers, polar form). */
   function stepWith(head, parts, sign, shown) {
+    // ไม่เขียนผลซ้ำเมื่อขั้นสุดท้ายเป็นค่าเดียวกับที่แสดงอยู่แล้ว (1 − 1i = 1 − 1i, 1.41421 ∠ 45° ≈ 1.41421 ∠ 45°)
+    if (parts.length > 1 && parts[parts.length - 1] === shown) return head + ' = ' + parts.join(' = ');
     return head + ' = ' + parts.join(' = ') + ' ' + sign + ' ' + shown;
   }
 
