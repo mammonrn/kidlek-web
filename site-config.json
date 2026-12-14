@@ -28,7 +28,7 @@
         "icon": "/assets/icon-dailycraft-96.png"
       }
     },
-    "pages": {
+    "pages": {"คำนวณมวลโมเลกุล": "SciCraft", 
       "": "DailyCraft",
       "แก้สมการ": "MathCraft",
       "เครื่องคิดเลขเศษส่วน": "MathCraft",
