@@ -34,3 +34,6 @@
 .sci-formulas{margin:10px 0 4px;font-weight:600;overflow-wrap:anywhere}.sci-form .field span{display:block}.sci-form input{max-width:100%;min-width:0}
 .sci-rows{display:grid;grid-template-columns:minmax(0,1fr);gap:2px 12px;margin:0}.sci-rows dt{color:var(--muted);font-size:.9rem;margin-top:6px}.sci-rows dd{margin:0;font-weight:600;overflow-wrap:anywhere}.sci-rows dd small{display:block;font-weight:400;color:var(--muted)}
 .sci-error{color:#b3261e;margin:0}.sci-consts{margin-top:14px}.sci-consts summary{cursor:pointer;font-weight:600}.result .steps{overflow-wrap:anywhere}
+/* เครื่องมือไฟฟ้า (14 Dec 2026) */
+.swatch{display:inline-block;width:1em;height:1em;margin-right:.4em;border:1px solid #0003;border-radius:3px;vertical-align:-.15em}
+.resistor-svg{display:block;width:100%;max-width:360px;height:auto;margin:.75rem auto}

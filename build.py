@@ -49,7 +49,7 @@ import unit_answers as UA  # unit pages: answer sentence, popular-query table, q
 for _slug,_p in NP.PAGES.items(): PAGES[_slug]=_p; DATA_KEY[_slug]=_p['tool']
 
 import hashlib
-ASSET_V=hashlib.sha1(b''.join((ROOT/f).read_bytes() for f in ('sci-tools.js','sci-ui.js','site.css','app.js','join.js','calc-core.js','site-config.json','build.py','manifest.webmanifest'))).hexdigest()[:8]
+ASSET_V=hashlib.sha1(b''.join((ROOT/f).read_bytes() for f in ('sci-tools.js','sci-ui.js','elec-tools.js','elec-ui.js','site.css','app.js','join.js','calc-core.js','site-config.json','build.py','manifest.webmanifest'))).hexdigest()[:8]
 def esc(x): return html.escape(str(x), quote=True)
 def canon(path): return 'https://'+HOST+(quote(path,safe='/') if path else '/')
 def rel(depth,asset): return ('../'*depth)+asset
@@ -170,9 +170,9 @@ def render(key,path,depth,mode):
       'เครื่องคิดเลขวิทยาศาสตร์':['คำนวณมวลโมเลกุล','แก้สมการ','เครื่องคิดเลขเศษส่วน','กฎของโอห์ม'],
       'ถอด-vat':['คิดเปอร์เซ็นต์','แปลงหน่วย','','คำนวณค่าไฟ'],
       'คิดเปอร์เซ็นต์':['ถอด-vat','คำนวณเกรด','แปลงหน่วย','คำนวณค่าน้ำมัน'],
-      'แปลงหน่วย':['นิ้ว-เป็น-เซนติเมตร','ไร่-งาน-ตารางวา','','คำนวณ-btu-แอร์'],
+      'แปลงหน่วย':['นิ้ว-เป็น-เซนติเมตร','ไร่-งาน-ตารางวา','แอร์กินไฟกี่วัตต์','คำนวณ-btu-แอร์'],
       'แก้สมการ':['','เครื่องคิดเลขวิทยาศาสตร์','เครื่องคิดเลขเศษส่วน','ส่วนเบี่ยงเบนมาตรฐาน'],
-      'แปลงเลขฐาน':['','เครื่องคิดเลขวิทยาศาสตร์','ครน-หรม','คิดเปอร์เซ็นต์'],
+      'แปลงเลขฐาน':['','เครื่องคิดเลขวิทยาศาสตร์','ครน-หรม','ค่าสีตัวต้านทาน'],
       'ครน-หรม':['เครื่องคิดเลขเศษส่วน','แก้สมการ','','แปลงเลขฐาน'],
       'เครื่องคิดเลขเศษส่วน':['','แก้สมการ','ครน-หรม','คิดเปอร์เซ็นต์'],
       'แอป':['','คิดเปอร์เซ็นต์','คำนวณอายุ','เครื่องคิดเลขวิทยาศาสตร์'],
@@ -196,7 +196,7 @@ def render(key,path,depth,mode):
     article=f'''<article class="content">{popular}<section><h2>{h_use}</h2><p>{esc(p['intro'])}</p><p>{esc(p['detail'])}</p>{use_html}<div class="examples">{ex_html}</div></section><section><h2>{h_table}</h2>{table_html(data_key)}</section>{all_tools}<section><h2>{esc(h_faq)}</h2>{faq_html}</section><section><h2>เครื่องมือที่เกี่ยวข้อง</h2><ul class="tool-links">{tools}</ul><p class="updated">{upd_label}</p></section></article>'''
     app_desc=esc(p['desc'])
     markup=('<section class="tool-card app-card"><h2>ติดตั้ง MathCraft</h2><p>'+app_desc+'</p><div class="app-cta" data-app-cta></div></section>') if data_key=='app' else tool_markup(data_key,depth)
-    return f'''<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(p['title'])}</title><meta name="description" content="{esc(p['desc'])}">{robots}<link rel="canonical" href="{c}"><link rel="icon" href="{prefix}favicon.svg"><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="{prefix}site.css?v={ASSET_V}"><meta property="og:title" content="{esc(p['title'])}"><meta property="og:description" content="{esc(p['desc'])}"><meta property="og:url" content="{c}"><meta property="og:type" content="website"><script type="application/ld+json">{json.dumps(schema,ensure_ascii=False,separators=(',',':'))}</script><script src="{prefix}config.js?v={ASSET_V}"></script><script src="{prefix}calc-core.js?v={ASSET_V}"></script><script defer src="{prefix}app.js?v={ASSET_V}"></script>{(f'<script defer src="{prefix}sci-tools.js?v={ASSET_V}"></script><script defer src="{prefix}sci-ui.js?v={ASSET_V}"></script>' if p['tool'] in SCI_TOOLS else '')}</head><body data-tool="{p['tool']}" data-page="{key}" data-campaign="{key or 'home'}"><header class="site-header"><div class="header-inner"><a class="brand" href="/"><b>คิด</b>เลข</a><nav class="nav" aria-label="เมนูหลัก">{nav}</nav></div></header><main><div class="container hero"><div class="crumb"><a href="/">หน้าแรก</a>{(' <span>›</span> '+esc(p['h1'])) if path else ''}</div><h1>{esc(p['h1'])}</h1>{hero_answer}<p class="lede">{esc(p['desc'])}</p></div><div class="container page-layout"><aside class="tool-column">{markup}</aside>{article}</div></main><footer class="site-footer"><div class="container">คิดเลข · เครื่องมือคำนวณภาษาไทยที่ใช้ได้ทันที · MathCraft · <a href="/ร่วมทดสอบ/">ร่วมทดสอบแอปใหม่</a></div></footer></body></html>'''
+    return f'''<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(p['title'])}</title><meta name="description" content="{esc(p['desc'])}">{robots}<link rel="canonical" href="{c}"><link rel="icon" href="{prefix}favicon.svg"><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="{prefix}site.css?v={ASSET_V}"><meta property="og:title" content="{esc(p['title'])}"><meta property="og:description" content="{esc(p['desc'])}"><meta property="og:url" content="{c}"><meta property="og:type" content="website"><script type="application/ld+json">{json.dumps(schema,ensure_ascii=False,separators=(',',':'))}</script><script src="{prefix}config.js?v={ASSET_V}"></script><script src="{prefix}calc-core.js?v={ASSET_V}"></script><script defer src="{prefix}app.js?v={ASSET_V}"></script>{(f'<script defer src="{prefix}sci-tools.js?v={ASSET_V}"></script><script defer src="{prefix}sci-ui.js?v={ASSET_V}"></script>' if p['tool'] in SCI_TOOLS else '')}{(f'<script defer src="{prefix}elec-tools.js?v={ASSET_V}"></script><script defer src="{prefix}elec-ui.js?v={ASSET_V}"></script>' if p['tool'] in ELEC_TOOLS else '')}</head><body data-tool="{p['tool']}" data-page="{key}" data-campaign="{key or 'home'}"><header class="site-header"><div class="header-inner"><a class="brand" href="/"><b>คิด</b>เลข</a><nav class="nav" aria-label="เมนูหลัก">{nav}</nav></div></header><main><div class="container hero"><div class="crumb"><a href="/">หน้าแรก</a>{(' <span>›</span> '+esc(p['h1'])) if path else ''}</div><h1>{esc(p['h1'])}</h1>{hero_answer}<p class="lede">{esc(p['desc'])}</p></div><div class="container page-layout"><aside class="tool-column">{markup}</aside>{article}</div></main><footer class="site-footer"><div class="container">คิดเลข · เครื่องมือคำนวณภาษาไทยที่ใช้ได้ทันที · MathCraft · <a href="/ร่วมทดสอบ/">ร่วมทดสอบแอปใหม่</a></div></footer></body></html>'''
 
 JOIN_SLUG='ร่วมทดสอบ'
 JOIN_GROUP='https://groups.google.com/g/craft-apps-testers'
@@ -222,10 +222,11 @@ SCI_SECTION=('<section class="tool-card sci-tools"><h2>ฟิสิกส์ เ
   '<div data-sci-tools></div><noscript><p class="field-note">เครื่องมือนี้ต้องเปิด JavaScript</p></noscript>'
   '<div class="app-cta"><a class="button primary" href="/ร่วมทดสอบ/"><span class="nw">แอป SciCraft กำลังเปิดทดสอบ</span> <span class="nw">ร่วมทดสอบฟรี</span></a></div></section>')
 SCI_TOOLS={'scientific','molar'}
+ELEC_TOOLS={'acwatt','resistor'}
 
 def write_assets(out,mode):
     (out/'assets').mkdir(parents=True,exist_ok=True)
-    for f in ['calc-core.js','app.js','join.js','sci-tools.js','sci-ui.js','site.css','favicon.svg','icon-mathcraft-96.png','icon-scicraft-96.png','icon-dailycraft-96.png','icon-mathcraft-192.png','icon-mathcraft-512.png']:
+    for f in ['calc-core.js','app.js','join.js','sci-tools.js','sci-ui.js','elec-tools.js','elec-ui.js','site.css','favicon.svg','icon-mathcraft-96.png','icon-scicraft-96.png','icon-dailycraft-96.png','icon-mathcraft-192.png','icon-mathcraft-512.png']:
         shutil.copy(ROOT/f,out/'assets'/f)
     shutil.copy(ROOT/'manifest.webmanifest',out/'manifest.webmanifest')  # related_applications → MathCraft on Play (12 Dec 2026)
     (out/'assets'/'config.js').write_text('window.KIDLEK_CONFIG='+json.dumps({**CFG,'mode':mode},ensure_ascii=False,separators=(',',':'))+';',encoding='utf-8')
