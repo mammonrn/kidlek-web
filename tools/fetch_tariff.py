@@ -42,7 +42,19 @@ def parse_mea(raw):
     eff = re.search(r'เริ่มใช้ตั้งแต่ค่าไฟฟ้า ?ประจำเดือน ?(\S+ \d{4})', t)
     if not eff:
         raise ValueError('ไม่พบวันที่เริ่มใช้อัตรา')
-    return {'t11': block(t[i:j]), 't12': block(t[j:k]), 'effective': eff.group(1)}
+    # P4 (15 Dec 2026): อัตรา TOU ประเภท 1.3 (กฟภ. ใช้ตัวเลขเดียวกันในข้อ 1.2 ของ PDF โครงสร้างอัตรา หน้า 3)
+    tou = re.search(r'1\.3\.1 (.+?) (\d+\.\d+) (\d+\.\d+) (\d+\.\d+) 1\.3\.2 (.+?) (\d+\.\d+) (\d+\.\d+) (\d+\.\d+) ', t[k:])
+    peak = re.search(r'(On Peak เวลา .+?) ?(?:หมายเหตุ|ข้อกำหนด)', t[k:])
+    if not tou or not peak:
+        raise ValueError('อ่านอัตรา TOU 1.3 ไม่ได้')
+    g = tou.groups()
+    rate = lambda a, b, c, name: {'on': float(a), 'off': float(b), 'service': float(c), 'name': name}
+    touD = {'high': rate(g[1], g[2], g[3], g[0] + ' (กฟน.) หรือ 22 - 33 กิโลโวลต์ (กฟภ.)'),
+            'low': rate(g[5], g[6], g[7], g[4] + ' (กฟน.) หรือต่ำกว่า 22 กิโลโวลต์ (กฟภ.)'),
+            'peakText': 'กฟน. ' + peak.group(1).strip() + ' · กฟภ. ช่วง Peak รวมวันพืชมงคลที่ตรงกับวันจันทร์ถึงศุกร์ด้วย ดูเงื่อนไขเต็มในประกาศ',
+            'source': {'name': 'การไฟฟ้านครหลวง อัตราประเภท 1.3 TOU', 'url': MEA_URL},
+            'sourcePea': {'name': 'การไฟฟ้าส่วนภูมิภาค อัตราประเภท 1.2 TOU (PDF หน้า 3)', 'url': PEA_RATE_URL}}
+    return {'t11': block(t[i:j]), 't12': block(t[j:k]), 'effective': eff.group(1), 'tou': touD}
 
 
 def parse_pea_ft(raw):
@@ -62,6 +74,9 @@ def sane(d):
         assert ends == sorted(ends) and b['steps'][-1][0] is None, 'ขั้นอัตราไม่เรียง'
         assert 0 < b['service'] < 100, 'ค่าบริการผิดช่วง'
     assert 0 <= d['ft'] < 2, 'Ft ผิดช่วง'
+    for key in ('low', 'high'):
+        r = d['tou'][key]
+        assert 1 < r['off'] < r['on'] < 10 and 0 < r['service'] < 1000, 'อัตรา TOU ผิดช่วง'
 
 
 def fetch(url):
@@ -86,11 +101,11 @@ def refresh(log=_say):
             raise
         return old
     new = {
-        't11': mea['t11'], 't12': mea['t12'], 'effective': mea['effective'],
+        't11': mea['t11'], 't12': mea['t12'], 'effective': mea['effective'], 'tou': mea['tou'],
         'ft': ft['ft'], 'ftPeriod': ft['period'], 'vat': 0.07,
     }
     sane(new)
-    core = lambda d: {k: d.get(k) for k in ('t11', 't12', 'effective', 'ft', 'ftPeriod', 'vat')}
+    core = lambda d: {k: d.get(k) for k in ('t11', 't12', 'effective', 'ft', 'ftPeriod', 'vat', 'tou')}
     if old and core(old) == core(new):
         log('[tariff] อัตราค่าไฟและ Ft ตรงกับหน้าประกาศ ไม่ต้องแก้ไฟล์')
         return old
