@@ -130,7 +130,7 @@ def table(key,updated_year):
     elif key=='ptable':
         rows='<tr><th>เลขอะตอม</th><th>สัญลักษณ์</th><th>ชื่อไทย</th><th>ชื่ออังกฤษ</th><th>มวลอะตอม (g/mol)</th><th>หมู่</th><th>คาบ</th></tr>'+''.join(
             f'<tr data-pt-check="{e["z"]}"><td>{e["z"]}</td><td>{esc(e["symbol"])}</td><td>{esc(e["th"])}</td><td>{esc(e["en"])}</td><td>{e["weight"]}</td><td>{e["group"]}{" (แถวแยก)" if e["series"] else ""}</td><td>{e["period"]}</td></tr>' for e in S3['els'])
-        extra='<p class="field-note">ตัวเลขในวงเล็บเหลี่ยม เช่น Tc [98] หมายถึงธาตุนี้ไม่มีมวลอะตอมมาตรฐาน จึงใช้เลขมวลของไอโซโทปที่อายุยืนที่สุด ตาม Royal Society of Chemistry</p>'
+        extra='<p class="field-note">ตัวเลขในวงเล็บเหลี่ยม เช่น Tc [98] หมายถึงธาตุนี้ไม่มีมวลอะตอมมาตรฐาน จึงใช้เลขมวลของไอโซโทปที่อายุยืนที่สุด ตาม Royal Society of Chemistry</p><p class="field-note">ชื่อหมู่ IA ถึง VIIIA และ IIIB ถึง IIB ในตารางด้านบนใช้แบบเดียวกับหนังสือเรียนเคมีของไทย หมู่ 8 9 และ 10 รวมกันเรียกว่าหมู่ VIIIB ส่วนสีของช่องแบ่งตามหมวดธาตุ (GroupBlock) ของ PubChem สถาบันสุขภาพแห่งชาติสหรัฐอเมริกา</p>'
     elif key=='trig':
         rows='<tr><th>มุม</th><th>เรเดียน</th><th>sin</th><th>cos</th><th>tan</th></tr>'+''.join(
             f'<tr data-trig-check="{t["deg"]}"><td>{t["deg"]}°</td><td>{esc(t["rad"])}</td><td>{esc(t["sin"])}</td><td>{esc(t["cos"])}</td><td>{esc(t["tan"])}</td></tr>' for t in S3['trig'])

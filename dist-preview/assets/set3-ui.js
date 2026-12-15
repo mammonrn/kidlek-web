@@ -62,15 +62,23 @@
     var cells = T.layout(), cur = 26;
     var html = '<form class="sci-form" data-pt-search novalidate>' + fld('ค้นหาธาตุ (เลขอะตอม สัญลักษณ์ หรือชื่อ)', 'q', '', 'เช่น 26, Fe หรือ เหล็ก') +
       '<div class="tool-actions"><button class="button primary" type="submit">ค้นหา</button></div></form>' +
-      '<p class="field-note">ตารางกว้าง เลื่อนซ้ายขวาในกรอบได้ กดที่ธาตุเพื่อดูรายละเอียด</p>' +
-      '<div class="table-wrap pt-wrap"><div class="pt-grid">';
-    for (var g = 1; g <= 18; g++) html += '<span class="pt-head" style="grid-row:1;grid-column:' + g + '">' + g + '</span>';
-    html += '<span class="pt-ph" style="grid-row:7;grid-column:3">57–71</span><span class="pt-ph" style="grid-row:8;grid-column:3">89–103</span>';
+      '<p class="field-note pt-scroll-note">จอเล็ก เลื่อนตารางซ้ายขวาในกรอบได้ กดที่ธาตุเพื่อดูรายละเอียด</p>' +
+      '<div class="table-wrap pt-wrap"><div class="pt-grid" role="group" aria-label="ตารางธาตุ หมู่ 1 ถึง 18 คาบ 1 ถึง 7">' +
+      '<span class="pt-corner" style="grid-row:1;grid-column:1">คาบ<br>หมู่</span>';
+    for (var g = 1; g <= 18; g++) html += '<span class="pt-head" style="grid-row:1;grid-column:' + (g + 1) + '"><b>' + g + '</b>' + esc(T.GROUP_AB[g]) + '</span>';
+    for (var p = 1; p <= 7; p++) html += '<span class="pt-phead" style="grid-row:' + (p + 1) + ';grid-column:1">' + p + '</span>';
+    html += '<span class="pt-ph pt-c-l" style="grid-row:7;grid-column:4">57–71</span><span class="pt-ph pt-c-c" style="grid-row:8;grid-column:4">89–103</span>' +
+      '<span class="pt-gap" style="grid-row:9;grid-column:1/-1"></span>' +
+      '<span class="pt-phead pt-fhead" style="grid-row:10;grid-column:1/4">แลนทาไนด์ คาบ 6</span><span class="pt-phead pt-fhead" style="grid-row:11;grid-column:1/4">แอกทิไนด์ คาบ 7</span>';
     cells.forEach(function (c) {
-      var e = T.ELEMENTS[c.z - 1], row = c.f ? c.row + 2 : c.row + 1, col = c.f ? c.col + 2 : c.col;
-      html += '<button type="button" class="pt-cell' + (c.f ? ' pt-f' : '') + '" data-z="' + c.z + '" style="grid-row:' + row + ';grid-column:' + col + '" aria-label="' + esc(e[1] + ' ' + e[0] + ' เลขอะตอม ' + c.z) + '"><small>' + c.z + '</small><b>' + esc(e[0]) + '</b></button>';
+      var e = T.element(c.z), row = c.f ? c.row + 2 : c.row + 1, col = c.f ? c.col + 3 : c.col + 1;
+      html += '<button type="button" class="pt-cell pt-c-' + e.category + '" data-z="' + c.z + '" style="grid-row:' + row + ';grid-column:' + col + '" aria-label="' +
+        esc(e.th + ' ' + e.symbol + ' เลขอะตอม ' + c.z + ' มวลอะตอม ' + e.weightText) + '"><small>' + c.z + '</small><b>' + esc(e.symbol) + '</b><span class="pt-nm">' + esc(e.th) +
+        '</span><span class="pt-w">' + esc(e.weightText) + '</span></button>';
     });
-    html += '</div></div><div class="result" data-pt-detail aria-live="polite"></div>';
+    html += '</div></div><ul class="pt-legend" aria-label="สีตามหมวดธาตุ">' + T.CATEGORY_ORDER.map(function (k) {
+      return '<li><span class="pt-sw pt-c-' + k + '"></span>' + esc(T.CATEGORIES[k].th) + '</li>';
+    }).join('') + '</ul><div class="result pt-detail" data-pt-detail aria-live="polite"></div>';
     host.innerHTML = html;
     var detail = host.querySelector('[data-pt-detail]'), form = host.querySelector('[data-pt-search]');
     function show(z) {
@@ -80,11 +88,12 @@
         b.classList.toggle('pt-sel', on); b.setAttribute('aria-pressed', String(on));
       });
       var r = T.element(z);
-      var gtxt = 'หมู่ ' + r.group + (r.series ? ' (' + (r.series === 'lanthanide' ? 'แลนทาไนด์' : 'แอกทิไนด์') + ' แถวแยก)' : '');
-      detail.innerHTML = '<p class="answer"><strong>' + esc(r.th + ' (' + r.symbol + ')') + '</strong></p>' +
-        dl([['เลขอะตอม', String(r.z)], ['สัญลักษณ์', r.symbol], ['ชื่อภาษาไทย', r.th], ['ชื่อภาษาอังกฤษ', r.en], ['มวลอะตอม (g/mol)', r.weightText], ['หมู่', gtxt], ['คาบ', String(r.period)]]) +
+      detail.innerHTML = '<div class="pt-card"><div class="pt-card-sym pt-c-' + r.category + '"><small>' + r.z + '</small><b>' + esc(r.symbol) + '</b><span>' + esc(r.weightText) + '</span></div>' +
+        '<div class="pt-card-body"><p class="answer"><strong>' + esc(r.th + ' (' + r.en + ')') + '</strong></p>' +
+        '<p class="pt-pos">' + esc(r.position) + '</p>' +
+        '<p class="pt-cat">หมวด ' + esc(r.categoryTh) + ' · มวลอะตอม ' + esc(r.weightText) + ' g/mol</p></div></div>' +
         '<div class="tool-actions"><a class="button primary" href="/' + encodeURIComponent('คำนวณมวลโมเลกุล') + '/?f=' + encodeURIComponent(r.symbol) + '">ส่งไปคำนวณมวลโมเลกุล</a></div>' +
-        stepsHtml(r.steps);
+        '<details class="pt-how"><summary>วิธีหาหมู่และคาบของ' + esc(r.th) + '</summary><ol class="steps">' + r.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol></details>';
     }
     host.querySelector('.pt-grid').addEventListener('click', function (ev) {
       var b = ev.target.closest ? ev.target.closest('.pt-cell') : null;

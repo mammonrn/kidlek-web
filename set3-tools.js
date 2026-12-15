@@ -125,6 +125,33 @@
     return { period: period, pos: pos, len: len, group: g, series: series, before: z - pos };
   }
   // ธาตุที่ไม่มีมวลอะตอมมาตรฐาน (Tc) แสดงเลขมวลในวงเล็บเหลี่ยม เช่น [98] ตาม Royal Society of Chemistry
+
+  /* ชื่อหมู่แบบ A/B ตามที่หนังสือเรียนเคมีไทยใช้ (ระบบ U.S.): หมู่ 1-2 = IA IIA, หมู่ 3-7 = IIIB-VIIB, หมู่ 8 9 10 = VIIIB (3 คอลัมน์),
+   * หมู่ 11-12 = IB IIB, หมู่ 13-18 = IIIA-VIIIA
+   * แหล่ง: หนังสือเรียนรายวิชาเพิ่มเติมวิทยาศาสตร์และเทคโนโลยี เคมี เล่ม 1 (สถาบันส่งเสริมการสอนวิทยาศาสตร์และเทคโนโลยี) บทตารางธาตุ
+   * ใช้ชื่อหมู่ IA IIA ... VIIIA และตำราเคมีทั่วไปภาษาไทย เช่น บทที่ 2 ตารางธาตุและสมบัติของตารางธาตุ มหาวิทยาลัยราชภัฏบุรีรัมย์
+   * https://blog.bru.ac.th/wp-content/uploads/bp-attachments/36611/ch-2-periodic-table.pdf (หมู่ A มี IA ถึง VIIIA, หมู่ B มี IB ถึง VIIIB,
+   * ธาตุในเขต d นับซ้ายไปขวา IIIB IVB VB VIB VIIB VIIIB IB IIB และตารางในเอกสารวาง VIIIB ไว้เหนือหมู่ 8 9 10) */
+  var GROUP_AB = [null, 'IA', 'IIA', 'IIIB', 'IVB', 'VB', 'VIB', 'VIIB', 'VIIIB', 'VIIIB', 'VIIIB', 'IB', 'IIB', 'IIIA', 'IVA', 'VA', 'VIA', 'VIIA', 'VIIIA'];
+  /* หมวดธาตุตามคอลัมน์ GroupBlock ของ PubChem Periodic Table (ไฟล์ data/pubchem-elements.json ดึง 2026-12-15)
+   * รหัสเรียงตามเลขอะตอม 1-118 */
+  var CATEGORY_CODES = 'ngaemnnnhgaepmnnhgaettttttttttpmmnhgaettttttttttppmmhgaellllllllllllllltttttttttpppmhgaeccccccccccccccctttttttttpppphg';
+  var CATEGORIES = {
+    a: { th: 'โลหะแอลคาไล', en: 'Alkali metal' }, e: { th: 'โลหะแอลคาไลน์เอิร์ท', en: 'Alkaline earth metal' },
+    t: { th: 'โลหะแทรนซิชัน', en: 'Transition metal' }, l: { th: 'แลนทาไนด์', en: 'Lanthanide' }, c: { th: 'แอกทิไนด์', en: 'Actinide' },
+    p: { th: 'โลหะหลังแทรนซิชัน', en: 'Post-transition metal' }, m: { th: 'ธาตุกึ่งโลหะ', en: 'Metalloid' }, n: { th: 'อโลหะ', en: 'Nonmetal' },
+    h: { th: 'แฮโลเจน', en: 'Halogen' }, g: { th: 'แก๊สมีสกุล', en: 'Noble gas' }
+  };
+  var CATEGORY_ORDER = ['a', 'e', 't', 'l', 'c', 'p', 'm', 'n', 'h', 'g'];
+  function groupLabel(g) { return 'หมู่ ' + g + ' (' + GROUP_AB[g] + ')'; }
+  /** ตำแหน่งเป็นคำพูด เช่น หมู่ 8 (VIIIB) คอลัมน์ที่ 8 · คาบ 4 แถวที่ 4 */
+  function positionText(pl) {
+    if (pl.series) {
+      var name = pl.series === 'lanthanide' ? 'แลนทาไนด์' : 'แอกทิไนด์';
+      return groupLabel(3) + ' แถว' + name + 'ใต้ตาราง ช่องที่ ' + (pl.pos - 2) + ' · คาบ ' + pl.period + ' แถวที่ ' + pl.period;
+    }
+    return groupLabel(pl.group) + ' คอลัมน์ที่ ' + pl.group + ' · คาบ ' + pl.period + ' แถวที่ ' + pl.period;
+  }
   function weightText(w, sym) { var S = getSci(); return S.NO_STANDARD_WEIGHT && S.NO_STANDARD_WEIGHT[sym] ? '[' + w + ']' : String(w); }
 
   function element(z) {
@@ -143,10 +170,12 @@
     else if (pl.pos <= 2) gtxt = 'ตัวที่ ' + pl.pos + ' ของคาบ ' + pl.period + ' อยู่หมู่ ' + pl.pos;
     else if (pl.series) gtxt = 'ตัวที่ ' + pl.pos + ' ของคาบ ' + pl.period + ' เป็น' + (pl.series === 'lanthanide' ? 'แลนทาไนด์ (ตัวที่ 3 ถึง 17 ของคาบ 6)' : 'แอกทิไนด์ (ตัวที่ 3 ถึง 17 ของคาบ 7)') + ' จัดเป็นแถวแยกใต้ตารางและนับเป็นหมู่ 3';
     else gtxt = 'คาบ ' + pl.period + ' มี 15 ธาตุในแถวแยก ตัวที่ ' + pl.pos + ' จึงอยู่หมู่ ' + pl.pos + ' − 14 = ' + pl.group;
-    steps.push(gtxt);
+    steps.push(gtxt + ' ชื่อหมู่แบบหนังสือเรียนไทยคือ ' + GROUP_AB[pl.group]);
     steps.push('มวลอะตอม = ' + weightText(w, sym) + ' g/mol (ค่าชุดเดียวกับหน้าคำนวณมวลโมเลกุล)' + (weightText(w, sym) !== String(w) ? ' ไม่มีมวลอะตอมมาตรฐาน ตัวเลขในวงเล็บเหลี่ยมคือเลขมวลของไอโซโทปที่อายุยืนที่สุด ตาม Royal Society of Chemistry' : ''));
     steps.push('สรุป ' + e[1] + ' (' + sym + ') เลขอะตอม ' + z + (pl.series ? ' เป็น' + (pl.series === 'lanthanide' ? 'แลนทาไนด์' : 'แอกทิไนด์') : '') + ' อยู่คาบ ' + pl.period + ' หมู่ ' + pl.group);
-    return { z: z, symbol: sym, th: e[1], en: e[2], weight: w, weightText: weightText(w, sym), period: pl.period, group: pl.group, series: pl.series, pos: pl.pos, steps: steps };
+    var cat = CATEGORY_CODES.charAt(z - 1);
+    return { z: z, symbol: sym, th: e[1], en: e[2], weight: w, weightText: weightText(w, sym), period: pl.period, group: pl.group, series: pl.series, pos: pl.pos,
+      groupAB: GROUP_AB[pl.group], category: cat, categoryTh: CATEGORIES[cat].th, position: positionText(pl), steps: steps };
   }
   /** ค้นจากเลขอะตอม สัญลักษณ์ หรือชื่อไทย/อังกฤษ คืนเลขอะตอม หรือ null */
   function findElement(q) {
@@ -585,7 +614,7 @@
 
   return {
     plain: plain, eq: eq, num: num, eng: eng,
-    ELEMENTS: ELEMENTS, PERIOD_LEN: PERIOD_LEN, placeOf: placeOf, element: element, findElement: findElement, layout: layout,
+    ELEMENTS: ELEMENTS, PERIOD_LEN: PERIOD_LEN, GROUP_AB: GROUP_AB, CATEGORY_CODES: CATEGORY_CODES, CATEGORIES: CATEGORIES, CATEGORY_ORDER: CATEGORY_ORDER, placeOf: placeOf, element: element, findElement: findElement, layout: layout,
     rightTriangle: rightTriangle, triangle: triangle, parseAngle: parseAngle, trigValues: trigValues, radText: radText,
     REF: REF, SIN_EXACT: SIN_EXACT, COS_EXACT: COS_EXACT, TAN_EXACT: TAN_EXACT,
     CAP_TOL: CAP_TOL, CAP_UNITS: CAP_UNITS, decodeCap: decodeCap, convertCap: convertCap, combineCap: combineCap, toPf: toPf, capText: capText,

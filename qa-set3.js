@@ -51,6 +51,37 @@ module.exports = function (ok, live, fileFor) {
     for (const [q, z] of [['26', 26], ['Fe', 26], ['fe', 26], ['เหล็ก', 26], ['Iron', 26], ['iron', 26], ['118', 118], ['Og', 118], ['0', null], ['119', null], ['xx', null], ['', null], ['ทอง', 79], ['ทองแดง', 29]]) assert.strictEqual(T.findElement(q), z, q);
     for (const bad of [0, 119, 1.5, 'x']) assert.throws(() => T.element(bad), e => thai(e.message));
   });
+  ok('ตารางธาตุ: ทุกธาตุ หมู่/คาบ ตรงตำแหน่งช่องในตาราง, ชื่อหมู่ A/B ตามหนังสือเรียนไทย, หมวดตรงไฟล์ PubChem, ข้อความตำแหน่ง', () => {
+    // ชื่อหมู่ A/B (ระบบ U.S. ที่หนังสือเรียนไทยใช้) พิมพ์เองจากตารางในเอกสาร มรภ.บุรีรัมย์ บทที่ 2 ตารางธาตุ
+    const AB = { 1: 'IA', 2: 'IIA', 3: 'IIIB', 4: 'IVB', 5: 'VB', 6: 'VIB', 7: 'VIIB', 8: 'VIIIB', 9: 'VIIIB', 10: 'VIIIB', 11: 'IB', 12: 'IIB', 13: 'IIIA', 14: 'IVA', 15: 'VA', 16: 'VIA', 17: 'VIIA', 18: 'VIIIA' };
+    const pc = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'pubchem-elements.json'), 'utf8'));
+    const ci = pc.columns.indexOf('GroupBlock'), si = pc.columns.indexOf('Symbol');
+    assert.strictEqual(pc.rows.length, 118);
+    const byZ = new Map(T.layout().map(c => [c.z, c]));
+    for (let z = 1; z <= 118; z++) {
+      const e = T.element(z), c = byZ.get(z), id = e.symbol;
+      assert.strictEqual(pc.rows[z - 1][si], e.symbol, id);
+      if (c.f) {
+        assert.ok(e.series && e.group === 3 && c.row === (e.period === 6 ? 8 : 9) && c.col === e.pos - 2, id);
+        assert.strictEqual(e.position, 'หมู่ 3 (IIIB) แถว' + (e.series === 'lanthanide' ? 'แลนทาไนด์' : 'แอกทิไนด์') + 'ใต้ตาราง ช่องที่ ' + c.col + ' · คาบ ' + e.period + ' แถวที่ ' + e.period, id);
+      } else {
+        assert.ok(!e.series && c.row === e.period && c.col === e.group, id + ' ' + c.row + ',' + c.col);
+        assert.strictEqual(e.position, 'หมู่ ' + e.group + ' (' + AB[e.group] + ') คอลัมน์ที่ ' + c.col + ' · คาบ ' + e.period + ' แถวที่ ' + c.row, id);
+      }
+      assert.strictEqual(e.groupAB, AB[e.group], id);
+      assert.strictEqual(T.CATEGORIES[e.category].en, pc.rows[z - 1][ci], id);
+      assert.ok(thai(e.categoryTh), id);
+    }
+    const spot = { 26: 'หมู่ 8 (VIIIB) คอลัมน์ที่ 8 · คาบ 4 แถวที่ 4', 27: 'หมู่ 9 (VIIIB) คอลัมน์ที่ 9 · คาบ 4 แถวที่ 4', 29: 'หมู่ 11 (IB) คอลัมน์ที่ 11 · คาบ 4 แถวที่ 4',
+      30: 'หมู่ 12 (IIB) คอลัมน์ที่ 12 · คาบ 4 แถวที่ 4', 13: 'หมู่ 13 (IIIA) คอลัมน์ที่ 13 · คาบ 3 แถวที่ 3', 10: 'หมู่ 18 (VIIIA) คอลัมน์ที่ 18 · คาบ 2 แถวที่ 2', 1: 'หมู่ 1 (IA) คอลัมน์ที่ 1 · คาบ 1 แถวที่ 1' };
+    for (const z in spot) assert.strictEqual(T.element(z).position, spot[z], z);
+    assert.deepStrictEqual([1, 6, 17, 18, 26, 57, 92, 50].map(z => T.element(z).categoryTh), ['อโลหะ', 'อโลหะ', 'แฮโลเจน', 'แก๊สมีสกุล', 'โลหะแทรนซิชัน', 'แลนทาไนด์', 'แอกทิไนด์', 'โลหะหลังแทรนซิชัน']);
+    assert.deepStrictEqual(T.CATEGORY_ORDER.slice().sort(), Object.keys(T.CATEGORIES).sort());
+    assert.ok(pc.url.startsWith('https://pubchem.ncbi.nlm.nih.gov/') && /^\d{4}-\d{2}-\d{2}$/.test(pc.retrieved));
+    const ui = fs.readFileSync(path.join(__dirname, 'set3-ui.js'), 'utf8'), src = fs.readFileSync(path.join(__dirname, 'set3-tools.js'), 'utf8');
+    assert.ok(ui.includes('pt-legend') && ui.includes('T.GROUP_AB[g]') && ui.includes('pt-phead') && ui.includes('r.position') && ui.includes('r.categoryTh'));
+    assert.ok(src.includes('blog.bru.ac.th') && src.includes('สถาบันส่งเสริมการสอนวิทยาศาสตร์และเทคโนโลยี'));
+  });
   ok('หน้าตารางธาตุ: ตารางอ้างอิงตรงเครื่องคำนวณ, โหลด sci-tools.js ก่อน set3-tools.js, FAQ ≥ 5 ตรง JSON-LD, ลิงก์หน้ามวลโมเลกุล, ?f= ใน sci-ui.js', () => {
     const h = read('ตารางธาตุ');
     const rows = [...h.matchAll(/<tr data-pt-check="(\d+)">(.*?)<\/tr>/g)];

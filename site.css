@@ -38,14 +38,24 @@
 .swatch{display:inline-block;width:1em;height:1em;margin-right:.4em;border:1px solid #0003;border-radius:3px;vertical-align:-.15em}
 .resistor-svg{display:block;width:100%;max-width:360px;height:auto;margin:.75rem auto}
 /* ตารางธาตุและเครื่องมือชุดที่ 3 (14 Dec 2026) */
+body[data-tool=ptable] .page-layout{grid-template-columns:minmax(0,1fr)}body[data-tool=ptable] .tool-column .tool-card{max-width:100%}body[data-tool=ptable] .tool-column{position:static!important}
 .pt-wrap{border:1px solid var(--line);border-radius:10px;padding:6px;margin:8px 0}
-.pt-grid{display:grid;grid-template-columns:repeat(18,40px);grid-auto-rows:44px;gap:2px;width:max-content}
-.pt-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;line-height:1.1}
-.pt-cell small{font-size:.65rem;color:var(--muted)}.pt-cell b{font-size:.95rem}
-.pt-cell.pt-f{background:var(--soft)}.pt-cell:hover{border-color:var(--purple)}
-.pt-cell.pt-sel{background:var(--purple);border-color:var(--purple);color:#fff}.pt-cell.pt-sel small{color:#fff}
+.pt-grid{display:grid;grid-template-columns:20px repeat(18,minmax(50px,1fr));grid-auto-rows:minmax(56px,auto);gap:2px;width:100%;min-width:960px}
+.pt-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:0;padding:2px 1px;border:1px solid #0000001f;border-radius:5px;color:#201a2e;font:inherit;cursor:pointer;line-height:1.1;text-align:center}
+.pt-cell small{font-size:.6rem}.pt-cell b{font-size:.95rem}.pt-nm{font-size:.55rem;overflow-wrap:anywhere;max-width:100%}.pt-w{font-size:.55rem;opacity:.8}
+.pt-cell:hover{border-color:var(--purple)}.pt-cell.pt-sel{outline:3px solid var(--purple);outline-offset:-1px;border-color:var(--purple)}
 .pt-cell:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
-.pt-head{display:flex;align-items:center;justify-content:center;font-size:.7rem;color:var(--muted)}
-.pt-ph{display:flex;align-items:center;justify-content:center;font-size:.6rem;color:var(--muted);border:1px dashed var(--line);border-radius:6px}
+.pt-head{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:.62rem;line-height:1.15;color:var(--muted);min-height:30px}.pt-head b{font-size:.75rem;color:var(--ink)}
+.pt-corner{font-size:.5rem;line-height:1.1;color:var(--muted);align-self:end;text-align:center}
+.pt-phead{display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;color:var(--ink)}.pt-fhead{justify-content:flex-end;padding-right:4px;font-size:.62rem;font-weight:600;color:var(--muted)}
+.pt-gap{min-height:6px;height:6px}.pt-grid{grid-template-rows:auto repeat(7,minmax(56px,auto)) 6px}
+.pt-ph{display:flex;align-items:center;justify-content:center;font-size:.6rem;color:#201a2e;border:1px dashed #0000004d;border-radius:5px}
+.pt-c-a{background:#ffd3d3}.pt-c-e{background:#ffe2bd}.pt-c-t{background:#fff1a8}.pt-c-l{background:#ffd6ef}.pt-c-c{background:#f1d2ff}.pt-c-p{background:#d5e8ff}.pt-c-m{background:#cdf3e6}.pt-c-n{background:#dcf5c4}.pt-c-h{background:#c4eef6}.pt-c-g{background:#e0d9ff}
+.pt-legend{display:flex;flex-wrap:wrap;gap:4px 12px;list-style:none;padding:0;margin:6px 0 10px;font-size:.82rem}.pt-legend li{display:flex;align-items:center;gap:5px}.pt-sw{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid #0000002e}
+.pt-card{display:flex;gap:12px;align-items:flex-start}.pt-card-sym{flex:none;width:76px;height:76px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#201a2e;line-height:1.1}.pt-card-sym b{font-size:1.6rem}.pt-card-sym small,.pt-card-sym span{font-size:.72rem}
+.pt-card-body p{margin:2px 0}.pt-pos{font-weight:700}.pt-cat{color:var(--muted);font-size:.92rem}.pt-how{margin-top:8px}.pt-how summary{cursor:pointer;font-weight:700;color:var(--purple)}
+@media(min-width:900px){.pt-scroll-note{display:none}.pt-wrap{overflow:visible}}
+.content table:has(tr[data-pt-check]){min-width:0}.content table:has(tr[data-pt-check]) th,.content table:has(tr[data-pt-check]) td{padding:6px 7px}.content table:has(tr[data-pt-check]) td:nth-child(-n+2){white-space:nowrap}
+@media(max-width:719px){.content table:has(tr[data-pt-check]){font-size:.8rem}.content table:has(tr[data-pt-check]) th{overflow-wrap:anywhere;word-break:break-word;line-height:1.25}.content table:has(tr[data-pt-check]) th,.content table:has(tr[data-pt-check]) td{padding:5px 4px}.content table:has(tr[data-pt-check]) tr>:nth-child(4){display:none}}
 [data-trig-tool] section,[data-cap-tool] section{margin-top:10px}
 [data-cap-tool] .tool-actions,[data-circuit-tool] .tool-actions{flex-wrap:wrap}
