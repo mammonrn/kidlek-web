@@ -308,6 +308,36 @@
     return isFinite(total) && total > 0 ? total : null;
   }
 
+  // 15 Dec 2026 (P1): มวลอะตอมแบบปัดที่โจทย์ในห้องเรียนมักใช้ = ปัดเป็นจำนวนเต็ม ยกเว้น Cl 35.5 และ Cu 63.5
+  const TEXTBOOK_EXCEPTIONS = { Cl: 35.5, Cu: 63.5 };
+  function atomicWeight(symbol, mode) {
+    if (mode === 'textbook') return hasKey(TEXTBOOK_EXCEPTIONS, symbol) ? TEXTBOOK_EXCEPTIONS[symbol] : Math.round(ATOMIC_WEIGHTS[symbol]);
+    return ATOMIC_WEIGHTS[symbol];
+  }
+  function molarMassWith(formula, mode) {
+    const atoms = countAtoms(formula);
+    if (atoms === null) return null;
+    let total = 0;
+    Object.keys(atoms).forEach(function (s) { total += atoms[s] * atomicWeight(s, mode); });
+    return isFinite(total) && total > 0 ? total : null;
+  }
+  // กรัม ↔ โมล ↔ จำนวนอนุภาค ↔ ลิตรของแก๊สที่ STP (0 °C 1 atm = 22.4 L/mol)
+  const AVOGADRO_TEXTBOOK = 6.02e23, STP_LITRES = 22.4; // AVOGADRO (6.02214076e23) ประกาศไว้แล้วด้านล่าง
+  function moleConvert(molarMassGmol, value, unit, mode) {
+    const M = Number(molarMassGmol), v = Number(value);
+    if (!isFinite(M) || M <= 0) return { errTh: 'คำนวณมวลโมเลกุลให้ได้ก่อน' };
+    if (!isFinite(v)) return { errTh: 'กรอกปริมาณเป็นตัวเลข' };
+    if (v <= 0) return { errTh: 'ปริมาณต้องมากกว่า 0' };
+    const NA = mode === 'textbook' ? AVOGADRO_TEXTBOOK : AVOGADRO;
+    let mol;
+    if (unit === 'g') mol = v / M;
+    else if (unit === 'mol') mol = v;
+    else if (unit === 'particles') mol = v / NA;
+    else if (unit === 'L') mol = v / STP_LITRES;
+    else return { errTh: 'เลือกหน่วยของปริมาณ' };
+    return { mol: mol, grams: mol * M, particles: mol * NA, litres: mol * STP_LITRES, NA: NA, M: M, unit: unit, value: v };
+  }
+
   // ---------------------------------------------------------------------------
   // Outcome helpers (OutRow / Outcome in formulas.dart)
   // ---------------------------------------------------------------------------
@@ -2076,6 +2106,12 @@
     NO_STANDARD_WEIGHT: NO_STANDARD_WEIGHT,
     countAtoms: countAtoms,
     molarMass: molarMass,
+    atomicWeight: atomicWeight,
+    molarMassWith: molarMassWith,
+    moleConvert: moleConvert,
+    AVOGADRO: AVOGADRO,
+    AVOGADRO_TEXTBOOK: AVOGADRO_TEXTBOOK,
+    STP_LITRES: STP_LITRES,
     TOOLS: TOOLS,
     solveInput: solveInput,
   };

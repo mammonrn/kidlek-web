@@ -177,18 +177,19 @@
   // Molar mass calculator
   // ---------------------------------------------------------------------------
 
-  function molarTable(formula, mass) {
+  function molarTable(formula, mass, mode) {
     var atoms = Sci.countAtoms(formula);
     if (!atoms) return '';
     var body = Object.keys(atoms).map(function (symbol) {
       var count = atoms[symbol];
-      var weight = Sci.ATOMIC_WEIGHTS[symbol];
+      var weight = Sci.atomicWeight(symbol, mode);
       var total = count * weight;
       return '<tr><td>' + esc(symbol) + '</td><td>' + esc(Sci.fmt(count)) + '</td><td>' + esc(Sci.fmt(weight)) +
         '</td><td>' + esc(Sci.fmt(total)) + '</td><td>' + esc(Sci.fmtPct(total / mass * 100)) + '%</td></tr>';
     }).join('');
     return '<div class="table-wrap"><table><thead><tr><th>ธาตุ</th><th>จำนวนอะตอม</th><th>มวลอะตอม (g/mol)</th>' +
-      '<th>มวลรวม (g/mol)</th><th>ร้อยละโดยมวล</th></tr></thead><tbody>' + body + '</tbody></table></div>';
+      '<th>มวลรวม (g/mol)</th><th>ร้อยละโดยมวล</th></tr></thead><tbody>' + body + '</tbody></table></div>' +
+      '<p class="field-note">ร้อยละแต่ละธาตุปัดเป็นทศนิยม 2 ตำแหน่ง ผลรวมจึงอาจเป็น 99.99 หรือ 100.01 ได้</p>';
   }
 
   function mountMolar(host) {
@@ -198,10 +199,21 @@
       '<form class="sci-form" novalidate>' +
       '<label class="field"><span>สูตรเคมี</span>' +
       '<input type="text" inputmode="text" autocapitalize="off" spellcheck="false" autocomplete="off" name="formula" ' +
-      'value="H2SO4" placeholder="เช่น H2SO4 หรือ Ca(OH)2"></label>' +
+      'value="H2SO4" placeholder="เช่น H2SO4, Ca(OH)2, CuSO4·5H2O"></label>' +
+      '<p class="field-note">สารที่มีน้ำผลึกใช้ · หรือ * หรือ . คั่น เช่น CuSO4·5H2O ใช้วงเล็บเหลี่ยมได้ เช่น K3[Fe(CN)6]</p>' +
+      '<label class="field wide-field"><span>มวลอะตอมที่ใช้</span><select class="select" name="mode">' +
+      '<option value="iupac" selected>ค่ามาตรฐาน IUPAC (ทศนิยมตามตารางธาตุ)</option>' +
+      '<option value="textbook">ค่าปัดแบบโจทย์ในห้องเรียน (Cl = 35.5, Cu = 63.5)</option></select></label>' +
       '<div class="tool-actions"><button class="button primary" type="submit">คำนวณมวลโมเลกุล</button></div>' +
       '</form>' +
-      '<div class="result" data-sci-result></div>';
+      '<div class="result" data-sci-result></div>' +
+      '<form class="sci-form mole-form" novalidate><h3>แปลง กรัม ↔ โมล ↔ จำนวนอนุภาค ↔ ลิตรของแก๊สที่ STP</h3>' +
+      '<div class="form-grid two"><label class="field"><span>ปริมาณ</span><input type="text" inputmode="decimal" name="amount" value="49" autocomplete="off"></label>' +
+      '<label class="field"><span>หน่วย</span><select class="select" name="unit"><option value="g" selected>กรัม</option><option value="mol">โมล</option>' +
+      '<option value="particles">อนุภาค (โมเลกุลหรือหน่วยสูตร)</option><option value="L">ลิตรของแก๊สที่ STP</option></select></label></div>' +
+      '<p class="field-note">ใช้มวลโมเลกุลของสูตรด้านบน ลิตรที่ STP ใช้ได้กับสารที่เป็นแก๊สเท่านั้น (0 °C 1 atm 1 โมล = 22.4 ลิตร) จำนวนอนุภาคเขียนแบบ 3.01e23 ได้</p>' +
+      '<div class="tool-actions"><button class="button primary" type="submit">แปลงปริมาณ</button></div></form>' +
+      '<div class="result" data-mole-result hidden></div>';
 
     var form = host.querySelector('.sci-form');
     var result = host.querySelector('[data-sci-result]');
@@ -212,23 +224,71 @@
       if (fromUrl && fromUrl.length <= 60) form.elements.formula.value = fromUrl;
     } catch (e) { /* เบราว์เซอร์เก่าไม่มี URLSearchParams: ใช้สูตรตั้งต้น */ }
 
+    var moleForm = host.querySelector('.mole-form');
+    var moleOut = host.querySelector('[data-mole-result]');
+    var current = null; // มวลโมเลกุลล่าสุดที่คำนวณได้ (null = สูตรผิด)
+
     function calculate() {
       var formula = form.elements.formula.value;
+      var mode = form.elements.mode.value;
       var outcome = Sci.solveInput(molarTool, { formula: formula });
       if (outcome.errTh) {
+        current = null;
         result.innerHTML = '<p class="sci-error" role="alert">' + esc(outcome.errTh) + '</p>';
+        if (!moleOut.hidden) convert();
         return;
       }
-      var mass = outcome.rows[0].value;
+      var mass = mode === 'textbook' ? Sci.molarMassWith(formula, 'textbook') : outcome.rows[0].value;
+      var steps = outcome.steps;
+      if (mode === 'textbook') {
+        var atoms = Sci.countAtoms(formula);
+        steps = Object.keys(atoms).map(function (s) {
+          return s + ': ' + Sci.fmt(atoms[s]) + ' × ' + Sci.fmt(Sci.atomicWeight(s, 'textbook')) + ' = ' + Sci.fmt(atoms[s] * Sci.atomicWeight(s, 'textbook'));
+        });
+        steps.push('รวม = ' + Sci.fmt(mass) + ' g/mol (มวลอะตอมปัดเป็นจำนวนเต็ม ยกเว้น Cl = 35.5 และ Cu = 63.5 ถ้าโจทย์กำหนดค่าเองให้ใช้ค่าของโจทย์)');
+      }
+      current = { formula: formula, mass: mass, mode: mode };
       result.innerHTML =
         '<p class="answer"><strong>มวลโมเลกุล = ' + show(mass) + ' g/mol</strong></p>' +
-        molarTable(formula, Sci.molarMass(formula)) +
-        stepsHtml(outcome.steps);
+        molarTable(formula, mass, mode) +
+        stepsHtml(steps);
+      if (!moleOut.hidden) convert();
+    }
+
+    function convert() {
+      moleOut.hidden = false;
+      if (!current) { moleOut.innerHTML = '<p class="sci-error" role="alert">แก้สูตรเคมีด้านบนให้ถูกก่อน</p>'; return; }
+      var raw = String(moleForm.elements.amount.value).trim();
+      if (raw.indexOf(',') >= 0) {
+        if (!/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(raw)) { moleOut.innerHTML = '<p class="sci-error" role="alert">ใช้จุดเป็นจุดทศนิยม เช่น 1.5 ส่วนจุลภาคใช้คั่นหลักพันเท่านั้น เช่น 1,500</p>'; return; }
+        raw = raw.replace(/,/g, '');
+      }
+      var unit = moleForm.elements.unit.value;
+      var r = raw === '' ? { errTh: 'กรอกปริมาณ' } : Sci.moleConvert(current.mass, Number(raw), unit, current.mode);
+      if (r.errTh) { moleOut.innerHTML = '<p class="sci-error" role="alert">' + esc(r.errTh) + '</p>'; return; }
+      var M = Sci.fmt(r.M), NA = Sci.fmt(r.NA), first = {
+        g: Sci.fmt(r.value) + ' g ÷ ' + M + ' g/mol = ' + Sci.fmt(r.mol) + ' mol',
+        mol: 'ปริมาณ = ' + Sci.fmt(r.mol) + ' mol',
+        particles: Sci.fmt(r.value) + ' ÷ ' + NA + ' = ' + Sci.fmt(r.mol) + ' mol',
+        L: Sci.fmt(r.value) + ' L ÷ 22.4 L/mol = ' + Sci.fmt(r.mol) + ' mol'
+      }[unit];
+      var steps = [first, 'มวล = ' + Sci.fmt(r.mol) + ' × ' + M + ' = ' + Sci.fmt(r.grams) + ' g',
+        'จำนวนอนุภาค = ' + Sci.fmt(r.mol) + ' × ' + NA + ' = ' + Sci.fmt(r.particles),
+        'ปริมาตรแก๊สที่ STP = ' + Sci.fmt(r.mol) + ' × 22.4 = ' + Sci.fmt(r.litres) + ' L'];
+      moleOut.innerHTML = '<p class="answer"><strong>' + esc(current.formula) + ' ' + show(Sci.fmt(r.mol)) + ' mol</strong></p>' +
+        '<dl class="sci-rows"><dt>มวล</dt><dd>' + show(Sci.fmt(r.grams)) + ' g</dd><dt>จำนวนโมล</dt><dd>' + show(Sci.fmt(r.mol)) + ' mol</dd>' +
+        '<dt>จำนวนอนุภาค (โมเลกุล หรือหน่วยสูตรถ้าเป็นสารไอออนิก)</dt><dd>' + show(Sci.fmt(r.particles)) + '</dd><dt>ปริมาตรถ้าเป็นแก๊สที่ STP</dt><dd>' + show(Sci.fmt(r.litres)) + ' L</dd></dl>' +
+        stepsHtml(steps) + '<p class="field-note">ใช้ค่าอาโวกาโดร ' + show(NA) + (current.mode === 'textbook' ? ' ตามโจทย์ในห้องเรียน' : ' (ค่าที่กำหนดตายตัวในหน่วย SI)') + '</p>';
     }
 
     form.addEventListener('submit', function (event) {
       event.preventDefault();
       calculate();
+    });
+    form.elements.mode.addEventListener('change', calculate);
+    moleForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      convert();
     });
 
     calculate();

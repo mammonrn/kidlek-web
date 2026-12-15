@@ -207,7 +207,7 @@
   function positive(...vs){nonNeg(...vs);for(const v of vs)if(v===0)fail('ค่านี้ต้องมากกว่าศูนย์');}
   function div(a,b){if(b===0)fail('หารด้วยศูนย์ไม่ได้ ตรวจค่าที่กรอกอีกครั้ง');return a/b;}
   // BMR สูตร Mifflin-St Jeor: 10w + 6.25h − 5a + 5 (ชาย) / − 161 (หญิง) · TDEE = BMR × ตัวคูณกิจกรรม
-  function tdee(sex,weightKg,heightCm,age,factor){positive(weightKg,heightCm,age,factor);if(sex!=='male'&&sex!=='female')fail('กรุณาเลือกเพศ');const bmr=10*weightKg+6.25*heightCm-5*age+(sex==='male'?5:-161);if(bmr<=0)fail('ข้อมูลที่กรอกให้ค่า BMR ไม่สมเหตุสมผล ตรวจน้ำหนัก ส่วนสูง และอายุ');return {bmr,tdee:bmr*factor};}
+  function tdee(sex,weightKg,heightCm,age,factor){positive(weightKg,heightCm,age,factor);if(age<10||age>120)fail('อายุต้องอยู่ระหว่าง 10 ถึง 120 ปี');if(weightKg<20||weightKg>400)fail('น้ำหนักต้องอยู่ระหว่าง 20 ถึง 400 กิโลกรัม');if(heightCm<100||heightCm>250)fail('ส่วนสูงต้องอยู่ระหว่าง 100 ถึง 250 เซนติเมตร');if(sex!=='male'&&sex!=='female')fail('กรุณาเลือกเพศ');const bmr=10*weightKg+6.25*heightCm-5*age+(sex==='male'?5:-161);if(bmr<=0)fail('ข้อมูลที่กรอกให้ค่า BMR ไม่สมเหตุสมผล ตรวจน้ำหนัก ส่วนสูง และอายุ');return {bmr,tdee:bmr*factor};}
   function toGregorianYear(y){if(!Number.isInteger(y)||y<1)fail('กรุณากรอกปีเป็นตัวเลขจำนวนเต็ม');return y>2400?y-543:y;}
   function utc(y,m,d){const t=new Date(Date.UTC(2000,m-1,d));t.setUTCFullYear(y);return t;}
   function realDate(y,m,d){if(!Number.isInteger(m)||m<1||m>12||!Number.isInteger(d)||d<1||d>31)fail('วันที่ไม่ถูกต้อง');const t=new Date(Date.UTC(2000,0,1));t.setUTCFullYear(y,m-1,d);if(t.getUTCFullYear()!==y||t.getUTCMonth()!==m-1||t.getUTCDate()!==d)fail('วันที่ไม่ถูกต้อง: เดือนนี้ไม่มีวันที่ '+d);return t;}
@@ -245,7 +245,13 @@
   function fuel(distanceKm,kmPerLitre,pricePerLitre){nonNeg(distanceKm,pricePerLitre);positive(kmPerLitre);const litres=distanceKm/kmPerLitre;return {litres,cost:litres*pricePerLitre};}
   // BTU = กว้าง × ยาว × ตัวคูณ (750 ไม่โดนแดด / 850 โดนแดด) · ขนาดแอร์ = ขนาดที่ขายทั่วไปที่เล็กที่สุดซึ่งไม่ต่ำกว่าค่าที่คำนวณ
   const BTU_SIZES=[9000,12000,15000,18000,24000,30000,36000];
-  function btu(widthM,lengthM,sunny){positive(widthM,lengthM);const area=widthM*lengthM,factor=sunny?850:750,need=area*factor,size=BTU_SIZES.find(s=>s>=need-1e-9);return {area,factor,btu:need,size:size===undefined?null:size};}
+  // heightM ไม่บังคับ: เพดานเกิน 3 ม. คูณ ความสูง ÷ 3 (ประมาณตามปริมาตร) ต่ำกว่า 3 ม. ไม่ลด
+  function ceilingFactor(heightM){if(heightM===undefined||heightM===null||heightM==='')return 1;const h=Number(heightM);if(!Number.isFinite(h)||h<=0)fail('ความสูงเพดานต้องเป็นตัวเลขมากกว่า 0');if(h>15)fail('ความสูงเพดานเกิน 15 เมตร ควรให้ช่างประเมินหน้างาน');return h>3?h/3:1;}
+  function btu(widthM,lengthM,sunny,heightM){positive(widthM,lengthM);const area=widthM*lengthM,factor=sunny?850:750,hf=ceilingFactor(heightM),need=area*factor*hf,size=BTU_SIZES.find(s=>s>=need-1e-9);return {area,factor,hf,btu:need,size:size===undefined?null:size};}
+  // ตามเครื่องคำนวณของ Carrier ประเทศไทย: ประเภทห้อง × กว้าง × ยาว × ตำแหน่ง (ใต้หลังคา 1.15) × แดด (1.2)
+  const CARRIER_ROOMS={800:'ห้องนอน',850:'ห้องนั่งเล่น',900:'ห้องรับประทานอาหาร',1000:'สำนักงาน'};
+  function btuCarrier(widthM,lengthM,room,attic,sunny,heightM){positive(widthM,lengthM);if(!CARRIER_ROOMS[room])fail('เลือกประเภทห้อง');const area=widthM*lengthM,pos=attic?1.15:1,sun=sunny?1.2:1,hf=ceilingFactor(heightM),need=area*room*pos*sun*hf,size=BTU_SIZES.find(s=>s>=need-1e-9);return {area,room,roomName:CARRIER_ROOMS[room],pos,sun,hf,btu:need,size:size===undefined?null:size};}
+  Object.assign(core,{btuCarrier,ceilingFactor,CARRIER_ROOMS});
   // Ohm display (13 Dec 2026): 4 significant digits so a non-zero value never shows as 0 (V=0.001 R=2 -> P = 0.0000005 W);
   // the values the user typed are shown as typed (15 significant digits) and every step is computed from those two values only,
   // so working the shown numbers and rounding to 4 significant digits gives exactly the shown result; ≈ marks a rounded result.
@@ -290,5 +296,86 @@
       }),
     };
   }
+  // ---- เครื่องคิดเลขหน้าแรก (15 Dec 2026): ± สลับเครื่องหมายของตัวเลขตัวท้าย · Ans แทนด้วยคำตอบก่อนหน้า ----
+  function toggleSign(text){
+    const s=String(text);
+    const wrapped=/\(-(\d+(?:\.\d*)?|\.\d+)\)$/.exec(s);
+    if(wrapped) return s.slice(0,wrapped.index)+wrapped[1];
+    const m=/(\d+(?:\.\d*)?|\.\d+|Ans)$/.exec(s);
+    if(!m) return s===''?'-':s;
+    return s.slice(0,m.index)+'(-'+m[1]+')';
+  }
+  function expandAns(text,ans){
+    if(!/Ans/.test(text)) return text;
+    if(typeof ans==='bigint') ans=Number(ans);
+    if(typeof ans!=='number'||!Number.isFinite(ans)) fail('ยังไม่มีคำตอบก่อนหน้าให้ใช้ Ans');
+    const plain=Number(ans.toPrecision(15)).toLocaleString('en-US',{useGrouping:false,maximumFractionDigits:20});
+    return String(text).replace(/Ans/g,'('+plain+')');
+  }
+  Object.assign(core,{toggleSign,expandAns});
+  // ---- หัก ณ ที่จ่าย (15 Dec 2026) ฐานภาษีคือยอดก่อน VAT · ปัดครึ่งขึ้นทีละรายการ 2 ตำแหน่ง ----
+  const money2=x=>Math.round(Number((x*100).toPrecision(12)))/100;
+  const WHT_RATES=[3,5,2,1,1.5,10,15];
+  function withholding(amount,vatMode,ratePct){
+    const n=Number(amount); if(!Number.isFinite(n)) fail('กรอกจำนวนเงินเป็นตัวเลข');
+    if(n<=0) fail('จำนวนเงินต้องมากกว่า 0'); if(n>1e12) fail('จำนวนเงินมากเกินไป');
+    const rate=Number(ratePct); if(!Number.isFinite(rate)||rate<=0||rate>15) fail('อัตราหัก ณ ที่จ่ายต้องมากกว่า 0 และไม่เกิน 15%');
+    if(!['excl','incl','none'].includes(vatMode)) fail('เลือกว่ายอดนี้รวม VAT หรือไม่');
+    let base,vat;
+    if(vatMode==='incl'){base=money2(n/1.07);vat=money2(n-base);}
+    else{base=money2(n);vat=vatMode==='excl'?money2(base*0.07):0;}
+    const gross=money2(base+vat), wht=money2(base*rate/100), transfer=money2(gross-wht);
+    return {base,vat,gross,wht,transfer,rate,vatMode,below1000:base<1000};
+  }
+  Object.assign(core,{withholding,money2});
+  // ---- นับวันระหว่าง 2 วันที่ และบวกลบวัน (15 Dec 2026) ปีเป็น ค.ศ. ทั้งหมด ----
+  const TH_DOW=['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+  const TH_MONTH=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+  function eraToCE(y,era){
+    if(!Number.isInteger(y)) fail('กรุณากรอกปีเป็นตัวเลขจำนวนเต็ม');
+    if(y===0)fail('ยังไม่ได้กรอกปี');
+    if(era==='be'){if(y<2300)fail('ปี '+y+' ดูเหมือนเป็น ค.ศ. เปลี่ยนช่องปีที่กรอกเป็น ค.ศ. หรือกรอกเป็น พ.ศ. เช่น '+(y>0&&y<2300?y+543:2540));return y-543;}
+    if(y<1)fail('ปี ค.ศ. ต้องมากกว่า 0'); if(y>2400)fail('ปี '+y+' ดูเหมือนเป็น พ.ศ. เปลี่ยนช่องปีที่กรอกเป็น พ.ศ.');
+    return y;
+  }
+  function thaiDate(t,era){const y=t.getUTCFullYear();return 'วัน'+TH_DOW[t.getUTCDay()]+' '+t.getUTCDate()+' '+TH_MONTH[t.getUTCMonth()]+' '+(era==='ce'?'ค.ศ. '+y+' (พ.ศ. '+(y+543)+')':'พ.ศ. '+(y+543)+' (ค.ศ. '+y+')');}
+  function dateDiff(y1,m1,d1,y2,m2,d2){
+    const a=realDate(y1,m1,d1),b=realDate(y2,m2,d2),DAY=86400000;
+    const swapped=b<a,s=swapped?b:a,e=swapped?a:b,days=Math.round((e-s)/DAY);
+    if(days>1e6)fail('ช่วงวันที่ยาวเกินไป');
+    const n=days+1,full=Math.floor(n/7),dow=s.getUTCDay();let work5=full*5,work6=full*6;
+    for(let i=0;i<n%7;i++){const w=(dow+i)%7;if(w!==0){work6++;if(w!==6)work5++;}}
+    return {days,inclusive:n,work5,work6,weeks:Math.floor(days/7),restDays:days%7,swapped,start:s,end:e};
+  }
+  function addDays(y,m,d,n){
+    if(!Number.isInteger(n))fail('จำนวนวันต้องเป็นจำนวนเต็ม');if(Math.abs(n)>1e6)fail('จำนวนวันมากเกินไป');
+    const t=realDate(y,m,d),r=new Date(t.getTime()+n*86400000);
+    if(r.getUTCFullYear()<1)fail('ผลลัพธ์ก่อนปี ค.ศ. 1');
+    return r;
+  }
+  Object.assign(core,{eraToCE,thaiDate,dateDiff,addDays,TH_DOW});
+  // ---- GPAX สะสม และเกรดที่ต้องได้เพื่อถึงเป้า (15 Dec 2026) ----
+  function gradeIn(v,name){if(!Number.isFinite(v)||v<0||v>4)fail(name+'ต้องอยู่ระหว่าง 0 ถึง 4');return v;}
+  function creditIn(v,name,positive){if(!Number.isFinite(v)||v<0||(positive&&v===0))fail(name+(positive?'ต้องมากกว่า 0':'ต้องไม่ติดลบ'));if(v>1000)fail(name+'มากเกินไป');return v;}
+  function gpaxCombine(prevGpa,prevCredits,termPoints,termCredits){
+    gradeIn(prevGpa,'GPAX เดิม');creditIn(prevCredits,'หน่วยกิตสะสมเดิม',false);
+    const credits=prevCredits+termCredits,points=prevGpa*prevCredits+termPoints;
+    if(credits===0)fail('หน่วยกิตรวมต้องมากกว่าศูนย์');
+    return {prevPoints:prevGpa*prevCredits,credits,points,gpax:points/credits};
+  }
+  function requiredGpa(prevGpa,prevCredits,termCredits,target){
+    gradeIn(prevGpa,'GPAX ปัจจุบัน');creditIn(prevCredits,'หน่วยกิตสะสมปัจจุบัน',false);creditIn(termCredits,'หน่วยกิตเทอมนี้',true);gradeIn(target,'GPAX เป้าหมาย');
+    const total=prevCredits+termCredits,needPoints=target*total,prevPoints=prevGpa*prevCredits,required=(needPoints-prevPoints)/termCredits;
+    return {required,total,needPoints,prevPoints,termPoints:needPoints-prevPoints,max:(prevPoints+4*termCredits)/total,min:prevPoints/total,possible:required<=4+1e-9,already:required<=1e-9};
+  }
+  Object.assign(core,{gpaxCombine,requiredGpa});
+  // ---- TDEE ตามเป้าหมาย (15 Dec 2026): ±250/±500 kcal ต่อวัน · น้ำหนักต่อสัปดาห์ประมาณจากไขมัน 1 กก. ≈ 7,700 kcal ----
+  const KCAL_PER_KG=7700;
+  function tdeeGoals(tdee,bmr){
+    if(!Number.isFinite(tdee)||!Number.isFinite(bmr)||tdee<=0)fail('ค่า TDEE ไม่ถูกต้อง');
+    return [['ลดน้ำหนัก',-500],['ลดน้ำหนักแบบช้า',-250],['รักษาน้ำหนัก',0],['เพิ่มน้ำหนักแบบช้า',250],['เพิ่มน้ำหนัก',500]].map(([label,delta])=>{
+      const kcal=tdee+delta;return {label,delta,kcal,kgPerWeek:delta*7/KCAL_PER_KG,belowBmr:kcal<bmr};});
+  }
+  Object.assign(core,{tdeeGoals,KCAL_PER_KG});
   Object.assign(core,{tdee,toGregorianYear,ageBetween,ohm,sig4,ohmText,gpa,electricity,stats,fuel,btu,BTU_SIZES});
 })(typeof window!=='undefined'?window:globalThis);

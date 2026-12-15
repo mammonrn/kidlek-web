@@ -241,9 +241,17 @@ def markup(slug):
                 '<div class="tool-actions"><button class="button primary" type="submit">คำนวณ TDEE</button></div>'
                 '<p class="field-note">สูตร Mifflin-St Jeor เป็นค่าประมาณทั่วไป ไม่ใช่ผลตรวจทางการแพทย์</p>'+end)
     if key=='age':
-        return ('<form class="tool-card" data-tool-form><h2>คำนวณอายุจากวันเกิด</h2>'+date_fields('birth','วันเกิด')+date_fields('to','คำนวณถึงวันที่ (ตั้งต้นเป็นวันนี้)')+
+        # 15 Dec 2026 (P1): เลือก พ.ศ./ค.ศ. + ฟอร์มนับวันระหว่าง 2 วันที่ (ทุกวัน/ทำงาน 5 วัน/6 วัน) และบวกลบวัน
+        era=lambda attr:f'<label class="field wide-field">ปีที่กรอก<select class="select" {attr}><option value="be" selected>พ.ศ.</option><option value="ce">ค.ศ.</option></select></label>'
+        dd=('<form class="tool-card" data-dd-form><h2>นับวันระหว่าง 2 วันที่ และบวกลบวัน</h2>'+era('data-dd-era')+date_fields('dda','วันเริ่มต้น')+date_fields('ddb','วันสิ้นสุด')+
+            '<div class="tool-actions"><button class="button primary" type="submit">นับวัน</button></div><div class="result" data-dd-result hidden></div>'
+            '<label class="field wide-field">จำนวนวันที่จะบวกหรือลบจากวันเริ่มต้น<input data-dd-n inputmode="numeric" value="30"></label>'
+            '<div class="tool-actions"><button class="button" type="button" data-dd-add>บวกวัน</button><button class="button" type="button" data-dd-sub>ลบวัน</button></div><div class="result" data-dd-add-result hidden></div>'
+            '<p class="field-note">วันทำงานนับรวมวันแรกและวันสุดท้าย ทำงาน 5 วันคือจันทร์ถึงศุกร์ ทำงาน 6 วันคือจันทร์ถึงเสาร์ ยังไม่หักวันหยุดนักขัตฤกษ์</p>'
+            '<noscript><p>เปิด JavaScript เพื่อใช้เครื่องคำนวณ</p></noscript></form>')
+        return ('<form class="tool-card" data-tool-form><h2>คำนวณอายุจากวันเกิด</h2>'+era('data-age-era')+date_fields('birth','วันเกิด')+date_fields('to','คำนวณถึงวันที่ (ตั้งต้นเป็นวันนี้)')+
                 '<div class="tool-actions"><button class="button primary" type="submit">คำนวณอายุ</button><button class="button" type="button" data-age-today>ใช้วันนี้</button></div>'
-                '<p class="field-note">ปีที่มากกว่า 2400 ถือเป็น พ.ศ. และลบ 543 ให้อัตโนมัติ</p>'+end)
+                '<p class="field-note">เลือก พ.ศ. หรือ ค.ศ. ได้ ถ้าเลือก พ.ศ. ระบบลบ 543 ให้เป็น ค.ศ. ก่อนคำนวณ</p>'+end+dd)
     if key=='ohm':
         return ('<form class="tool-card" data-tool-form><h2>คำนวณกฎของโอห์ม</h2><p class="field-note">กรอก 2 ช่อง แล้วเว้นว่าง 2 ช่องที่ต้องการหา</p><div class="form-grid two">'
                 +field('แรงดัน V (โวลต์)','data-ohm-v','12')+field('กระแส I (แอมแปร์)','data-ohm-i','')+field('ความต้านทาน R (โอห์ม)','data-ohm-r','2')+field('กำลังไฟฟ้า P (วัตต์)','data-ohm-p','')+'</div>'
@@ -255,7 +263,15 @@ def markup(slug):
              '<label class="field">เกรด<select class="select" data-grade-value>'+grades+'</select></label>'
              '<button type="button" class="button grade-del" data-grade-del aria-label="ลบวิชานี้">ลบ</button></div>')
         return ('<form class="tool-card" data-tool-form><h2>คำนวณเกรดเฉลี่ย GPA / GPAX</h2><div data-grade-rows>'+row*3+'</div><template data-grade-template>'+row+'</template>'
-                '<div class="tool-actions"><button class="button" type="button" data-grade-add>+ เพิ่มวิชา</button><button class="button primary" type="submit">คำนวณเกรดเฉลี่ย</button></div>'+end)
+                # 15 Dec 2026 (P1): GPAX สะสม (เกรดเดิม + หน่วยกิตเดิม) และฟอร์มหาเกรดเทอมนี้ที่ต้องได้เพื่อถึง GPAX เป้าหมาย
+                '<fieldset class="prev-set"><legend>เกรดสะสมก่อนเทอมนี้ (ไม่บังคับ ใส่เพื่อคิด GPAX ใหม่)</legend><div class="form-grid two">'
+                +field('GPAX เดิม','data-prev-gpax','','decimal',' placeholder="เช่น 3.25"')+field('หน่วยกิตสะสมเดิม','data-prev-credits','','decimal',' placeholder="เช่น 60"')+'</div></fieldset>'
+                '<div class="tool-actions"><button class="button" type="button" data-grade-add>+ เพิ่มวิชา</button><button class="button primary" type="submit">คำนวณเกรดเฉลี่ย</button></div>'+end
+                +'<form class="tool-card" data-target-form><h2>เทอมนี้ต้องได้เกรดเท่าไรถึงจะได้ GPAX ตามเป้า</h2><div class="form-grid two">'
+                +field('GPAX ปัจจุบัน','data-t-gpax','2.80')+field('หน่วยกิตสะสมปัจจุบัน','data-t-credits','60')+field('หน่วยกิตเทอมนี้','data-t-term','21')+field('GPAX เป้าหมาย','data-t-target','3.00')+'</div>'
+                '<div class="tool-actions"><button class="button primary" type="submit">หาเกรดที่ต้องได้</button></div><div class="result" data-target-result hidden></div>'
+                '<p class="field-note">GPAX บนใบเกรดมักปัดหรือตัดทศนิยมไว้แล้ว ผลจึงคลาดได้เล็กน้อย ควรเผื่อเกรดเทอมนี้ไว้สูงกว่าที่คำนวณเล็กน้อย</p>'
+                '<noscript><p>เปิด JavaScript เพื่อใช้เครื่องคำนวณ</p></noscript></form>')
     if key=='electric':
         return ('<form class="tool-card" data-tool-form><h2>คำนวณค่าไฟเครื่องใช้ไฟฟ้า</h2><div class="form-grid two">'
                 +field('กำลังไฟ (วัตต์)','data-el-w','1000')+field('ใช้วันละ (ชั่วโมง)','data-el-h','8')+field('จำนวนวัน','data-el-d','30','numeric')+field('ค่าไฟต่อหน่วย (บาท)','data-el-rate','4')+'</div>'
@@ -277,6 +293,12 @@ def markup(slug):
                 '<div class="tool-actions"><button class="button primary" type="submit">คำนวณค่าน้ำมัน</button></div>'+end)
     if key=='btu':
         return ('<form class="tool-card" data-tool-form><h2>คำนวณ BTU แอร์ตามขนาดห้อง</h2><div class="form-grid two">'
-                +field('ความกว้างห้อง (เมตร)','data-btu-w','4')+field('ความยาวห้อง (เมตร)','data-btu-l','5')+
-                '<label class="field">แดด<select class="select" data-btu-sun>'+opt('0','ห้องไม่โดนแดด (× 750)',True)+opt('1','ห้องโดนแดด (× 850)')+'</select></label></div>'
-                '<div class="tool-actions"><button class="button primary" type="submit">คำนวณ BTU</button></div>'+end)
+                +field('กว้าง (เมตร)','data-btu-w','4')+field('ยาว (เมตร)','data-btu-l','5')
+                +field('ความสูงเพดาน (เมตร)','data-btu-h','','decimal',' placeholder="3"')+'</div>'
+                # 15 Dec 2026 (P1): เลือกวิธีคิด แบบง่าย 750/850 หรือประเภทห้องตามเครื่องคำนวณของ Carrier (+ ห้องใต้หลังคา × 1.15, แดดส่อง × 1.2)
+                '<label class="field wide-field">วิธีคิด<select class="select" data-btu-mode>'+opt('simple','แบบง่าย 750 หรือ 850 BTU ต่อ ตร.ม.',True)+opt('carrier','ตามประเภทห้อง (ตัวคูณของ Carrier)')+'</select></label>'
+                '<div data-btu-simple><label class="field wide-field">แดด<select class="select" data-btu-sun>'+opt('0','ห้องไม่โดนแดด (× 750)',True)+opt('1','ห้องโดนแดด (× 850)')+'</select></label></div>'
+                '<div data-btu-carrier hidden><label class="field wide-field">ประเภทห้อง<select class="select" data-btu-room>'+opt('800','ห้องนอน (× 800)',True)+opt('850','ห้องนั่งเล่น (× 850)')+opt('900','ห้องรับประทานอาหาร (× 900)')+opt('1000','สำนักงาน (× 1,000)')+'</select></label>'
+                '<label class="check"><input type="checkbox" data-btu-attic> ห้องใต้หลังคา (× 1.15)</label><label class="check"><input type="checkbox" data-btu-csun> แดดส่องถึงห้อง (× 1.2)</label></div>'
+                '<div class="tool-actions"><button class="button primary" type="submit">คำนวณ BTU</button></div>'
+                '<p class="field-note">ตัวคูณประเภทห้อง ห้องใต้หลังคา และแดด มาจาก<a href="https://carrierthailand.com/btu-calculator/" rel="noopener">เครื่องคำนวณ BTU ของ Carrier ประเทศไทย</a> · เพดานสูงเกิน 3 เมตรคูณเพิ่มตามสัดส่วน ความสูง ÷ 3 เป็นค่าประมาณจากปริมาตรห้อง ผู้ผลิตไม่ได้ให้ตัวเลขนี้</p>'+end)
