@@ -4061,14 +4061,20 @@
             );
         }
 
+        // P4 ปิดงาน: ปฏิเสธเฉพาะค่าติดลบ ผลรวมไม่เท่ากับ 100 และพลังงานต่ำกว่า BMR (ด้านบน)
+        // สัดส่วนนอกช่วง DRI ไทย 2563 ยังคำนวณกรัมให้ แล้วคืนคำเตือนใน warnings
         var bad = [];
-        if (p < 10 || p > 15) { bad.push('โปรตีน ' + format(p) + '% (ช่วงที่แนะนำ 10–15%)'); }
-        if (f < 20 || f > 35) { bad.push('ไขมัน ' + format(f) + '% (ช่วงที่แนะนำ 20–35%)'); }
-        if (c < 45 || c > 65) { bad.push('คาร์โบไฮเดรต ' + format(c) + '% (ช่วงที่แนะนำ 45–65%)'); }
+        if (p < 0) { bad.push('ร้อยละโปรตีน ต้องไม่ติดลบ'); }
+        if (f < 0) { bad.push('ร้อยละไขมัน ต้องไม่ติดลบ'); }
+        if (c < 0) { bad.push('ร้อยละคาร์โบไฮเดรต ต้องไม่ติดลบ'); }
         if (Math.abs(total - 100) > 1e-10) { bad.push('ผลรวมต้องเท่ากับ 100% ขณะนี้รวม ' + format(total) + '%'); }
         if (bad.length) {
             throw new Error('ปรับสัดส่วนก่อน: ' + bad.join(' · '));
         }
+        var warnings = [];
+        if (p < 10 || p > 15) { warnings.push('โปรตีน ' + format(p) + '% (ช่วงที่แนะนำ 10–15%)'); }
+        if (f < 20 || f > 35) { warnings.push('ไขมัน ' + format(f) + '% (ช่วงที่แนะนำ 20–35%)'); }
+        if (c < 45 || c > 65) { warnings.push('คาร์โบไฮเดรต ' + format(c) + '% (ช่วงที่แนะนำ 45–65%)'); }
 
         rows = [
             {
@@ -4116,6 +4122,7 @@
             fat_g: rows[1].grams,
             carb_g: rows[2].grams,
             rows: rows,
+            warnings: warnings,
             steps: steps
         };
     };
@@ -4891,6 +4898,10 @@
                 ' กรัมต่อวัน',
                 base.steps.concat(result.steps)
             );
+            if (result.warnings.length) {
+                output(macroForm).insertAdjacentHTML('beforeend', '<p class="field-note p4c-warn" role="status" data-macro-warn>คำเตือน: ' +
+                    esc(result.warnings.join(' · ')) + ' อยู่นอกช่วงที่แนะนำตาม DRI ไทย 2563 ของกรมอนามัย ปรึกษานักกำหนดอาหารก่อนใช้สัดส่วนนี้ระยะยาว</p>');
+            }
         });
 
         main.addEventListener('submit', function () {

@@ -46,7 +46,7 @@ module.exports = (ok, live, fileFor) => {
     // ผู้ตรวจกลุ่ม ค: R ติดลบต้องแจ้ง, ข้อความบอกช่องที่ผิด
     assert.throws(() => A.ohmWheel('R=V/I', { V: -10, I: 5 }), /ติดลบ/);
     assert.throws(() => A.ohmWheel('R=P/I²', { P: -10, I: 5 }), /ติดลบ/);
-    assert.throws(() => A.macros(2000, 1500, 10, 20, 70), /คาร์โบไฮเดรต 70%/);
+    assert.ok(/คาร์โบไฮเดรต 70%/.test(A.macros(2000, 1500, 10, 20, 70).warnings.join()));  // ปิดงาน P4: นอกช่วงเตือน ไม่ปฏิเสธ
   });
   ok('P4C หน้าเดิม: สคริปต์ p4c โหลด หมวดกำลังในแปลงหน่วย โจทย์วงจร 3 ข้อ FAQ ไฟบ้าน ราคาน้ำมันมีวันที่', () => {
     const page = s => fs.readFileSync(fileFor(live, s), 'utf8');
@@ -68,6 +68,10 @@ module.exports = (ok, live, fileFor) => {
     assert.throws(() => C.convertUnit('1e400', 'length', 'km', 'm'), /ใหญ่เกิน.*10³⁰⁸/);
     assert.throws(() => C.convertUnit('1e306', 'length', 'km', 'mm'), /ใหญ่เกิน/);
     assert.strictEqual(C.convertUnit('0', 'length', 'km', 'm'), 0);
+    // การ์ดสารอาหาร: นอกช่วง DRI ไทย 2563 ยังได้กรัม + คำเตือน · ติดลบ ผลรวมไม่ใช่ 100 ต่ำกว่า BMR ยังปฏิเสธ (2000 kcal: 20% → 400/4 = 100 g, 30% → 600/9 ≈ 66.67 g, 50% → 1000/4 = 250 g)
+    { const r = A.macros(2000, 1500, 20, 30, 50); near(r.protein_g, 100); near(r.fat_g, 600 / 9); near(r.carb_g, 250); assert.strictEqual(r.warnings.length, 1); assert.ok(/โปรตีน 20%/.test(r.warnings[0])); }
+    assert.strictEqual(A.macros(2000, 1500, 15, 30, 55).warnings.length, 0);
+    assert.throws(() => A.macros(2000, 1500, -5, 55, 50), /ไม่ติดลบ/); assert.throws(() => A.macros(2000, 1500, 20, 30, 40), /100%/); assert.throws(() => A.macros(1000, 1500, 15, 30, 55), /BMR/);
     assert.throws(() => C.convertUnit('1e308', 'temp', 'c', 'f'), /ใหญ่เกิน/); assert.strictEqual(C.convertUnit('100', 'temp', 'c', 'f'), 212);
     assert.strictEqual(C.convertUnit('2.5', 'length', 'km', 'm'), 2500);
     // fetch_oil: API ใช้ไม่ได้ -> ใช้ข้อมูลเดิม (วันที่เดิม) และ --js ยังเขียนไฟล์ได้ (workflow ไม่ล้ม)

@@ -2148,6 +2148,11 @@
         }
         return Number(x.toPrecision(15));
     }
+    // P4 ปิดงาน: ผลคูณล้วน (p = mv, J = FΔt) ไม่มีเศษจากการลบ จึงไม่ปัดค่าเล็กเป็น 0 (1e−15 × 1e−15 = 1 × 10⁻³⁰)
+    function prod(x) {
+        number(x);
+        return Number(x.toPrecision(15));
+    }
     // ปัดผลสุดท้ายที่ส่งออกเป็นเลขนัยสำคัญ 10 ตัว (ภายในคิดละเอียด 15 ตัว ไม่ให้ความคลาดเคลื่อนสะสม)
     function final(v) {
         if (Array.isArray(v)) { return v.map(final); }
@@ -3104,7 +3109,7 @@
         case 'p':
             m = mass(o.m);
             v = number(o.v);
-            value = clean(m * v);
+            value = prod(m * v);
             text = fmt(value) + ' kg·m/s';
 
             steps.push('ใช้สูตรโมเมนตัม p = mv');
@@ -3130,7 +3135,7 @@
                     fail('ช่วงเวลาต้องไม่ติดลบ');
                 }
 
-                value = clean(F * t);
+                value = prod(F * t);
                 steps.push('แทนค่า J = ' + par(F) +
                     ' × ' + fmt(t));
 
@@ -3139,7 +3144,7 @@
                 m = mass(o.m);
                 u = number(o.u);
                 v = number(o.v);
-                value = clean(m * (v - u));
+                value = prod(m * clean(v - u));
 
                 steps.push('แทนค่า J = ' + fmt(m) +
                     ' × (' + par(v) + ' − ' + par(u) + ')');

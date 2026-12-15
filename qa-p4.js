@@ -159,6 +159,9 @@ module.exports = function (ok, live, fileFor) {
     const Ph = P;
     assert.strictEqual(Ph.decibel({ mode: 'dbToRatio', kind: 'power', value: -140 }).value, 1e-14);
     assert.strictEqual(Ph.momentum({ mode: 'p', m: 1e-9, v: 1e-4 }).p, 1e-13);
+    // ปิดงาน P4: ผลคูณค่าเล็กมากต้องไม่เป็น 0 และแสดงแบบ a × 10ⁿ
+    { const r = Ph.momentum({ mode: 'p', m: 1e-15, v: 1e-15 }); assert.strictEqual(r.p, 1e-30); assert.ok(/1 × 10⁻³⁰ kg·m\/s/.test(r.text), r.text); }
+    assert.strictEqual(Ph.momentum({ mode: 'impulse', F: 1e-20, t: 1e-20 }).J, 1e-40);
     assert.strictEqual(Ph.suvat({ u: 1e-13, v: 3e-13, t: 1 }).values.a, 2e-13);
     assert.strictEqual(Ph.suvat({ a: 7.5, v: 5, s: -2.6 }).values.u, -8);
     assert.strictEqual(Ph.suvat({ v: 10.3, t: 4.8, u: -10 }).values.s, 0.72);

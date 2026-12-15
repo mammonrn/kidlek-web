@@ -48,5 +48,6 @@
   "name": "สำนักงานนโยบายและแผนพลังงาน (สนพ.) ราคาขายปลีกน้ำมัน ปตท.",
   "url": "https://www.eppo.go.th/data-energy-statistic/energy-price-th/%E0%B8%A3%E0%B8%B2%E0%B8%84%E0%B8%B2%E0%B8%82%E0%B8%B2%E0%B8%A2%E0%B8%9B%E0%B8%A5%E0%B8%B5%E0%B8%81%E0%B8%99%E0%B9%89%E0%B8%B3%E0%B8%A1%E0%B8%B1%E0%B8%99/",
   "api": "https://www.eppo.go.th/wp-json/oil-api/v1/oil-prices"
- }
+ },
+ "checked": "2026-12-15"
 }
