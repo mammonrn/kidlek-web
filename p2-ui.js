@@ -119,9 +119,9 @@
         var C = window.KidlekCore, cat = $('[data-unit-cat]').value, from = $('[data-unit-from]').value, n = Number($('[data-unit-n]').value);
         if (!isFinite(n) || out.hidden || /คำนวณไม่ได้/.test(out.textContent)) return;
         var U = window.KidlekUnits[cat], rows = Object.keys(U).map(function (k) {
-          return '<tr' + (k === from ? ' class="hl"' : '') + '><td>' + esc(U[k][0]) + '</td><td>' + esc(C.formatUnit(C.convertUnit(n, cat, from, k))) + '</td></tr>';
+          return '<tr' + (k === from ? ' class="hl"' : '') + '><td>' + esc(U[k][0]) + '</td><td>' + esc(C.groupUnit(C.convertUnit(n, cat, from, k))) + '</td></tr>';
         }).join('');
-        out.insertAdjacentHTML('beforeend', '<h3 class="sub-h">' + esc(C.formatUnit(n) + ' ' + U[from][0]) + ' เป็นทุกหน่วยในหมวด</h3><div class="table-wrap"><table class="mini-table"><tr><th>หน่วย</th><th>ค่า</th></tr>' + rows + '</table></div>');
+        out.insertAdjacentHTML('beforeend', '<h3 class="sub-h">' + esc(C.groupUnit(n) + ' ' + U[from][0]) + ' เป็นทุกหน่วยในหมวด</h3><div class="table-wrap"><table class="mini-table"><tr><th>หน่วย</th><th>ค่า</th></tr>' + rows + '</table></div>');
       } catch (x) { /* ผลหลักแสดงข้อความผิดพลาดไว้แล้ว */ }
     });
   }

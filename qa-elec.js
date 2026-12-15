@@ -148,7 +148,10 @@ module.exports = function (ok, live, fileFor) {
       const row = h.match(new RegExp('<tr data-ac-check="' + b + '">(.*?)</tr>'));
       assert.ok(row, 'แถว ' + b);
       const cells = [...row[1].matchAll(/<td>(.*?)<\/td>/g)].map(m => m[1]);
-      assert.deepStrictEqual(cells.slice(2), [x.text.watt, Number(x.kwh).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), x.text.cost], 'แถว ' + b);
+      // P2-ข: คอลัมน์ BTU · SEER อินเวอร์เตอร์ · วัตต์ · SEER ธรรมดา · (วัตต์ธรรมดาอยู่ใน data-ac-fixed) · หน่วย · ค่าไฟ
+      assert.deepStrictEqual([cells[2], cells[4], cells[5]], [x.text.watt, Number(x.kwh).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), x.text.cost], 'แถว ' + b);
+      const xf = E.acPower(b, E.label5Seer('fixed', b), 8, 30, 4), fx = h.match(new RegExp('<td data-ac-fixed="' + b + '">([^<]*)</td>'));
+      assert.ok(fx && fx[1] === xf.text.watt, 'แอร์ธรรมดาแถว ' + b + ' ' + (fx && fx[1]) + ' ≠ ' + xf.text.watt);
     }
     for (const s of ['/คำนวณ-btu-แอร์/', '/คำนวณค่าไฟ/']) assert.ok(h.includes('href="' + s + '"'), s);
     assert.ok(h.includes('data-ac-tool') && h.includes('elec-ui.js') && h.includes('ฉลากเบอร์ 5') && h.includes('การไฟฟ้าฝ่ายผลิต'));

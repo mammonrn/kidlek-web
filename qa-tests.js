@@ -226,4 +226,5 @@ require('./qa-elec.js')(ok,live,fileFor);
 require('./qa-set3.js')(ok,live,fileFor);
 require('./qa-p1.js')(ok,live,fileFor);
 require('./qa-p2.js')(ok,live,fileFor);
+require('./qa-p2b.js')(ok,live,fileFor);
 console.table(checks);console.log('ALL PASS: '+checks.length+' checks');

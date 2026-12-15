@@ -104,6 +104,18 @@
     5: ['brown', 'black', 'black', 'brown', 'brown'],
     6: ['red', 'red', 'black', 'black', 'brown', 'brown']
   };
+  // 15 Dec 2026 (P2-ข): วิธีทำค่าต่ำสุด สูงสุด และผลของอุณหภูมิ (ppm/°C = ppm/K)
+  function ohmPlain(x, like) { return E.ohmText(x, like); }
+  function minMaxSteps(r) {
+    var d = r.ohms * r.tol / 100;
+    return ['ค่าคลาดเคลื่อน ' + r.tolText + ' ของ ' + r.text + ' = ' + ohmPlain(r.ohms) + ' × ' + r.tol + ' ÷ 100 = ' + ohmPlain(d, r.ohms),
+      'ค่าต่ำสุด = ' + r.text + ' − ' + ohmPlain(d, r.ohms) + ' = ' + r.min + ' · ค่าสูงสุด = ' + r.text + ' + ' + ohmPlain(d, r.ohms) + ' = ' + r.max];
+  }
+  function tcrSteps(r) {
+    var dR = r.ohms * r.tcr * 10 / 1e6;
+    return ['แถบที่ 6 บอกว่าค่าความต้านทานเปลี่ยน ' + r.tcr + ' ppm (ส่วนในล้านส่วน) ต่ออุณหภูมิที่เปลี่ยน 1 °C หน่วยนี้เท่ากับ ppm/K',
+      'ตัวอย่าง อุณหภูมิสูงขึ้น 10 °C ค่าเปลี่ยนได้ถึง ' + r.text + ' × ' + r.tcr + ' × 10 ÷ 1,000,000 = ' + E.ohmText(dR, r.ohms)];
+  }
   function mountResistor(host) {
     var state = { n: 4, bands: DEFAULTS[4].slice() };
     host.innerHTML = '<div class="sci-cats" role="tablist">' + [4, 5, 6].map(function (n) {
@@ -133,8 +145,9 @@
       try {
         var r = E.resistor(state.bands);
         out.innerHTML = '<p class="answer"><strong>' + esc(r.text) + ' ' + esc(r.tolText) + '</strong></p>' +
-          '<dl class="sci-rows"><dt>ค่าจริงอยู่ในช่วง</dt><dd>' + esc(r.min) + ' ถึง ' + esc(r.max) + '</dd>' +
-          (r.tcr !== null ? '<dt>สัมประสิทธิ์อุณหภูมิ</dt><dd>' + esc(r.tcr) + ' ppm/K</dd>' : '') + '</dl>' + stepsHtml(r.steps);
+          '<dl class="sci-rows"><dt>ค่าต่ำสุด</dt><dd>' + esc(r.min) + '</dd><dt>ค่าสูงสุด</dt><dd>' + esc(r.max) + '</dd>' +
+          (r.tcr !== null ? '<dt>สัมประสิทธิ์อุณหภูมิ</dt><dd>' + esc(r.tcr) + ' ppm/°C</dd>' : '') + '</dl>' +
+          stepsHtml(r.steps.concat(minMaxSteps(r), r.tcr !== null ? tcrSteps(r) : []));
       } catch (err) { showError(out, err.message); }
     }
     Array.prototype.forEach.call(host.querySelectorAll('[data-band-count]'), function (b) {
@@ -143,6 +156,7 @@
     render();
   }
 
+  window.ElecUI = { resistorSvg: resistorSvg };
   function mountAll() {
     Array.prototype.forEach.call(document.querySelectorAll('[data-ac-tool]'), mountAc);
     Array.prototype.forEach.call(document.querySelectorAll('[data-resistor-tool]'), mountResistor);

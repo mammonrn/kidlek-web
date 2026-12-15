@@ -71,6 +71,7 @@ MOLAR_TABLE=[('น้ำ','H2O','18.015'),('คาร์บอนไดออก
  ('โพแทสเซียมเปอร์แมงกาเนต','KMnO4','158.032'),('กลูโคส','C6H12O6','180.156'),('คอปเปอร์ซัลเฟตเพนตะไฮเดรต','CuSO4·5H2O','249.677'),('ซูโครส (น้ำตาลทราย)','C12H22O11','342.297')]
 # แอร์กินไฟ: SEER ขั้นต่ำฉลากเบอร์ 5 ของ กฟผ. (Inverter 17.06 ที่ ≤27,296 BTU, 16.04 ที่ ≤40,944 BTU) · elec-tools.js ใช้ตัวเลขชุดเดียวกัน qa-elec.js ตรวจ
 AC_SEER5=[(27296,17.06),(40944,16.04)]
+AC_SEER5_FIXED=[(27296,13.17),(40944,12.56)] # SEER ขั้นต่ำเบอร์ 5 แอร์ธรรมดา ชุดเดียวกับ elec-tools.js
 def ac_row(btu,hours=8,days=30,rate=4):
     seer=next(s for m,s in AC_SEER5 if btu<=m); w=round(btu/seer)
     kwh=round(w*hours*days/1000,1)
@@ -136,10 +137,11 @@ def table(key,updated_year):
         extra='<p class="field-note">Tc (เทคนีเชียม) ไม่มีมวลอะตอมมาตรฐาน เครื่องนี้ใช้ [98] ซึ่งเป็นเลขมวลของไอโซโทปที่อายุยืนที่สุด ตาม Royal Society of Chemistry ค่าเดียวกับหน้าตารางธาตุ</p>'
         rows='<tr><th>สาร</th><th>สูตรเคมี</th><th>มวลโมเลกุล (g/mol)</th></tr>'+''.join(f'<tr><td>{esc(n)}</td><td>{esc(f)}</td><td data-molar-check="{esc(f)}">{m}</td></tr>' for n,f,m in MOLAR_TABLE)
     elif key=='acwatt':
-        rows='<tr><th>ขนาดแอร์ (BTU)</th><th>SEER เบอร์ 5 อินเวอร์เตอร์</th><th>กินไฟ (วัตต์)</th><th>หน่วยต่อเดือน (8 ชม. × 30 วัน)</th><th>ค่าไฟที่ 4 บาท/หน่วย</th></tr>'
+        rows='<tr><th>ขนาดแอร์ (BTU)</th><th>อินเวอร์เตอร์ (SEER)</th><th>อินเวอร์เตอร์กินไฟ (วัตต์)</th><th>ธรรมดา (SEER)</th><th>ธรรมดากินไฟ (วัตต์)</th><th>หน่วยต่อเดือนของอินเวอร์เตอร์ (8 ชั่วโมง × 30 วัน)</th><th>ค่าไฟอินเวอร์เตอร์ที่ 4 บาทต่อหน่วย</th></tr>'
         for b in BTU_SIZES:
             s,w,k,c=ac_row(b)
-            rows+=f'<tr data-ac-check="{b}"><td>{b:,}</td><td>{s:g}</td><td>{w:,}</td><td>{k:,.1f}</td><td>{c:,.2f}</td></tr>'
+            sf=next(x for m,x in AC_SEER5_FIXED if b<=m); wf=round(b/sf)
+            rows+=f'<tr data-ac-check="{b}"><td>{b:,}</td><td>{s:g}</td><td>{w:,}</td><td>{sf:g}</td><td data-ac-fixed="{b}">{wf:,}</td><td>{k:,.1f}</td><td>{c:,.2f}</td></tr>'
     elif key=='resistor':
         rows='<tr><th>สี</th><th>ตัวเลข</th><th>ตัวคูณ</th><th>ค่าคลาดเคลื่อน</th><th>สัมประสิทธิ์อุณหภูมิ (ppm/K)</th></tr>'+''.join(
             f'<tr><td><span class="swatch" style="background:{hx}"></span>{esc(th)}</td><td>{d}</td><td>{m}</td><td>{t}</td><td>{tc}</td></tr>' for th,hx,d,m,t,tc in RES_COLORS)
@@ -176,6 +178,19 @@ def cta(slug):
 
 def opt(v,label,sel=False): return f'<option value="{v}"{" selected" if sel else ""}>{esc(label)}</option>'
 MONTHS=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม']
+# 15 Dec 2026 (P2-ข): ช่องตัวเลขคู่กับตัวเลือกหน่วย ค่าในตัวเลือกคือตัวคูณไปหน่วยหลัก
+def ufield(label,key,value,units):
+    o=''.join(f'<option value="{f}"'+(' selected' if f=='1' else '')+f'>{u}</option>' for f,u in units)
+    return f'<label class="field">{label}<span class="unit-pair"><input data-ohm-{key} inputmode="decimal" value="{value}"><select class="select" data-ohm-{key}u aria-label="หน่วยของ{label}">{o}</select></span></label>'
+OHM_EX=[('หลอด LED ต่อแหล่งจ่าย 12 V กินกระแส 500 mA หลอดมีความต้านทานและกินไฟเท่าไร',
+         ['500 mA = 500 × 0.001 = 0.5 A','R = V ÷ I = 12 ÷ 0.5 = 24 Ω','P = V × I = 12 × 0.5 = 6 W'],'ความต้านทาน 24 Ω กินไฟ 6 W','12,1,500,0.001,,,,'),
+        ('ต่อตัวต้านทาน 4.7 kΩ กับแบตเตอรี่ 9 V มีกระแสไหลกี่มิลลิแอมแปร์',
+         ['4.7 kΩ = 4.7 × 1,000 = 4,700 Ω','I = V ÷ R = 9 ÷ 4,700 แอมแปร์ คูณ 1,000 ให้เป็นมิลลิแอมแปร์ = 9,000 ÷ 4,700 ≈ 1.91 mA','P = V² ÷ R = 81 ÷ 4,700 วัตต์ = 81,000 ÷ 4,700 มิลลิวัตต์ ≈ 17.23 mW'],'กระแสประมาณ 1.91 mA','9,1,,,4.7,1000,,'),
+        ('กาต้มน้ำไฟฟ้า 2 kW ใช้กับไฟบ้าน 230 V กินกระแสกี่แอมแปร์',
+         ['2 kW = 2 × 1,000 = 2,000 W','I = P ÷ V = 2,000 ÷ 230 ≈ 8.7 A','R = V² ÷ P = 52,900 ÷ 2,000 = 26.45 Ω'],'กระแสประมาณ 8.7 A','230,1,,,,,2,1000')]
+OHM_EXAMPLES=('<section class="tool-card"><h2>ตัวอย่างโจทย์กฎของโอห์มพร้อมเฉลย</h2>'+''.join(
+    f'<h3 class="sub-h">ข้อ {i+1}</h3><p>{q}</p><ol class="steps">'+''.join(f'<li>{s}</li>' for s in st)+f'</ol><p><strong>ตอบ {a}</strong></p>'
+    f'<button type="button" class="button" data-ohm-fill="{fill}">ลองกับเครื่องคำนวณ</button>' for i,(q,st,a,fill) in enumerate(OHM_EX))+'</section>')
 def field(label,attr,value='',mode='decimal',extra=''):
     return f'<label class="field">{label}<input {attr} inputmode="{mode}" value="{value}"{extra}></label>'
 def date_fields(prefix,label):
@@ -254,8 +269,9 @@ def markup(slug):
                 '<p class="field-note">เลือก พ.ศ. หรือ ค.ศ. ได้ ถ้าเลือก พ.ศ. ระบบลบ 543 ให้เป็น ค.ศ. ก่อนคำนวณ</p>'+end+dd)
     if key=='ohm':
         return ('<form class="tool-card" data-tool-form><h2>คำนวณกฎของโอห์ม</h2><p class="field-note">กรอก 2 ช่อง แล้วเว้นว่าง 2 ช่องที่ต้องการหา</p><div class="form-grid two">'
-                +field('แรงดัน V (โวลต์)','data-ohm-v','12')+field('กระแส I (แอมแปร์)','data-ohm-i','')+field('ความต้านทาน R (โอห์ม)','data-ohm-r','2')+field('กำลังไฟฟ้า P (วัตต์)','data-ohm-p','')+'</div>'
-                '<div class="tool-actions"><button class="button primary" type="submit">คำนวณ</button><button class="button" type="button" data-ohm-clear>ล้างค่า</button></div>'+end)
+                +ufield('แรงดัน V','v','12',[('0.001','mV'),('1','V'),('1000','kV')])+ufield('กระแส I','i','',[('0.001','mA'),('1','A')])+ufield('ความต้านทาน R','r','2',[('1','Ω'),('1000','kΩ'),('1000000','MΩ')])+ufield('กำลังไฟฟ้า P','p','',[('1','W'),('1000','kW')])+'</div>'
+                '<div class="tool-actions"><button class="button primary" type="submit">คำนวณ</button><button class="button" type="button" data-ohm-clear>ล้างค่า</button></div>'+end
+                +OHM_EXAMPLES)
     if key=='grade':
         grades=''.join(opt(p,f'{l} ({p})',p==4) for l,p in GRADES)
         row=('<div class="grade-row" data-grade-row><label class="field">วิชา<input data-grade-name placeholder="ชื่อวิชา (ไม่บังคับ)"></label>'

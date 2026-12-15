@@ -17,6 +17,9 @@
     return String(Number(value.toPrecision(Math.min(100,Math.max(significant,intDigits)))));
   }
   function formatUnit(value){ return formatGeneral(value,6); }
+  // 15 Dec 2026 (P2-ข): ค่าหน่วยแบบคั่นหลักพันเสมอ ค่าที่ใหญ่หรือเล็กมากใช้รูป × 10 ยกกำลัง
+  function groupUnit(value,sig=6){const s=formatGeneral(value,sig);if(/e/i.test(s)){const m=Number(value).toExponential(5).split('e');return Number(m[0])+' × 10'+String(Number(m[1])).replace(/-/,'⁻').replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);}
+    const neg=s.startsWith('-'),p=(neg?s.slice(1):s).split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');return (neg?'−':'')+p.join('.');}
   function formatMoney(value){
     value = Number(value);
     if (!Number.isFinite(value)) return 'ไม่เป็นจำนวนเงิน';
@@ -195,7 +198,7 @@
 
   const UNIT_TABLE={length:{m:1,km:1000,cm:.01,mm:.001,in:.0254,ft:.3048,yd:.9144,mi:1609.344,khuep:.25,sok:.5,wa:2,sen:40},area:{sqm:1,sqwa:4,ngan:400,rai:1600,acre:4046.8564224},volume:{l:1,ml:.001},mass:{kg:1,g:.001,lb:.45359237},time:{s:1,min:60,h:3600,day:86400},speed:{mps:1,kph:.2777777777777778,mph:.44704},data:{bit:.125,B:1,KB:1e3,MB:1e6,GB:1e9,TB:1e12,KiB:1024,MiB:1048576,GiB:1073741824,TiB:1099511627776}};
   function convertUnit(value,category,from,to){const n=Number(value);if(!Number.isFinite(n))error('กรุณากรอกตัวเลขสำหรับแปลงหน่วย');if(category==='temp'){if(from===to)return n;if(from==='c'&&to==='f')return n*9/5+32;if(from==='f'&&to==='c')return (n-32)*5/9;error('เลือกหน่วยอุณหภูมิให้ถูกต้อง');}if(!UNIT_TABLE[category]||UNIT_TABLE[category][from]===undefined||UNIT_TABLE[category][to]===undefined)error('หน่วยที่เลือกไม่รองรับ');return n*UNIT_TABLE[category][from]/UNIT_TABLE[category][to];}
-  root.KidlekCore={tokenize,parse,evalAst,evaluateExpression:(x,d)=>evalAst(parse(x),d),evaluateWithSteps,formatGeneral,formatUnit,formatMoney,calculateVat,factorial,gcd,lcm,normalizeFraction,fraction,parseBase,convertBase,convertUnit};
+  root.KidlekCore={tokenize,parse,evalAst,evaluateExpression:(x,d)=>evalAst(parse(x),d),evaluateWithSteps,formatGeneral,formatUnit,groupUnit,formatMoney,calculateVat,factorial,gcd,lcm,normalizeFraction,fraction,parseBase,convertBase,convertUnit};
   if(typeof module!=='undefined')module.exports=root.KidlekCore;
 })(typeof window!=='undefined'?window:globalThis);
 // ---- เครื่องคำนวณชุดที่ 2 (12 Dec 2026: TDEE อายุ โอห์ม เกรด ค่าไฟ SD ค่าน้ำมัน BTU) ร่างโดย gpt ตรวจแก้โดย Claude ----
@@ -335,7 +338,7 @@
     if(!Number.isInteger(y)) fail('กรุณากรอกปีเป็นตัวเลขจำนวนเต็ม');
     if(y===0)fail('ยังไม่ได้กรอกปี');
     if(era==='be'){if(y<2300)fail('ปี '+y+' ดูเหมือนเป็น ค.ศ. เปลี่ยนช่องปีที่กรอกเป็น ค.ศ. หรือกรอกเป็น พ.ศ. เช่น '+(y>0&&y<2300?y+543:2540));return y-543;}
-    if(y<1)fail('ปี ค.ศ. ต้องมากกว่า 0'); if(y>2400)fail('ปี '+y+' ดูเหมือนเป็น พ.ศ. เปลี่ยนช่องปีที่กรอกเป็น พ.ศ.');
+    if(y<1)fail('ปี ค.ศ. ต้องมากกว่า 0'); if(y>2400)fail('ปี '+y+' ดูเหมือนเป็น พ.ศ. เปลี่ยนช่องปีที่กรอกเป็นปี พ.ศ. ก่อน');
     return y;
   }
   function thaiDate(t,era){const y=t.getUTCFullYear();return 'วัน'+TH_DOW[t.getUTCDay()]+' '+t.getUTCDate()+' '+TH_MONTH[t.getUTCMonth()]+' '+(era==='ce'?'ค.ศ. '+y+' (พ.ศ. '+(y+543)+')':'พ.ศ. '+(y+543)+' (ค.ศ. '+y+')');}
