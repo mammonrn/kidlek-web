@@ -508,8 +508,10 @@
       res.cos = { value: cosN, exact: cosE, dec: decs(cosN), text: valText(cosE, decs(cosN), irr(cosE)) };
       res.tan = tanU ? { value: null, exact: null, dec: null, undefinedTan: true, text: 'ไม่นิยาม' }
         : { value: tanN, exact: tanE, dec: decs(tanN), text: valText(tanE, decs(tanN), irr(tanE)) };
-      steps.push('sin ' + n + '° = ' + (sS < 0 ? MINUS : '+') + ' sin ' + ref + '° = ' + res.sin.text);
-      steps.push('cos ' + n + '° = ' + (cS < 0 ? MINUS : '+') + ' cos ' + ref + '° = ' + res.cos.text);
+      // มุมในจตุภาคที่ 1 ไม่ต้องแสดงมุมอ้างอิง (เลี่ยง sin 45° = + sin 45°)
+      var viaRef = function (f, s) { return f + ' ' + n + '° = ' + (n === ref ? '' : (s < 0 ? MINUS : '') + f + ' ' + ref + '° = '); };
+      steps.push(viaRef('sin', sS) + res.sin.text);
+      steps.push(viaRef('cos', cS) + res.cos.text);
       steps.push(tanU ? 'tan ' + n + '° = sin ÷ cos และ cos ' + n + '° = 0 จึงหารด้วยศูนย์ไม่ได้ tan ไม่นิยาม' : 'tan ' + n + '° = sin ÷ cos = ' + res.tan.text);
     } else {
       r = rad(dg);

@@ -146,6 +146,16 @@
     SSA: [['a', 'ด้าน a'], ['b', 'ด้าน b'], ['A', 'มุม A (องศา ตรงข้ามด้าน a)']]
   };
   var TRI_DEFAULT = { SSS: { a: '3', b: '4', c: '5' }, SAS: { a: '5', C: '60', b: '8' }, ASA: { A: '40', c: '10', B: '60' }, AAS: { A: '40', B: '60', a: '10' }, SSA: { a: '5', b: '7', A: '40' } };
+  // 15 Dec 2026 (P2): รูปสามเหลี่ยมตามสัดส่วนจริงและพื้นที่ด้วยสูตรเฮรอน (P2Tools)
+  function triExtra(s) {
+    var P = window.P2Tools;
+    if (!P) return '';
+    try {
+      var h = P.heron(s.a, s.b, s.c);
+      return '<figure class="tri-fig">' + P.triangleSvg(s) + '<figcaption>รูปตามสัดส่วนจริงของคำตอบนี้</figcaption></figure>' +
+        '<h3 class="sub-h">ตรวจพื้นที่อีกวิธีด้วยสูตรเฮรอน</h3>' + stepsHtml(h.steps);
+    } catch (e) { return ''; }
+  }
   function mountTrig(host) {
     tabs(host, [
       { label: 'สามเหลี่ยมมุมฉาก', html:
@@ -159,7 +169,7 @@
             try {
               var r = T.rightTriangle({ a: optNum(form, 'a'), b: optNum(form, 'b'), c: optNum(form, 'c'), A: optNum(form, 'A'), B: optNum(form, 'B') });
               out.innerHTML = '<p class="answer"><strong>' + esc('c = ' + r.text.c + ' · A = ' + r.text.A + ' · B = ' + r.text.B) + '</strong></p>' +
-                dl([['ด้าน a', r.text.a], ['ด้าน b', r.text.b], ['ด้าน c', r.text.c], ['มุม A', r.text.A], ['มุม B', r.text.B], ['พื้นที่', r.text.area]]) + stepsHtml(r.steps);
+                dl([['ด้าน a', r.text.a], ['ด้าน b', r.text.b], ['ด้าน c', r.text.c], ['มุม A', r.text.A], ['มุม B', r.text.B], ['พื้นที่', r.text.area]]) + stepsHtml(r.steps) + triExtra({ a: r.a, b: r.b, c: r.c, A: r.A, B: r.B, C: 90 });
             } catch (err) { out.innerHTML = errHtml(err.message); }
           });
         } },
@@ -183,7 +193,7 @@
               if (r.count === 0) { out.innerHTML = errHtml(r.message) + stepsHtml(r.steps); return; }
               out.innerHTML = '<p class="answer"><strong>' + (r.count === 1 ? 'มี 1 คำตอบ' : 'มี 2 คำตอบ') + '</strong></p>' + r.solutions.map(function (s, i) {
                 return '<section>' + (r.count > 1 ? '<h3>คำตอบที่ ' + (i + 1) + '</h3>' : '') +
-                  dl([['ด้าน a', s.text.a], ['ด้าน b', s.text.b], ['ด้าน c', s.text.c], ['มุม A', s.text.A], ['มุม B', s.text.B], ['มุม C', s.text.C], ['พื้นที่', s.text.area]]) + stepsHtml(s.steps) + '</section>';
+                  dl([['ด้าน a', s.text.a], ['ด้าน b', s.text.b], ['ด้าน c', s.text.c], ['มุม A', s.text.A], ['มุม B', s.text.B], ['มุม C', s.text.C], ['พื้นที่', s.text.area]]) + stepsHtml(s.steps) + triExtra(s) + '</section>';
               }).join('');
             } catch (err) { out.innerHTML = errHtml(err.message); }
           });
