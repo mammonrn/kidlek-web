@@ -294,11 +294,11 @@ def markup(slug):
     if key=='btu':
         return ('<form class="tool-card" data-tool-form><h2>คำนวณ BTU แอร์ตามขนาดห้อง</h2><div class="form-grid two">'
                 +field('กว้าง (เมตร)','data-btu-w','4')+field('ยาว (เมตร)','data-btu-l','5')
-                +field('ความสูงเพดาน (เมตร)','data-btu-h','','decimal',' placeholder="3"')+'</div>'
+                +field('ความสูงเพดาน (เมตร)','data-btu-h','','decimal',' placeholder="2.7"')+'</div>'
                 # 15 Dec 2026 (P1): เลือกวิธีคิด แบบง่าย 750/850 หรือประเภทห้องตามเครื่องคำนวณของ Carrier (+ ห้องใต้หลังคา × 1.15, แดดส่อง × 1.2)
                 '<label class="field wide-field">วิธีคิด<select class="select" data-btu-mode>'+opt('simple','แบบง่าย 750 หรือ 850 BTU ต่อ ตร.ม.',True)+opt('carrier','ตามประเภทห้อง (ตัวคูณของ Carrier)')+'</select></label>'
                 '<div data-btu-simple><label class="field wide-field">แดด<select class="select" data-btu-sun>'+opt('0','ห้องไม่โดนแดด (× 750)',True)+opt('1','ห้องโดนแดด (× 850)')+'</select></label></div>'
                 '<div data-btu-carrier hidden><label class="field wide-field">ประเภทห้อง<select class="select" data-btu-room>'+opt('800','ห้องนอน (× 800)',True)+opt('850','ห้องนั่งเล่น (× 850)')+opt('900','ห้องรับประทานอาหาร (× 900)')+opt('1000','สำนักงาน (× 1,000)')+'</select></label>'
                 '<label class="check"><input type="checkbox" data-btu-attic> ห้องใต้หลังคา (× 1.15)</label><label class="check"><input type="checkbox" data-btu-csun> แดดส่องถึงห้อง (× 1.2)</label></div>'
                 '<div class="tool-actions"><button class="button primary" type="submit">คำนวณ BTU</button></div>'
-                '<p class="field-note">ตัวคูณประเภทห้อง ห้องใต้หลังคา และแดด มาจาก<a href="https://carrierthailand.com/btu-calculator/" rel="noopener">เครื่องคำนวณ BTU ของ Carrier ประเทศไทย</a> · เพดานสูงเกิน 3 เมตรคูณเพิ่มตามสัดส่วน ความสูง ÷ 3 เป็นค่าประมาณจากปริมาตรห้อง ผู้ผลิตไม่ได้ให้ตัวเลขนี้</p>'+end)
+                '<p class="field-note">ตัวคูณประเภทห้อง ห้องใต้หลังคา และแดด มาจาก<a href="https://carrierthailand.com/btu-calculator/" rel="noopener">เครื่องคำนวณ BTU ของ Carrier ประเทศไทย</a> · ความสูงฐาน 2.70 เมตรมาจาก<a href="https://www.daikin.co.th/service-btu-calculation" rel="noopener">เครื่องคำนวณ BTU ของ Daikin ประเทศไทย</a> ซึ่งระบุว่าการคำนวณใช้กับห้องสูงประมาณ 2.70 เมตร · เพดานสูงกว่านี้คูณเพิ่มตามสัดส่วน ความสูง ÷ 2.7 เป็นค่าประมาณจากปริมาตรห้อง ผู้ผลิตไม่ได้ให้สูตรนี้</p>'+end)

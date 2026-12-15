@@ -310,7 +310,10 @@
 
   // 15 Dec 2026 (P1): มวลอะตอมแบบปัดที่โจทย์ในห้องเรียนมักใช้ = ปัดเป็นจำนวนเต็ม ยกเว้น Cl 35.5 และ Cu 63.5
   const TEXTBOOK_EXCEPTIONS = { Cl: 35.5, Cu: 63.5 };
+  // 15 Dec 2026: ตารางธาตุในข้อสอบ A-Level เคมี ทปอ. (TCAS69 หน้า 4) ทศนิยม 1 ตำแหน่ง ธาตุในวงเล็บใช้เลขมวล เช่น Tc (98)
+  const ALEVEL_WEIGHTS = { H: 1.0, He: 4.0, Li: 6.9, Be: 9.0, B: 10.8, C: 12.0, N: 14.0, O: 16.0, F: 19.0, Ne: 20.2, Na: 23.0, Mg: 24.3, Al: 27.0, Si: 28.1, P: 31.0, S: 32.1, Cl: 35.5, Ar: 40.0, K: 39.1, Ca: 40.1, Sc: 45.0, Ti: 47.9, V: 50.9, Cr: 52.0, Mn: 54.9, Fe: 55.8, Co: 58.9, Ni: 58.7, Cu: 63.5, Zn: 65.4, Ga: 69.7, Ge: 72.6, As: 74.9, Se: 79.0, Br: 79.9, Kr: 83.8, Rb: 85.5, Sr: 87.6, Y: 88.9, Zr: 91.2, Nb: 92.9, Mo: 96.0, Tc: 98, Ru: 101.1, Rh: 102.9, Pd: 106.4, Ag: 107.9, Cd: 112.4, In: 114.8, Sn: 118.7, Sb: 121.8, Te: 127.6, I: 126.9, Xe: 131.3, Cs: 132.9, Ba: 137.3, Hf: 178.5, Ta: 181.0, W: 183.8, Re: 186.2, Os: 190.2, Ir: 192.2, Pt: 195.1, Au: 197.0, Hg: 200.6, Tl: 204.4, Pb: 207.2, Bi: 209.0, Po: 209, At: 210, Rn: 222, Fr: 223, Ra: 226, Rf: 267, Db: 268, Sg: 269, Bh: 270, Hs: 269, Mt: 277, Ds: 281, Rg: 282, Cn: 285, Nh: 286, Fl: 290, Mc: 290, Lv: 293, Ts: 294, Og: 294, La: 138.9, Ce: 140.1, Pr: 140.9, Nd: 144.2, Pm: 145, Sm: 150.4, Eu: 152.0, Gd: 157.3, Tb: 158.9, Dy: 162.5, Ho: 164.9, Er: 167.3, Tm: 168.9, Yb: 173.1, Lu: 175.0, Ac: 227, Th: 232.0, Pa: 231.0, U: 238.0, Np: 237, Pu: 244, Am: 243, Cm: 247, Bk: 247, Cf: 251, Es: 252, Fm: 257, Md: 258, No: 259, Lr: 262 };
   function atomicWeight(symbol, mode) {
+    if (mode === 'alevel') return ALEVEL_WEIGHTS[symbol];
     if (mode === 'textbook') return hasKey(TEXTBOOK_EXCEPTIONS, symbol) ? TEXTBOOK_EXCEPTIONS[symbol] : Math.round(ATOMIC_WEIGHTS[symbol]);
     return ATOMIC_WEIGHTS[symbol];
   }
@@ -328,7 +331,7 @@
     if (!isFinite(M) || M <= 0) return { errTh: 'คำนวณมวลโมเลกุลให้ได้ก่อน' };
     if (!isFinite(v)) return { errTh: 'กรอกปริมาณเป็นตัวเลข' };
     if (v <= 0) return { errTh: 'ปริมาณต้องมากกว่า 0' };
-    const NA = mode === 'textbook' ? AVOGADRO_TEXTBOOK : AVOGADRO;
+    const NA = mode === 'textbook' || mode === 'alevel' ? AVOGADRO_TEXTBOOK : AVOGADRO;
     let mol;
     if (unit === 'g') mol = v / M;
     else if (unit === 'mol') mol = v;
@@ -2111,6 +2114,7 @@
     moleConvert: moleConvert,
     AVOGADRO: AVOGADRO,
     AVOGADRO_TEXTBOOK: AVOGADRO_TEXTBOOK,
+    ALEVEL_WEIGHTS: ALEVEL_WEIGHTS,
     STP_LITRES: STP_LITRES,
     TOOLS: TOOLS,
     solveInput: solveInput,

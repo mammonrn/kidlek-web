@@ -177,6 +177,11 @@
   // Molar mass calculator
   // ---------------------------------------------------------------------------
 
+  // มวลอะตอมโหมด A-Level แสดงทศนิยม 1 ตำแหน่งตามตาราง ทปอ. ธาตุที่เป็นเลขมวล (เช่น Tc 98) แสดงเป็น (98)
+  function wShow(w, mode) {
+    if (mode !== 'alevel') return Sci.fmt(w);
+    return Number.isInteger(w) && w > 94 && w !== 96 && w !== 232 && w !== 238 ? '(' + w + ')' : w.toFixed(1);
+  }
   function molarTable(formula, mass, mode) {
     var atoms = Sci.countAtoms(formula);
     if (!atoms) return '';
@@ -184,7 +189,7 @@
       var count = atoms[symbol];
       var weight = Sci.atomicWeight(symbol, mode);
       var total = count * weight;
-      return '<tr><td>' + esc(symbol) + '</td><td>' + esc(Sci.fmt(count)) + '</td><td>' + esc(Sci.fmt(weight)) +
+      return '<tr><td>' + esc(symbol) + '</td><td>' + esc(Sci.fmt(count)) + '</td><td>' + esc(wShow(weight, mode)) +
         '</td><td>' + esc(Sci.fmt(total)) + '</td><td>' + esc(Sci.fmtPct(total / mass * 100)) + '%</td></tr>';
     }).join('');
     return '<div class="table-wrap"><table><thead><tr><th>ธาตุ</th><th>จำนวนอะตอม</th><th>มวลอะตอม (g/mol)</th>' +
@@ -203,7 +208,9 @@
       '<p class="field-note">สารที่มีน้ำผลึกใช้ · หรือ * หรือ . คั่น เช่น CuSO4·5H2O ใช้วงเล็บเหลี่ยมได้ เช่น K3[Fe(CN)6]</p>' +
       '<label class="field wide-field"><span>มวลอะตอมที่ใช้</span><select class="select" name="mode">' +
       '<option value="iupac" selected>ค่ามาตรฐาน IUPAC (ทศนิยมตามตารางธาตุ)</option>' +
+      '<option value="alevel">ตามตารางธาตุข้อสอบ A-Level (ทปอ.)</option>' +
       '<option value="textbook">ค่าปัดแบบโจทย์ในห้องเรียน (Cl = 35.5, Cu = 63.5)</option></select></label>' +
+      '<p class="field-note">โหมด A-Level ใช้มวลอะตอมทศนิยม 1 ตำแหน่งและ N<sub>A</sub> = 6.02 × 10²³ ตามตารางธาตุหน้า 4 ของ <a href="https://assets.mytcas.com/69/answer/tcas69-chem-a-level.pdf" rel="noopener">ข้อสอบ A-Level เคมี TCAS69 ของ ทปอ.</a> เช่น H 1.0 O 16.0 S 32.1 Cl 35.5 Cu 63.5 Tc (98)</p>' +
       '<div class="tool-actions"><button class="button primary" type="submit">คำนวณมวลโมเลกุล</button></div>' +
       '</form>' +
       '<div class="result" data-sci-result></div>' +
@@ -238,14 +245,14 @@
         if (!moleOut.hidden) convert();
         return;
       }
-      var mass = mode === 'textbook' ? Sci.molarMassWith(formula, 'textbook') : outcome.rows[0].value;
+      var mass = mode === 'iupac' ? outcome.rows[0].value : Sci.molarMassWith(formula, mode);
       var steps = outcome.steps;
-      if (mode === 'textbook') {
+      if (mode !== 'iupac') {
         var atoms = Sci.countAtoms(formula);
         steps = Object.keys(atoms).map(function (s) {
-          return s + ': ' + Sci.fmt(atoms[s]) + ' × ' + Sci.fmt(Sci.atomicWeight(s, 'textbook')) + ' = ' + Sci.fmt(atoms[s] * Sci.atomicWeight(s, 'textbook'));
+          var w = Sci.atomicWeight(s, mode); return s + ': ' + Sci.fmt(atoms[s]) + ' × ' + wShow(w, mode) + ' = ' + Sci.fmt(atoms[s] * w);
         });
-        steps.push('รวม = ' + Sci.fmt(mass) + ' g/mol (มวลอะตอมปัดเป็นจำนวนเต็ม ยกเว้น Cl = 35.5 และ Cu = 63.5 ถ้าโจทย์กำหนดค่าเองให้ใช้ค่าของโจทย์)');
+        steps.push('รวม = ' + Sci.fmt(mass) + ' g/mol ' + (mode === 'alevel' ? '(มวลอะตอมตามตารางธาตุของ ทปอ. ในข้อสอบ A-Level)' : '(มวลอะตอมปัดเป็นจำนวนเต็ม ยกเว้น Cl = 35.5 และ Cu = 63.5 ถ้าโจทย์กำหนดค่าเองให้ใช้ค่าของโจทย์)'));
       }
       current = { formula: formula, mass: mass, mode: mode };
       result.innerHTML =
@@ -278,7 +285,7 @@
       moleOut.innerHTML = '<p class="answer"><strong>' + esc(current.formula) + ' ' + show(Sci.fmt(r.mol)) + ' mol</strong></p>' +
         '<dl class="sci-rows"><dt>มวล</dt><dd>' + show(Sci.fmt(r.grams)) + ' g</dd><dt>จำนวนโมล</dt><dd>' + show(Sci.fmt(r.mol)) + ' mol</dd>' +
         '<dt>จำนวนอนุภาค (โมเลกุล หรือหน่วยสูตรถ้าเป็นสารไอออนิก)</dt><dd>' + show(Sci.fmt(r.particles)) + '</dd><dt>ปริมาตรถ้าเป็นแก๊สที่ STP</dt><dd>' + show(Sci.fmt(r.litres)) + ' L</dd></dl>' +
-        stepsHtml(steps) + '<p class="field-note">ใช้ค่าอาโวกาโดร ' + show(NA) + (current.mode === 'textbook' ? ' ตามโจทย์ในห้องเรียน' : ' (ค่าที่กำหนดตายตัวในหน่วย SI)') + '</p>';
+        stepsHtml(steps) + '<p class="field-note">ใช้ค่าอาโวกาโดร ' + show(NA) + (current.mode === 'alevel' ? ' ตามตารางธาตุของ ทปอ. ในข้อสอบ A-Level' : current.mode === 'textbook' ? ' ตามโจทย์ในห้องเรียน' : ' (ค่าที่กำหนดตายตัวในหน่วย SI)') + '</p>';
     }
 
     form.addEventListener('submit', function (event) {

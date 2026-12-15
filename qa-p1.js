@@ -144,9 +144,10 @@ module.exports = function (ok, live, fileFor) {
     // สำนักงาน 6 × 6 × 1,000 = 36,000 พอดี → 36,000 · × 1.2 = 43,200 เกินขนาดที่ขาย
     assert.strictEqual(C.btuCarrier(6, 6, 1000, false, false).size, 36000);
     assert.strictEqual(C.btuCarrier(6, 6, 1000, false, true).size, null);
-    // เพดาน 3.6 ม.: 20 × 750 × 3.6 ÷ 3 = 18,000 · เพดาน 2.7 ม. ไม่ลด = 15,000
-    near(C.btu(4, 5, false, 3.6).btu, 18000); near(C.btu(4, 5, false, 2.7).btu, 15000); near(C.btu(4, 5, false).btu, 15000);
-    near(C.btuCarrier(4, 5, 900, false, false, 4.5).btu, 20 * 900 * 1.5);
+    // ฐาน 2.70 ม. ตาม Daikin: เพดาน 3.6 ม. = 20 × 750 × 3.6 ÷ 2.7 = 20,000 · 2.7 และ 2.5 ม. ไม่คูณ = 15,000 · 4.05 ม. × 900 = 20 × 900 × 1.5 = 27,000
+    near(C.btu(4, 5, false, 3.6).btu, 20000); near(C.btu(4, 5, false, 2.7).btu, 15000); near(C.btu(4, 5, false, 2.5).btu, 15000); near(C.btu(4, 5, false).btu, 15000);
+    near(C.btuCarrier(4, 5, 900, false, false, 4.05).btu, 27000);
+    assert.ok(read('คำนวณ-btu-แอร์').includes('https://www.daikin.co.th/service-btu-calculation'));
     assert.throws(() => C.btu(4, 5, false, 'abc'), /ความสูงเพดาน/);
     assert.throws(() => C.btuCarrier(4, 5, 700, false, false), /ประเภทห้อง/);
     const h = read('คำนวณ-btu-แอร์');
@@ -181,5 +182,25 @@ module.exports = function (ok, live, fileFor) {
     const ui = fs.readFileSync(path.join(__dirname, 'sci-ui.js'), 'utf8');
     for (const s of ['value="textbook"', 'mole-form', 'value="particles"', 'value="L"', 'CuSO4·5H2O']) assert.ok(ui.includes(s), 'ไม่พบ ' + s);
     assert.ok(read('คำนวณมวลโมเลกุล').includes('sci-ui.js'));
+  });
+
+  ok('A-Level ทปอ.: มวลอะตอมตามตารางหน้า 4 ครบ 118 ธาตุ NA 6.02e23 และ TDEE ต่ำกว่า BMR ไม่แสดงตัวเลข', () => {
+    const S = require('./sci-tools.js');
+    const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, a + ' != ' + b);
+    assert.strictEqual(Object.keys(S.ALEVEL_WEIGHTS).length, 118);
+    for (const s of Object.keys(S.ATOMIC_WEIGHTS)) assert.ok(s in S.ALEVEL_WEIGHTS, s);
+    const A = S.ALEVEL_WEIGHTS;
+    for (const [k, v] of [['H', 1.0], ['O', 16.0], ['S', 32.1], ['Cl', 35.5], ['Cu', 63.5], ['Tc', 98], ['Mo', 96.0], ['I', 126.9], ['Te', 127.6], ['Og', 294], ['Lr', 262]]) assert.strictEqual(A[k], v, k);
+    // H2SO4 = 2 × 1.0 + 32.1 + 4 × 16.0 = 98.1 · CuSO4·5H2O = 63.5 + 32.1 + 9 × 16.0 + 10 × 1.0 = 249.6 · NaCl = 23.0 + 35.5 = 58.5
+    near(S.molarMassWith('H2SO4', 'alevel'), 98.1); near(S.molarMassWith('CuSO4·5H2O', 'alevel'), 249.6); near(S.molarMassWith('NaCl', 'alevel'), 58.5);
+    // 98.1 g H2SO4 = 1 mol = 6.02e23 โมเลกุล
+    const r = S.moleConvert(98.1, 98.1, 'g', 'alevel'); near(r.mol, 1); assert.strictEqual(r.NA, 6.02e23);
+    const ui = fs.readFileSync(path.join(__dirname, 'sci-ui.js'), 'utf8');
+    assert.ok(ui.includes('value="alevel"') && ui.includes('https://assets.mytcas.com/69/answer/tcas69-chem-a-level.pdf'));
+    // TDEE หญิง 55 ปี 45 กก. 150 ซม. 1.2: BMR = 450 + 937.5 − 275 − 161 = 951.5 · TDEE = 1,141.8 · −500 = 641.8 และ −250 = 891.8 ต่ำกว่า BMR
+    const C = require('./calc-core.js'), t = C.tdee('female', 45, 150, 55, 1.2); near(t.bmr, 951.5, 1e-6);
+    const g = C.tdeeGoals(t.tdee, t.bmr); assert.deepStrictEqual(g.map(x => x.belowBmr), [true, true, false, false, false]);
+    const app = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+    assert.ok(/x\.belowBmr\?'<td colspan="2"[^']*>ต่ำกว่า BMR ไม่แนะนำโดยไม่มีแพทย์หรือนักโภชนาการดูแล</.test(app));
   });
 };

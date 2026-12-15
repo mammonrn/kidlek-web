@@ -246,7 +246,7 @@
   // BTU = กว้าง × ยาว × ตัวคูณ (750 ไม่โดนแดด / 850 โดนแดด) · ขนาดแอร์ = ขนาดที่ขายทั่วไปที่เล็กที่สุดซึ่งไม่ต่ำกว่าค่าที่คำนวณ
   const BTU_SIZES=[9000,12000,15000,18000,24000,30000,36000];
   // heightM ไม่บังคับ: เพดานเกิน 3 ม. คูณ ความสูง ÷ 3 (ประมาณตามปริมาตร) ต่ำกว่า 3 ม. ไม่ลด
-  function ceilingFactor(heightM){if(heightM===undefined||heightM===null||heightM==='')return 1;const h=Number(heightM);if(!Number.isFinite(h)||h<=0)fail('ความสูงเพดานต้องเป็นตัวเลขมากกว่า 0');if(h>15)fail('ความสูงเพดานเกิน 15 เมตร ควรให้ช่างประเมินหน้างาน');return h>3?h/3:1;}
+  function ceilingFactor(heightM){if(heightM===undefined||heightM===null||heightM==='')return 1;const h=Number(heightM);if(!Number.isFinite(h)||h<=0)fail('ความสูงเพดานต้องเป็นตัวเลขมากกว่า 0');if(h>15)fail('ความสูงเพดานเกิน 15 เมตร ควรให้ช่างประเมินหน้างาน');return h>2.7?h/2.7:1;}
   function btu(widthM,lengthM,sunny,heightM){positive(widthM,lengthM);const area=widthM*lengthM,factor=sunny?850:750,hf=ceilingFactor(heightM),need=area*factor*hf,size=BTU_SIZES.find(s=>s>=need-1e-9);return {area,factor,hf,btu:need,size:size===undefined?null:size};}
   // ตามเครื่องคำนวณของ Carrier ประเทศไทย: ประเภทห้อง × กว้าง × ยาว × ตำแหน่ง (ใต้หลังคา 1.15) × แดด (1.2)
   const CARRIER_ROOMS={800:'ห้องนอน',850:'ห้องนั่งเล่น',900:'ห้องรับประทานอาหาร',1000:'สำนักงาน'};
