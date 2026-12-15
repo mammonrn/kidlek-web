@@ -26,10 +26,34 @@
     $('type').addEventListener('change', syncSeer);
     $('btu').addEventListener('input', syncSeer);
     $('seer').addEventListener('input', function () { $('type').value = 'custom'; });
+    function syncMode() {
+      var bill = $('mode') && $('mode').value === 'bill';
+      Array.prototype.forEach.call(form.querySelectorAll('[data-ac-billfield]'), function (el) { el.hidden = !bill; });
+      if ($('flat')) $('flat').hidden = bill;
+    }
+    if ($('mode')) { $('mode').addEventListener('change', syncMode); syncMode(); }
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       try {
-        var r = E.acPower(E.num($('btu').value), E.num($('seer').value), E.num($('hours').value), E.num($('days').value), E.num($('rate').value));
+        var billMode = $('mode') && $('mode').value === 'bill';
+        var r = E.acPower(E.num($('btu').value), E.num($('seer').value), E.num($('hours').value), E.num($('days').value), billMode ? 0 : E.num($('rate').value));
+        if (billMode) {
+          var B = window.BillTools, U = window.BillUI;
+          if (!B || !U) throw new Error('โหลดอัตราค่าไฟไม่สำเร็จ ลองรีเฟรชหน้า');
+          var x = B.extra(r.kwh, E.num($('other').value), $('billtype').value);
+          out.innerHTML = '<p class="answer"><strong>กินไฟประมาณ ' + esc(r.text.watt) + ' วัตต์ ค่าไฟส่วนของแอร์ประมาณ ' + B.money(x.extra) + ' บาทต่อเดือน</strong></p>' +
+            '<dl class="sci-rows"><dt>หน่วยไฟของแอร์ต่อเดือน</dt><dd>' + esc(r.text.kwh) + ' หน่วย (kWh)</dd>' +
+            '<dt>บิลเมื่อไม่มีแอร์</dt><dd>' + B.money(x.without.total) + ' บาท</dd>' +
+            '<dt>บิลเมื่อมีแอร์</dt><dd>' + B.money(x.withAppliance.total) + ' บาท</dd></dl>' +
+            (x.withAppliance.warning ? '<p class="field-note" role="status">' + esc(x.withAppliance.warning) + '</p>' : '') +
+            '<h3>บิลเมื่อมีแอร์ แยกรายการ</h3>' + U.rows(x.withAppliance) +
+            stepsHtml(r.steps.slice(0, -1).concat(['บิลเมื่อไม่มีแอร์ (' + esc(x.without.units.toLocaleString('en-US')) + ' หน่วย) = ' + B.money(x.without.total) + ' บาท'],
+              x.withAppliance.steps.map(function (s) { return 'บิลเมื่อมีแอร์: ' + s; }),
+              ['ค่าไฟส่วนของแอร์ = ' + B.money(x.withAppliance.total) + ' − ' + B.money(x.without.total) + ' = ' + B.money(x.extra) + ' บาท'])) +
+            '<p class="field-note">คิดค่าไฟจากหน่วยของแอร์ที่แสดง (ปัดทศนิยม 1 ตำแหน่ง) เพื่อให้คิดตามวิธีทำได้ วัตต์จาก SEER เป็นค่าเฉลี่ยตลอดฤดูกาล ตอนเริ่มเปิดหรือวันที่ร้อนจัดแอร์ดึงไฟมากกว่านี้ได้</p>';
+          out.hidden = false;
+          return;
+        }
         out.innerHTML = '<p class="answer"><strong>กินไฟประมาณ ' + esc(r.text.watt) + ' วัตต์</strong></p>' +
           '<dl class="sci-rows"><dt>หน่วยไฟต่อเดือน</dt><dd>' + esc(r.text.kwh) + ' หน่วย (kWh)</dd>' +
           '<dt>ค่าไฟต่อเดือน</dt><dd>' + esc(r.text.cost) + ' บาท</dd></dl>' + stepsHtml(r.steps) +

@@ -1,0 +1,64 @@
+{
+ "t11": {
+  "steps": [
+   [
+    15,
+    2.3488
+   ],
+   [
+    25,
+    2.9882
+   ],
+   [
+    200,
+    3.0
+   ],
+   [
+    400,
+    4.1584
+   ],
+   [
+    null,
+    4.3583
+   ]
+  ],
+  "service": 8.19
+ },
+ "t12": {
+  "steps": [
+   [
+    200,
+    3.0
+   ],
+   [
+    400,
+    4.1584
+   ],
+   [
+    null,
+    4.3583
+   ]
+  ],
+  "service": 24.62
+ },
+ "effective": "กันยายน 2569",
+ "ft": 0.1623,
+ "ftPeriod": "มกราคม - เมษายน 2570",
+ "vat": 0.07,
+ "retrieved": "2026-12-15",
+ "sources": {
+  "rates": {
+   "name": "การไฟฟ้านครหลวง ประเภทที่ 1 บ้านอยู่อาศัย",
+   "url": "https://www.mea.or.th/our-services/service-rates/other/D5xEaEwgU"
+  },
+  "ratesPea": {
+   "name": "การไฟฟ้าส่วนภูมิภาค โครงสร้างอัตราค่าไฟฟ้า (มีผลตั้งแต่ค่าไฟฟ้าประจำเดือนกันยายน 2569)",
+   "url": "https://www.pea.co.th/sites/default/files/users/user34/attachments/Electricity_Tariff_SEP_2026_3.pdf"
+  },
+  "ft": {
+   "name": "การไฟฟ้าส่วนภูมิภาค ค่า Ft",
+   "url": "https://www.pea.co.th/our-services/tariff/ft"
+  }
+ },
+ "note": "ตัวเลข steps คือหน่วยสุดท้ายของแต่ละขั้น null = ขั้นสุดท้ายไม่มีเพดาน อัตราและ Ft ยังไม่รวม VAT"
+}

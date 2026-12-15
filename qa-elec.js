@@ -9,6 +9,52 @@ module.exports = function (ok, live, fileFor) {
   const E = require('./elec-tools.js');
   const read = s => fs.readFileSync(fileFor(live, s), 'utf8');
 
+  ok('ค่าไฟแบบบิลจริง: อัตราในไฟล์ตรงประกาศ และค่าบิลตรงค่าที่คิดมือ', () => {
+    // อัตราพิมพ์มือจากหน้า กฟน. ประเภทที่ 1 (เริ่มค่าไฟเดือน ก.ย. 2569) และ PDF กฟภ. Electricity_Tariff_SEP_2026_3.pdf ซึ่งตรงกันทุกขั้น
+    // Ft 16.23 สตางค์ จากหน้า Ft ของ กฟภ. (ม.ค.-เม.ย. 2570) และ PDF Ft ก.ย.-ธ.ค. 2569
+    const T = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'elec-tariff.json'), 'utf8'));
+    assert.deepStrictEqual(T.t11, { steps: [[15, 2.3488], [25, 2.9882], [200, 3], [400, 4.1584], [null, 4.3583]], service: 8.19 });
+    assert.deepStrictEqual(T.t12, { steps: [[200, 3], [400, 4.1584], [null, 4.3583]], service: 24.62 });
+    assert.strictEqual(T.ft, 0.1623); assert.strictEqual(T.vat, 0.07); assert.strictEqual(T.effective, 'กันยายน 2569');
+    const B = require('./bill-tools.js');
+    // คิดมือ: 1.2 300 หน่วย = 200×3 + 100×4.1584 = 1,015.84 + 24.62 = 1,040.46 · Ft 300×0.1623 = 48.69 · VAT (1,089.15)×7% = 76.24 · รวม 1,165.39
+    // 1.1 100 หน่วย = 15×2.3488 + 10×2.9882 + 75×3 = 290.114→290.11 + 8.19 = 298.30 · Ft 16.23 · VAT 314.53×7% = 22.0171→22.02 · รวม 336.55
+    // 1.2 500 หน่วย = 600 + 200×4.1584 + 100×4.3583 = 1,867.51 + 24.62 = 1,892.13 · Ft 81.15 · VAT 1,973.28×7% = 138.1296→138.13 · รวม 2,111.41
+    // 1.2 0 หน่วย = ค่าบริการ 24.62 · VAT 1.7234→1.72 · รวม 26.34
+    const cases = [[300, 't12', 1015.84, 1040.46, 48.69, 76.24, 1165.39], [100, 't11', 290.11, 298.30, 16.23, 22.02, 336.55],
+      [500, 't12', 1867.51, 1892.13, 81.15, 138.13, 2111.41], [0, 't12', 0, 24.62, 0, 1.72, 26.34]];
+    for (const [u, t, en, base, ft, vat, total] of cases) {
+      const r = B.bill(u, t, T);
+      assert.deepStrictEqual([r.energy, r.base, r.ft, r.vat, r.total], [en, base, ft, vat, total], u + ' ' + t);
+    }
+    // Ft ที่ผู้ใช้กรอกเอง: 300 หน่วย 1.2 Ft 20 สตางค์ = 60.00 · VAT (1,040.46+60)×7% = 77.0322→77.03 · รวม 1,177.49
+    assert.deepStrictEqual([B.bill(300, 't12', T, 0.20).ft, B.bill(300, 't12', T, 0.20).total], [60, 1177.49]);
+    assert.throws(() => B.bill(300, 't12', T, NaN), /กรอกค่า Ft/); assert.throws(() => B.bill(300, 't12', T, 16.23), /ระหว่าง/); assert.strictEqual(B.bill(100, 't12', T, -0.1).ft, -10);
+    assert.ok(/1\.2/.test(B.bill(200, 't11', T).warning) && /1\.1/.test(B.bill(120, 't12', T).warning));
+    assert.strictEqual(B.bill(120, 't11', T).warning, ''); assert.strictEqual(B.bill(300, 't12', T).warning, '');
+    assert.ok(/150/.test(B.extra(168.7, 50, 't11', T).withAppliance.warning));
+    assert.throws(() => B.bill(-1, 't12', T), /ติดลบ/); assert.throws(() => B.bill(NaN, 't12', T), /ตัวเลข/);
+    // แอร์ 168.7 หน่วย บ้านใช้ไฟอื่น 200 หน่วย ประเภท 1.2: บิล 368.7 หน่วย = 600 + 168.7×4.1584 = 1,301.52 (1,301.522) + 24.62 = 1,326.14 · Ft 59.84 · VAT 1,385.98×7% = 97.0186→97.02 · รวม 1,483.00
+    // บิล 200 หน่วย = 624.62 + Ft 32.46 + VAT 657.08×7% = 45.9956→46.00 = 703.08 · ส่วนของแอร์ = 779.92
+    const x = B.extra(168.7, 200, 't12', T);
+    assert.deepStrictEqual([x.withAppliance.total, x.without.total, x.extra], [1483.00, 703.08, 779.92]);
+  });
+
+  ok('หน้าค่าไฟและหน้าแอร์: มีโหมดบิลจริง แหล่งข้อมูล วันมีผล และสคริปต์ครบตามลำดับ', () => {
+    for (const slug of ['คำนวณค่าไฟ', 'แอร์กินไฟกี่วัตต์']) {
+      const h = read(slug);
+      const order = ['tariff-data.js', 'bill-tools.js', 'bill-ui.js'].map(f => h.indexOf(f));
+      assert.ok(order.every(i => i > 0) && order[0] < order[1] && order[1] < order[2], slug + ' ลำดับสคริปต์');
+      assert.ok(h.includes('data-tariff-source') && h.includes('มีผลตั้งแต่ค่าไฟฟ้าประจำเดือนกันยายน 2569') && h.includes('16.23 สตางค์ต่อหน่วย'), slug + ' แหล่งข้อมูล');
+      assert.ok(h.includes('https://www.mea.or.th/our-services/service-rates/other/D5xEaEwgU') && h.includes('https://www.pea.co.th/our-services/tariff/ft'), slug + ' ลิงก์ประกาศ');
+    }
+    assert.ok(read('คำนวณค่าไฟ').includes('data-bill-tool') && read('คำนวณค่าไฟ').includes('data-bill-type') && /data-bill-ft[^>]*value="16.23"/.test(read('คำนวณค่าไฟ')));
+    assert.ok(read('แอร์กินไฟกี่วัตต์').includes('data-ac-mode') && read('แอร์กินไฟกี่วัตต์').includes('data-ac-other'));
+    const td = fs.readFileSync(path.join(live, 'assets', 'tariff-data.js'), 'utf8');
+    const T = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'elec-tariff.json'), 'utf8'));
+    assert.deepStrictEqual(JSON.parse(td.slice(td.indexOf('=') + 1, td.lastIndexOf(';'))), T);
+  });
+
   ok('ช่องตัวเลข: 4,7 ไม่ถูกอ่านเป็น 47 แต่ 12,000 และ 1,200.5 อ่านได้ (ทั้ง elec และ set3)', () => {
     for (const M of [E, require('./set3-tools.js')]) {
       assert.ok(isNaN(M.num('4,7')) && isNaN(M.num('1,20')));

@@ -14,6 +14,22 @@ def g(x):
     s=f'{x:,.4f}'.rstrip('0').rstrip('.')
     return s
 
+TARIFF=json.loads((Path(__file__).resolve().parent/'data'/'elec-tariff.json').read_text(encoding='utf-8'))
+TH_MON=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.']
+def th_date(iso):
+    y,m,d=map(int,iso.split('-')); return f'{d} {TH_MON[m-1]} {y+543}'
+def tariff_note():
+    T=TARIFF; S=T['sources']; a=lambda k,t: f'<a href="{esc(S[k]["url"])}" rel="noopener" target="_blank">{t}</a>'
+    return (f'<p class="field-note" data-tariff-source>อัตราประเภทที่ 1 บ้านอยู่อาศัย มีผลตั้งแต่ค่าไฟฟ้าประจำเดือน{esc(T["effective"])} '
+            f'ตามประกาศ{a("rates","การไฟฟ้านครหลวง")} และ{a("ratesPea","การไฟฟ้าส่วนภูมิภาค")} ซึ่งใช้อัตราเดียวกัน · '
+            f'ค่า Ft {g(T["ft"]*100)} สตางค์ต่อหน่วย งวด{esc(T["ftPeriod"])} จาก{a("ft","หน้าค่า Ft ของการไฟฟ้าส่วนภูมิภาค")} · '
+            f'ดึงข้อมูลจากหน้าประกาศเมื่อ {th_date(T["retrieved"])}</p>')
+BILL_TYPES=lambda attr: (f'<label class="field wide-field">ประเภทผู้ใช้ไฟ<select class="select" {attr}>'
+    '<option value="t12" selected>1.2 เกิน 150 หน่วย/เดือน</option>'
+    '<option value="t11">1.1 ไม่เกิน 150 หน่วย/เดือน</option></select></label>')
+TYPE_NOTE=('<p class="field-note">ดูประเภทได้ในบิลค่าไฟ บ้านที่มิเตอร์ไม่เกิน 5 แอมป์อยู่ประเภท 1.1 ถ้าใช้ไฟเกิน 150 หน่วยติดกัน 3 เดือนจะถูกย้ายเป็น 1.2 '
+           'บ้านที่มิเตอร์ใหญ่กว่า 5 แอมป์อยู่ประเภท 1.2</p>')
+
 JOIN='/ร่วมทดสอบ/'
 # แอปที่ยังไม่ production ห้ามลิงก์ Play: ส่งไปหน้าร่วมทดสอบแทน · None = ปุ่ม MathCraft เดิม (app.js เติมลิงก์ Play)
 CTA={'คำนวณ-tdee':'DailyCraft','คำนวณอายุ':'DailyCraft','กฎของโอห์ม':'SciCraft','คำนวณเกรด':None,'คำนวณค่าไฟ':'DailyCraft','ส่วนเบี่ยงเบนมาตรฐาน':None,'คำนวณค่าน้ำมัน':'DailyCraft','คำนวณ-btu-แอร์':'DailyCraft','คำนวณมวลโมเลกุล':'SciCraft','แอร์กินไฟกี่วัตต์':'DailyCraft','ค่าสีตัวต้านทาน':'SciCraft','ตารางธาตุ':'SciCraft','ตรีโกณมิติ':None,'ตัวเก็บประจุ':'SciCraft','วงจรอนุกรม-ขนาน':'SciCraft','ขนาดสายไฟ':'DailyCraft'}
@@ -178,7 +194,12 @@ def markup(slug):
                 +field('ขนาดแอร์ (BTU)','data-ac-btu list="ac-sizes"','12000','numeric')+f'<datalist id="ac-sizes">{sizes}</datalist>'
                 +'<label class="field">ชนิดแอร์<select class="select" data-ac-type>'+types+'</select></label>'
                 +field('SEER (ดูบนฉลากเบอร์ 5)','data-ac-seer','17.06')+field('เปิดวันละ (ชั่วโมง)','data-ac-hours','8')
-                +field('จำนวนวันต่อเดือน','data-ac-days','30','numeric')+field('ค่าไฟต่อหน่วย (บาท)','data-ac-rate','4')+'</div>'
+                +field('จำนวนวันต่อเดือน','data-ac-days','30','numeric')
+                +'<label class="field">วิธีคิดค่าไฟ<select class="select" data-ac-mode><option value="flat" selected>ราคาต่อหน่วยคงที่</option><option value="bill">บิลจริง อัตราก้าวหน้า + Ft + VAT</option></select></label>'
+                +'<label class="field" data-ac-flat>ค่าไฟต่อหน่วย (บาท)<input data-ac-rate inputmode="decimal" value="4"></label>'
+                +'<label class="field" data-ac-billfield hidden>หน่วยไฟอื่นในบ้านต่อเดือน<input data-ac-other inputmode="decimal" value="200"></label>'
+                +'</div><div data-ac-billfield hidden>'+BILL_TYPES('data-ac-billtype')+'</div>'
+                '<div data-ac-billfield hidden><p class="field-note">โหมดบิลจริงคิดค่าไฟส่วนที่เพิ่มขึ้นเพราะแอร์ คือบิลเมื่อมีแอร์ลบบิลเมื่อไม่มีแอร์ หน่วยไฟอื่นในบ้านดูได้จากบิลเดือนที่ไม่ได้เปิดแอร์</p>'+tariff_note()+'</div>'
                 '<div class="tool-actions"><button class="button primary" type="submit">คำนวณ</button></div>'
                 '<p class="field-note">SEER ตั้งต้นเป็นค่าต่ำสุดของฉลากเบอร์ 5 ที่การไฟฟ้าฝ่ายผลิตแห่งประเทศไทยใช้ตั้งแต่ 1 ม.ค. 2567 แอร์ที่ได้ดาวเพิ่มมี SEER สูงกว่านี้ ค่าไฟต่อหน่วยใช้ 4 บาทเท่ากับหน้าคำนวณค่าไฟ</p>'
                 '<div class="result" data-result hidden></div>'+cta(slug)+'</form>')
@@ -239,7 +260,12 @@ def markup(slug):
         return ('<form class="tool-card" data-tool-form><h2>คำนวณค่าไฟเครื่องใช้ไฟฟ้า</h2><div class="form-grid two">'
                 +field('กำลังไฟ (วัตต์)','data-el-w','1000')+field('ใช้วันละ (ชั่วโมง)','data-el-h','8')+field('จำนวนวัน','data-el-d','30','numeric')+field('ค่าไฟต่อหน่วย (บาท)','data-el-rate','4')+'</div>'
                 '<p class="field-note">4 บาทต่อหน่วยเป็นค่าตั้งต้นสำหรับประมาณเท่านั้น อัตราจริงขึ้นกับการไฟฟ้า อัตราขั้นบันได และค่า Ft ในบิลของคุณ</p>'
-                '<div class="tool-actions"><button class="button primary" type="submit">คำนวณค่าไฟ</button></div>'+end)
+                '<div class="tool-actions"><button class="button primary" type="submit">คำนวณค่าไฟ</button></div>'+end
+                +'<form class="tool-card" data-bill-tool><h2>คิดค่าไฟแบบบิลจริง (บ้านอยู่อาศัย)</h2><div class="form-grid two">'
+                +field('หน่วยไฟที่ใช้ทั้งเดือน (kWh)','data-bill-units','300')+field('ค่า Ft (สตางค์ต่อหน่วย)','data-bill-ft',g(TARIFF['ft']*100))+'</div>'+BILL_TYPES('data-bill-type')+TYPE_NOTE
+                +'<p class="field-note">ค่า Ft ตั้งต้นเป็นค่าของงวดล่าสุดตามประกาศ ถ้าจะเทียบกับบิลงวดอื่น แก้เป็นค่า Ft ที่พิมพ์ในบิลนั้น ค่า Ft ติดลบได้ ถ้าบิลงวดนั้นเป็นค่าลบ</p>'
+                +'<div class="tool-actions"><button class="button primary" type="submit">คิดค่าไฟแบบบิลจริง</button></div>'+tariff_note()
+                +'<div class="result" data-result hidden></div><noscript><p class="field-note">เครื่องคำนวณนี้ต้องเปิด JavaScript</p></noscript></form>')
     if key=='sd':
         return ('<form class="tool-card" data-tool-form><h2>หาส่วนเบี่ยงเบนมาตรฐาน</h2><label class="field">ข้อมูล (คั่นด้วยจุลภาค เว้นวรรค หรือขึ้นบรรทัดใหม่)<textarea class="textarea" data-sd-input rows="3">2, 4, 4, 4, 5, 5, 7, 9</textarea></label>'
                 '<div class="tool-actions"><button class="button primary" type="submit">คำนวณ SD</button></div>'+end)
