@@ -163,9 +163,10 @@ def table(key,updated_year):
               '<tr>'+'<th colspan="2">1 เฟส (2 เส้น)</th><th colspan="2">3 เฟส (3 เส้น)</th>'*2+'</tr><tr>'+'<th>แกนเดียว</th><th>หลายแกน</th>'*4+'</tr>'
               +''.join(f'<tr data-wire-check="{r["size"]:g}"><td>{r["size"]:g}</td>'+''.join(f'<td>{a}</td>' for a in r['amps'])+'</tr>' for r in WIRE['rows']))
         extra=('<p class="field-note">ขนาดกระแสเป็นแอมป์ สายทองแดงหุ้มฉนวนพีวีซี เช่น 60227 IEC 01, VCT, NYY อุณหภูมิตัวนำ 70 °C อุณหภูมิโดยรอบ 40 °C วงจรเดียวในท่อ '
-               'ที่มา: ตารางที่ 5-20 มาตรฐานการติดตั้งทางไฟฟ้าสำหรับประเทศไทย พ.ศ. 2556 ของวิศวกรรมสถานแห่งประเทศไทย ตามที่พิมพ์ในคู่มือการออกแบบและติดตั้งระบบไฟฟ้าของ Bangkok Cable หน้า 159 '
-               'และ <a href="https://web.archive.org/web/20240717152448/https://blog.rmutl.ac.th/montri/assets/%E0%B8%9A%E0%B8%97%E0%B8%97%E0%B8%B5%E0%B9%88-5--rev1-%E0%B8%A5%E0%B8%B7%E0%B8%AD%E0%B8%8A%E0%B8%B1%E0%B8%A2.pdf" rel="noopener">เอกสารบทที่ 5 มหาวิทยาลัยเทคโนโลยีราชมงคลล้านนา</a> '
-               'ทุกช่องตรงกันทั้ง 2 แหล่ง ต้นฉบับแบ่งกลุ่มที่ 1 และ 2 ด้วยรูปวาดการติดตั้ง ไม่มีคำบรรยาย คำอธิบายกลุ่มบนหน้านี้อ่านจากรูปวาด ให้ช่างไฟตรวจหน้างานก่อนติดตั้งทุกครั้ง</p>')
+               'ที่มา: ตารางที่ 5-20 มาตรฐานการติดตั้งทางไฟฟ้าสำหรับประเทศไทย พ.ศ. 2556 ของวิศวกรรมสถานแห่งประเทศไทย ตามที่พิมพ์ใน <a href="https://storage.bangkokcable.com/bcc/BCC_Electric_Design_Installation_Guide_2d9bc2ea5f.pdf" rel="noopener">คู่มือการออกแบบและติดตั้งระบบไฟฟ้าของ Bangkok Cable</a> หน้า 159 '
+               'และ <a href="https://thaiyazaki-electricwire.co.th/images/downloadcatalog/_20240253132453Electrical%20Installation%20Book%20(EIT%20Standard%202564)%20Revise%202.pdf" rel="noopener">คู่มือการติดตั้งระบบไฟฟ้าอย่างมืออาชีพของ Thai Yazaki</a> ภาคผนวก A หน้า 218 (ฉบับปรับปรุงตามมาตรฐานปี 2564 ค่าในตารางนี้ตรงกับฉบับ 2556 ทุกช่อง) '
+               'สาย 1 ถึง 2.5 ตร.มม. ตรงกับ <a href="https://web.archive.org/web/20240717152448/https://blog.rmutl.ac.th/montri/assets/%E0%B8%9A%E0%B8%97%E0%B8%97%E0%B8%B5%E0%B9%88-5--rev1-%E0%B8%A5%E0%B8%B7%E0%B8%AD%E0%B8%8A%E0%B8%B1%E0%B8%A2.pdf" rel="noopener">เอกสารบทที่ 5 มหาวิทยาลัยเทคโนโลยีราชมงคลล้านนา</a> '
+               'ทุกช่องตรงกันทุกแหล่ง ตาราง 5-22 (เดินบนลูกถ้วย) ไม่ได้ใช้ในหน้านี้ ต้นฉบับแบ่งกลุ่มที่ 1 และ 2 ด้วยรูปวาดการติดตั้ง ไม่มีคำบรรยาย คำอธิบายกลุ่มบนหน้านี้อ่านจากรูปวาด ให้ช่างไฟตรวจหน้างานก่อนติดตั้งทุกครั้ง</p>')
     elif key=='circuit':
         rows='<tr><th>ตัวต้านทาน</th><th>อนุกรม R รวม</th><th>อนุกรม I (12 V)</th><th>ขนาน R รวม</th><th>ขนาน I รวม (12 V)</th></tr>'+''.join(
             f'<tr data-cir-check="{i}"><td>{esc(" + ".join(c["r"]))}</td><td>{esc(c["sr"])}</td><td>{esc(c["si"])}</td><td>{esc(c["pr"])}</td><td>{esc(c["pi"])}</td></tr>' for i,c in enumerate(S3['cir']))

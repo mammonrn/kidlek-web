@@ -173,27 +173,31 @@ module.exports = function (ok, live, fileFor) {
 
   // ---------------- ขนาดสายไฟ ----------------
   // คอลัมน์: [ก1 2เส้น แกนเดียว, ก1 2เส้น หลายแกน, ก1 3เส้น แกนเดียว, ก1 3เส้น หลายแกน, ก2 2เส้น แกนเดียว, ก2 2เส้น หลายแกน, ก2 3เส้น แกนเดียว, ก2 3เส้น หลายแกน]
-  const BCC_P159 = { 1: [10, 10, 9, 9, 12, 11, 10, 10], 1.5: [13, 12, 12, 11, 15, 14, 13, 13], 2.5: [17, 16, 16, 15, 21, 20, 18, 17], 4: [23, 22, 21, 20, 28, 26, 24, 23] };
+  const BCC_P159 = { 1: [10, 10, 9, 9, 12, 11, 10, 10], 1.5: [13, 12, 12, 11, 15, 14, 13, 13], 2.5: [17, 16, 16, 15, 21, 20, 18, 17], 4: [23, 22, 21, 20, 28, 26, 24, 23], 6: [30, 28, 27, 25, 36, 33, 31, 30], 10: [40, 37, 37, 34, 50, 45, 44, 40], 16: [53, 50, 49, 45, 66, 60, 59, 54] };
+  // P4: Thai Yazaki คู่มือการติดตั้งระบบไฟฟ้าอย่างมืออาชีพ ภาคผนวก A หน้า 218 (อ่านจากภาพหน้า PDF 15 Dec 2026)
+  const YAZAKI_P218 = { 1: [10, 10, 9, 9, 12, 11, 10, 10], 1.5: [13, 12, 12, 11, 15, 14, 13, 13], 2.5: [17, 16, 16, 15, 21, 20, 18, 17], 4: [23, 22, 21, 20, 28, 26, 24, 23], 6: [30, 28, 27, 25, 36, 33, 31, 30], 10: [40, 37, 37, 34, 50, 45, 44, 40], 16: [53, 50, 49, 45, 66, 60, 59, 54] };
   const RMUTL_SLIDE29 = { 1: [10, 10, 9, 9, 12, 11, 10, 10], 1.5: [13, 12, 12, 11, 15, 14, 13, 13], 2.5: [17, 16, 16, 15, 21, 20, 18, 17] };
   // [วัตต์, เฟส, โวลต์, PF, กลุ่ม, ชนิดสาย, กระแสที่แสดง, ขนาดสาย | null = เกินช่วง, เบรกเกอร์]
   const WIRE_CASES = [
     [3500, 1, 230, 1, 2, 'single', '15.22 A', 2.5, 16], [2000, 1, 230, 1, 2, 'single', '8.7 A', 1, 10],
     [700, 1, 230, 1, 2, 'single', '3.04 A', 1, 6], [100, 1, 230, 1, 2, 'single', '0.43 A', 1, 6],
-    [5000, 1, 230, 1, 2, 'single', '21.74 A', null], [2300, 1, 230, 1, 2, 'single', '10 A', 1, 10],
+    [5000, 1, 230, 1, 2, 'single', '21.74 A', 4, 25], [2300, 1, 230, 1, 2, 'single', '10 A', 1, 10],
     [2530, 1, 230, 1, 2, 'single', '11 A', 2.5, 16], [2760, 1, 230, 1, 2, 'single', '12 A', 2.5, 16],
     [3450, 1, 230, 1, 2, 'single', '15 A', 2.5, 16], [4600, 1, 230, 1, 2, 'single', '20 A', 2.5, 20],
-    [4830, 1, 230, 1, 2, 'single', '21 A', null], [3500, 1, 230, 1, 1, 'single', '15.22 A', 2.5, 16],
-    [3500, 1, 230, 1, 1, 'multi', '15.22 A', 2.5, 16], [3700, 1, 230, 1, 1, 'multi', '16.09 A', null],
+    [4830, 1, 230, 1, 2, 'single', '21 A', 4, 25], [3500, 1, 230, 1, 1, 'single', '15.22 A', 2.5, 16],
+    [3500, 1, 230, 1, 1, 'multi', '15.22 A', 2.5, 16], [3700, 1, 230, 1, 1, 'multi', '16.09 A', 4, 20],
     [2000, 1, 230, 1, 2, 'multi', '8.7 A', 1, 10], [2000, 1, 230, 1, 1, 'single', '8.7 A', 1, 10],
     [2100, 1, 230, 1, 1, 'multi', '9.13 A', 1, 10], [10000, 3, 400, 1, 2, 'single', '14.43 A', 2.5, 16],
     [10000, 3, 400, 1, 2, 'multi', '14.43 A', 2.5, 16], [10000, 3, 400, 1, 1, 'single', '14.43 A', 2.5, 16],
-    [10000, 3, 400, 1, 1, 'multi', '14.43 A', null], [5000, 3, 400, 1, 2, 'single', '7.22 A', 1, 10],
+    [10000, 3, 400, 1, 1, 'multi', '14.43 A', 4, 16], [5000, 3, 400, 1, 2, 'single', '7.22 A', 1, 10],
     [1500, 1, 230, 0.8, 2, 'single', '8.15 A', 1, 10], [3000, 1, 230, 0.85, 2, 'single', '15.35 A', 2.5, 16],
-    [3500, 1, 220, 1, 2, 'single', '15.91 A', 2.5, 16], [9000, 3, 400, 1, 2, 'single', '12.99 A', 2.5, 16]
+    [3500, 1, 220, 1, 2, 'single', '15.91 A', 2.5, 16], [9000, 3, 400, 1, 2, 'single', '12.99 A', 2.5, 16],
+    [7000, 1, 230, 1, 2, 'single', '30.43 A', 6, 32], [14000, 1, 230, 1, 2, 'single', '60.87 A', 16, 63], [30000, 3, 400, 1, 2, 'single', '43.3 A', 16, 50],
+    [16000, 1, 230, 1, 2, 'single', '69.57 A', null], [9200, 1, 230, 1, 2, 'single', '40 A', 10, 40], [11000, 3, 400, 1, 1, 'multi', '15.88 A', 4, 16]
   ];
-  ok('ขนาดสายไฟ: ตาราง 5-20 ในโค้ดมีเฉพาะค่าที่ Bangkok Cable หน้า 159 และ มทร.ล้านนา สไลด์ 29 ตรงกันทุกช่อง (ขนาดที่มีแหล่งเดียวไม่ใส่)', () => {
-    assert.deepStrictEqual(E.WIRE_5_20.map(r => r.size), Object.keys(RMUTL_SLIDE29).map(Number).sort((a, b) => a - b));
-    for (const r of E.WIRE_5_20) { assert.deepStrictEqual(r.amps, RMUTL_SLIDE29[r.size], r.size); assert.deepStrictEqual(r.amps, BCC_P159[r.size], r.size); }
+  ok('ขนาดสายไฟ: ตาราง 5-20 ในโค้ดตรงกับ Bangkok Cable หน้า 159 และ Thai Yazaki หน้า 218 ทุกช่อง (1–2.5 ตรง มทร.ล้านนา ด้วย)', () => {
+    assert.deepStrictEqual(E.WIRE_5_20.map(r => r.size), Object.keys(YAZAKI_P218).map(Number).sort((a, b) => a - b));
+    for (const r of E.WIRE_5_20) { assert.deepStrictEqual(r.amps, YAZAKI_P218[r.size], r.size); assert.deepStrictEqual(r.amps, BCC_P159[r.size], r.size); if (RMUTL_SLIDE29[r.size]) assert.deepStrictEqual(r.amps, RMUTL_SLIDE29[r.size], r.size); }
     assert.deepStrictEqual(E.WIRE_COLS.map(c => c.group + '-' + c.conductors + '-' + c.core), ['1-2-single', '1-2-multi', '1-3-single', '1-3-multi', '2-2-single', '2-2-multi', '2-3-single', '2-3-multi']);
   });
   ok('ขนาดสายไฟ: ' + WIRE_CASES.length + ' กรณีอ้างอิงคิดมือ (กระแส สาย เบรกเกอร์ I ≤ In ≤ Iz และกรณีเกินช่วง) วิธีทำไม่ลงท้ายด้วยจุด', () => {
@@ -208,12 +212,12 @@ module.exports = function (ok, live, fileFor) {
     }
   });
   ok('ขนาดสายไฟ: เกินช่วงแยกข้อความ 2 แบบ (สายพอแต่ไม่มีเบรกเกอร์คั่น / สายใหญ่สุดยังไม่พอ) และบอกขีดของวิธีเดินที่เลือก', () => {
-    const nb = E.wireSize({ watts: 4830, phase: 1, volts: 230, pf: 1, group: 2, core: 'single' });
+    const nb = E.wireSize({ watts: 14720, phase: 1, volts: 230, pf: 1, group: 2, core: 'single' });
     assert.ok(nb.over && nb.noBreaker && /ไม่มีเบรกเกอร์/.test(nb.message) && !/เกินขนาดกระแส/.test(nb.message), nb.message);
-    const ov = E.wireSize({ watts: 5000, phase: 1, volts: 230, pf: 1, group: 2, core: 'single' });
-    assert.ok(ov.over && !ov.noBreaker && ov.message.includes('(21 A)'), ov.message);
-    const o3 = E.wireSize({ watts: 11000, phase: 3, volts: 400, pf: 1, group: 1, core: 'multi' });
-    assert.ok(o3.over && o3.message.includes('(15 A)'), o3.message);
+    const ov = E.wireSize({ watts: 16000, phase: 1, volts: 230, pf: 1, group: 2, core: 'single' });
+    assert.ok(ov.over && !ov.noBreaker && ov.message.includes('(66 A)') && ov.message.includes('16 ตร.มม.'), ov.message);
+    const o3 = E.wireSize({ watts: 40000, phase: 3, volts: 400, pf: 1, group: 1, core: 'multi' });
+    assert.ok(o3.over && o3.message.includes('(45 A)'), o3.message);
     for (const w of [null, undefined, '3500']) assert.throws(() => E.wireSize({ watts: w, phase: 1, volts: 230, pf: 1, group: 2, core: 'single' }), e => /[ก-๙]/.test(e.message));
   });
   ok('Tc: หน้ามวลโมเลกุลแสดง [98] ในผลและวิธีทำ และมีหมายเหตุบนหน้า ค่าเดียวกับตารางธาตุ', () => {

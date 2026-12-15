@@ -83,7 +83,9 @@
       if(k==='MR'){if(typeof mem!=='number')return;const m=C.formatGeneral(mem,15).replace(/,/g,''),t=mem<0?'('+m+')':m;display.value=(wasShown?'':display.value.replace(/(\(-)?(\d+(\.\d*)?|\.\d+|Ans)\)?$/,''))+t;return}
       if(k==='M+'){memAdd(1);return}
       if(k==='M−'){memAdd(-1);return}
-      display.value+=(keys[k]||k);
+      // P4: หลังกด = ถ้ากดตัวเลข ฟังก์ชัน หรือ Ans ให้เริ่มโจทย์ใหม่ (เหมือนเครื่องคิดเลขทั่วไป) ส่วนเครื่องหมายดำเนินการต่อจากคำตอบ (Ans) เพื่อไม่ให้ Ans ในโจทย์เดิมเปลี่ยนค่า
+      const ins=(keys[k]||k);if(wasShown)display.value=/^[+\-−×÷*\/^%!]/.test(ins)?'Ans':'';
+      display.value+=ins;
     }
     $$('[data-key]',form).forEach(b=>b.addEventListener('click',()=>{press(b.dataset.key);display.focus();}));
     if(histList)histList.addEventListener('click',e=>{const b=e.target.closest('[data-hist]');if(!b)return;const h=hist[Number(b.dataset.hist)];if(h){display.value=h.e;display.focus();}});
