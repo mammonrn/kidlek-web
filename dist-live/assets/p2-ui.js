@@ -92,7 +92,7 @@
         $$('[data-p2-row]', rows).forEach(function (row, i) {
           var name = $('[data-p2-an]', row).value.trim() || 'เครื่องที่ ' + (i + 1);
           var w = num($('[data-p2-aw]', row), 'กำลังไฟของ' + name), h = num($('[data-p2-ah]', row), 'ชั่วโมงของ' + name), q = num($('[data-p2-aq]', row), 'จำนวนเครื่องของ' + name);
-          if (w < 0 || h < 0 || q < 0) throw new Error('ตัวเลขของ' + name + 'ต้องไม่ติดลบ');
+          if (w < 0 || h < 0 || q < 0) throw new Error('ตัวเลขของ' + name + ' ต้องไม่ติดลบ');
           if (h > 24) throw new Error('ชั่วโมงต่อวันของ' + name + 'ต้องไม่เกิน 24');
           var u = w * q * h * days / 1000; total += u;
           lines.push(name + ': ' + P.fmt(w) + ' วัตต์ × ' + P.fmt(q) + ' เครื่อง × ' + P.fmt(h) + ' ชั่วโมง × ' + P.fmt(days) + ' วัน ÷ 1,000 = ' + P.fmt(u, 2) + ' หน่วย');

@@ -68,6 +68,7 @@ module.exports = (ok, live, fileFor) => {
     assert.throws(() => C.convertUnit('1e400', 'length', 'km', 'm'), /ใหญ่เกิน.*10³⁰⁸/);
     assert.throws(() => C.convertUnit('1e306', 'length', 'km', 'mm'), /ใหญ่เกิน/);
     assert.strictEqual(C.convertUnit('0', 'length', 'km', 'm'), 0);
+    assert.throws(() => C.convertUnit('1e308', 'temp', 'c', 'f'), /ใหญ่เกิน/); assert.strictEqual(C.convertUnit('100', 'temp', 'c', 'f'), 212);
     assert.strictEqual(C.convertUnit('2.5', 'length', 'km', 'm'), 2500);
     // fetch_oil: API ใช้ไม่ได้ -> ใช้ข้อมูลเดิม (วันที่เดิม) และ --js ยังเขียนไฟล์ได้ (workflow ไม่ล้ม)
     const cp = require('child_process'), os = require('os'), path = require('path');

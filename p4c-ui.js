@@ -5112,7 +5112,7 @@
   var TH_MONTH = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
   function thDate(s) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
-    return m ? Number(m[3]) + ' ' + TH_MONTH[Number(m[2]) - 1] + ' ' + (Number(m[1]) + 543) : '';
+    return m && TH_MONTH[Number(m[2]) - 1] ? Number(m[3]) + ' ' + TH_MONTH[Number(m[2]) - 1] + ' ' + (Number(m[1]) + 543) : '';
   }
   var dateText = thDate(D.date);
   if (!dateText) return;

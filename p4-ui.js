@@ -27,13 +27,13 @@
         s = trim(s);
 
         if (!s || !/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(s)) {
-            throw new Error('กรอก' + name + 'เป็นตัวเลข');
+            throw new Error('กรอก' + name + ' เป็นตัวเลข');
         }
 
         n = Number(s);
 
         if (!isFinite(n)) {
-            throw new Error('กรอก' + name + 'เป็นตัวเลข');
+            throw new Error('กรอก' + name + ' เป็นตัวเลข');
         }
 
         return n;
