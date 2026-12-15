@@ -126,6 +126,8 @@ html[data-theme=dark] .textarea{background:#2a2233;color:var(--ink)}
   outline:3px solid var(--ink);outline-offset:-3px;
 }
 .nav summary.menu-toggle:focus-visible{outline-offset:3px}
+/* แบนเนอร์ล่างจอ (z-index 25) อยู่เหนือ header (20) ที่ครอบแผงเมนู: ซ่อนแบนเนอร์ระหว่างเปิดเมนู ไม่ให้บังลิงก์ "แอป" ท้ายเมนู (พบบน Pixel 15 Dec 2026) */
+html:has(details.menu[open]) .app-banner{display:none}
 
 .menu-panel{
   position:fixed;top:var(--header-height);right:0;z-index:30;
