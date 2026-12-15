@@ -76,10 +76,35 @@
         esc(e.th + ' ' + e.symbol + ' เลขอะตอม ' + c.z + ' มวลอะตอม ' + e.weightText) + '"><small>' + c.z + '</small><b>' + esc(e.symbol) + '</b><span class="pt-nm">' + esc(e.th) +
         '</span><span class="pt-w">' + esc(e.weightText) + '</span></button>';
     });
-    html += '</div></div><ul class="pt-legend" aria-label="สีตามหมวดธาตุ">' + T.CATEGORY_ORDER.map(function (k) {
-      return '<li><span class="pt-sw pt-c-' + k + '"></span>' + esc(T.CATEGORIES[k].th) + '</li>';
-    }).join('') + '</ul><div class="result pt-detail" data-pt-detail aria-live="polite"></div>';
-    host.innerHTML = html;
+    html += '</div></div><div class="pt-legend-box" data-pt-legend></div><div class="result pt-detail" data-pt-detail aria-live="polite"></div>';
+    var modes = '<div class="pt-modes" role="group" aria-label="ระบายสีตาราง"><span>ระบายสีตาม</span>' +
+      [['cat', 'หมวดธาตุ'], ['state', 'สถานะที่อุณหภูมิห้อง'], ['en', 'ค่าอิเล็กโทรเนกาติวิตี']].map(function (m, i) {
+        return '<button type="button" class="button" data-pt-mode="' + m[0] + '" aria-pressed="' + (i === 0) + '">' + m[1] + '</button>';
+      }).join('') + '<button type="button" class="button pt-print" data-pt-print>พิมพ์หรือบันทึกเป็น PDF</button></div>';
+    host.innerHTML = html.replace('<p class="field-note pt-scroll-note">', modes + '<p class="field-note pt-scroll-note">');
+    var PD = window.PtData, grid = host.querySelector('.pt-grid'), legend = host.querySelector('[data-pt-legend]');
+    var info = {};
+    for (var z0 = 1; z0 <= 118; z0++) { try { info[z0] = PD ? T.details(z0, T.pubchemRow(PD, z0)) : null; } catch (err) { info[z0] = null; } }
+    var STATES = [['s', 'ของแข็ง'], ['l', 'ของเหลว'], ['g', 'แก๊ส'], ['x', 'ยังไม่ทราบแน่ชัด (คาดการณ์)']];
+    function enColor(v) { var t = Math.max(0, Math.min(1, (v - 0.7) / (3.98 - 0.7))); return 'hsl(' + Math.round(220 - 220 * t) + ' 80% ' + Math.round(86 - 14 * t) + '%)'; }
+    function paint(mode) {
+      grid.setAttribute('data-mode', mode);
+      Array.prototype.forEach.call(host.querySelectorAll('[data-pt-mode]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-pt-mode') === mode)); });
+      Array.prototype.forEach.call(grid.querySelectorAll('.pt-cell'), function (b) {
+        var d = info[Number(b.getAttribute('data-z'))];
+        b.style.background = mode === 'en' ? (d && d.en !== null ? enColor(d.en) : '#e6e6e6') : '';
+        b.className = b.className.replace(/ ?pt-s-\w/g, '') + (mode === 'state' && d && d.state ? ' pt-s-' + d.state : '');
+      });
+      if (mode === 'cat') legend.innerHTML = '<ul class="pt-legend" aria-label="สีตามหมวดธาตุ">' + T.CATEGORY_ORDER.map(function (k) { return '<li><span class="pt-sw pt-c-' + k + '"></span>' + esc(T.CATEGORIES[k].th) + '</li>'; }).join('') + '</ul>';
+      else if (mode === 'state') legend.innerHTML = '<ul class="pt-legend" aria-label="สีตามสถานะ">' + STATES.map(function (s) { return '<li><span class="pt-sw pt-s-' + s[0] + '"></span>' + esc(s[1]) + '</li>'; }).join('') + '</ul>';
+      else legend.innerHTML = '<div class="pt-grad"><span>0.79 ดึงอิเล็กตรอนน้อย</span><i style="background:linear-gradient(90deg,' + enColor(0.79) + ',' + enColor(2.4) + ',' + enColor(3.98) + ')"></i><span>3.98 ดึงมาก</span></div><p class="field-note">สีเทาคือ PubChem ไม่มีข้อมูลค่าอิเล็กโทรเนกาติวิตี</p>';
+    }
+    host.querySelector('.pt-modes').addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('button') : null; if (!b) return;
+      if (b.hasAttribute('data-pt-print')) { window.print(); return; }
+      paint(b.getAttribute('data-pt-mode'));
+    });
+    paint('cat');
     var detail = host.querySelector('[data-pt-detail]'), form = host.querySelector('[data-pt-search]');
     function show(z) {
       cur = z;
@@ -92,6 +117,8 @@
         '<div class="pt-card-body"><p class="answer"><strong>' + esc(r.th + ' (' + r.en + ')') + '</strong></p>' +
         '<p class="pt-pos">' + esc(r.position) + '</p>' +
         '<p class="pt-cat">หมวด ' + esc(r.categoryTh) + ' · มวลอะตอม ' + esc(r.weightText) + ' g/mol</p></div></div>' +
+        (info[z] ? '<dl class="pt-props">' + info[z].items.map(function (it) { return '<div data-pt-prop="' + it.key + '"><dt>' + esc(it.label) + '</dt><dd><b>' + esc(it.value) + '</b><span>' + esc(it.note) + '</span></dd></div>'; }).join('') + '</dl>' +
+          '<p class="field-note">ข้อมูลรายธาตุจาก PubChem (สถาบันสุขภาพแห่งชาติสหรัฐอเมริกา) ดึงเมื่อ ' + esc(PD.retrieved) + ' ช่องที่เขียนว่า ไม่มีข้อมูล คือ PubChem ไม่ได้ให้ค่าไว้</p>' : '<p class="field-note">โหลดข้อมูลรายธาตุไม่สำเร็จ</p>') +
         '<div class="tool-actions"><a class="button primary" href="/' + encodeURIComponent('คำนวณมวลโมเลกุล') + '/?f=' + encodeURIComponent(r.symbol) + '">ส่งไปคำนวณมวลโมเลกุล</a></div>' +
         '<details class="pt-how"><summary>วิธีหาหมู่และคาบของ' + esc(r.th) + '</summary><ol class="steps">' + r.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol></details>';
     }

@@ -152,6 +152,72 @@
     }
     return groupLabel(pl.group) + ' คอลัมน์ที่ ' + pl.group + ' · คาบ ' + pl.period + ' แถวที่ ' + pl.period;
   }
+
+  /* ---- ข้อมูลรายธาตุจาก PubChem (data/pubchem-elements.json → assets/pt-data.js ตอน build) ----
+   * ช่องว่างในไฟล์ = PubChem ไม่มีข้อมูล แสดง "ไม่มีข้อมูล" ห้ามเดา */
+  var NO_DATA = 'ไม่มีข้อมูล';
+  var CORES = { He: '1s2', Ne: '[He] 2s2 2p6', Ar: '[Ne] 3s2 3p6', Kr: '[Ar] 3d10 4s2 4p6', Xe: '[Kr] 4d10 5s2 5p6', Rn: '[Xe] 4f14 5d10 6s2 6p6' };
+  var L_ORDER = { s: 0, p: 1, d: 2, f: 3 };
+  /** แตกการจัดอิเล็กตรอนเป็นรายการออร์บิทัล [{n, l, e}] (ขยายแก๊สมีสกุลในวงเล็บ) */
+  function orbitals(config) {
+    var out = [];
+    String(config).replace(/\(.*?\)/g, ' ').replace(/\]/g, '] ').trim().split(/\s+/).forEach(function (t) {
+      if (!t) return;
+      var core = /^\[(\w+)\]$/.exec(t);
+      if (core) { out = out.concat(orbitals(CORES[core[1]])); return; }
+      var m = /^(\d)([spdf])(\d+)$/.exec(t);
+      if (!m) throw new Error('อ่านการจัดอิเล็กตรอนไม่ได้: ' + t);
+      out.push({ n: Number(m[1]), l: m[2], e: Number(m[3]) });
+    });
+    return out;
+  }
+  function shells(config) {
+    var s = [];
+    orbitals(config).forEach(function (o) { while (s.length < o.n) s.push(0); s[o.n - 1] += o.e; });
+    return s;
+  }
+  function fullConfig(config) {
+    return orbitals(config).slice().sort(function (a, b) { return a.n - b.n || L_ORDER[a.l] - L_ORDER[b.l]; })
+      .map(function (o) { return o.n + o.l + o.e; }).join(' ');
+  }
+  function sup(t) { return String(t).replace(/([spdf])(\d+)/g, function (_, l, d) { return l + d.replace(/\d/g, function (c) { return '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]; }); }); }
+  var STATE_TH = { Solid: 'ของแข็ง', Liquid: 'ของเหลว', Gas: 'แก๊ส', 'Expected to be a Solid': 'คาดว่าเป็นของแข็ง', 'Expected to be a Gas': 'คาดว่าเป็นแก๊ส' };
+  var STATE_CODE = { Solid: 's', Liquid: 'l', Gas: 'g', 'Expected to be a Solid': 'x', 'Expected to be a Gas': 'x' };
+  var EV_TO_KJ = 96.485; // 1 eV ต่ออนุภาค = 96.485 kJ/mol (ค่าคงที่ฟาราเดย์ 96485 C/mol)
+  function round(x, d) { var f = Math.pow(10, d); return Math.round(x * f) / f; }
+  /** row = {ชื่อคอลัมน์ PubChem: ค่าข้อความ} ของธาตุ z คืนรายการค่าพร้อมคำอธิบายไทย */
+  function details(z, row) {
+    z = Number(z);
+    if (!row || Number(row.AtomicNumber) !== z) throw new Error('ข้อมูล PubChem ไม่ตรงเลขอะตอม ' + z);
+    var cfg = row.ElectronConfiguration, note = /\((calculated|predicted)\)/.exec(cfg), sh = shells(cfg), period = placeOf(z).period;
+    while (sh.length < period) sh.push(0); // เช่น Pd [Kr]4d10 อยู่คาบ 5 แต่ไม่มีอิเล็กตรอนใน n = 5 จึงเป็น 2, 8, 18, 18, 0
+    var val = sh[sh.length - 1], empty = val === 0 ? ' ธาตุนี้ไม่มีอิเล็กตรอนในระดับนอกสุดตามข้อมูล PubChem ระดับถัดเข้าไปมี ' + sh[sh.length - 2] + ' ตัว' : '';
+    var est = note ? ' (ค่าคำนวณหรือคาดการณ์ตาม PubChem เพราะธาตุนี้สังเคราะห์ได้น้อยมาก)' : '';
+    function num(v) { return v === '' || v == null ? null : Number(v); }
+    var en = num(row.Electronegativity), ie = num(row.IonizationEnergy), rad = num(row.AtomicRadius), mp = num(row.MeltingPoint), bp = num(row.BoilingPoint), d = num(row.Density);
+    function temp(k) { return k === null ? NO_DATA : k + ' K (' + round(k - 273.15, 2) + ' °C)'; }
+    var items = [
+      { key: 'shell', label: 'การจัดอิเล็กตรอนตามระดับพลังงาน', value: sh.join(', '), note: 'จำนวนอิเล็กตรอนในระดับพลังงาน n = 1 ถึง ' + sh.length + ' นับจากในออกนอก' + est },
+      { key: 'orbital', label: 'การจัดอิเล็กตรอนตามออร์บิทัล', value: sup(cfg.replace(/\s*\(.*?\)/g, '')), note: 'เขียนเต็มคือ ' + sup(fullConfig(cfg)) + est },
+      { key: 'valence', label: 'เวเลนซ์อิเล็กตรอน', value: String(val), note: 'จำนวนอิเล็กตรอนในระดับพลังงานนอกสุด (n = ' + sh.length + ' ตามคาบ ' + period + ')' + empty + est },
+      { key: 'ox', label: 'เลขออกซิเดชันที่พบบ่อย', value: row.OxidationStates || NO_DATA, note: 'ประจุที่ธาตุนี้มักมีเมื่อเกิดสารประกอบ' },
+      { key: 'en', label: 'ค่าอิเล็กโทรเนกาติวิตี (พอลิง)', value: en === null ? NO_DATA : String(en), note: 'ความสามารถในการดึงอิเล็กตรอนเข้าหาตัวเมื่อสร้างพันธะ ยิ่งมากยิ่งดึงเก่ง ฟลูออรีนสูงสุด 3.98' },
+      { key: 'ie', label: 'พลังงานไอออไนเซชันลำดับที่ 1', value: ie === null ? NO_DATA : ie + ' eV (' + round(ie * EV_TO_KJ, 1) + ' kJ/mol)', note: 'พลังงานน้อยที่สุดที่ดึงอิเล็กตรอนตัวแรกออกจากอะตอมในสถานะแก๊ส ค่ายิ่งมากยิ่งเสียอิเล็กตรอนยาก' },
+      { key: 'radius', label: 'รัศมีอะตอม', value: rad === null ? NO_DATA : rad + ' pm', note: 'เป็นรัศมีแวนเดอร์วาลส์ตามที่ PubChem ให้ไว้ (1 pm = 10⁻¹² เมตร) ค่าจะมากกว่ารัศมีโคเวเลนต์ในหนังสือเรียน' },
+      { key: 'mp', label: 'จุดหลอมเหลว', value: temp(mp), note: 'อุณหภูมิที่ของแข็งเริ่มกลายเป็นของเหลว' },
+      { key: 'bp', label: 'จุดเดือด', value: temp(bp), note: 'อุณหภูมิที่ของเหลวกลายเป็นแก๊สที่ความดัน 1 บรรยากาศ' },
+      { key: 'density', label: 'ความหนาแน่น', value: d === null ? NO_DATA : d + ' g/cm³', note: 'มวลต่อปริมาตร 1 ลูกบาศก์เซนติเมตร' + (d !== null && d < 0.01 ? ' แก๊สจึงมีค่าน้อยมาก' : '') },
+      { key: 'state', label: 'สถานะที่อุณหภูมิห้อง', value: STATE_TH[row.StandardState] || NO_DATA, note: 'สถานะมาตรฐานตาม PubChem' }
+    ];
+    return { z: z, shells: sh, valence: val, estimated: !!note, en: en, state: STATE_CODE[row.StandardState] || null, items: items };
+  }
+  /** แปลงตาราง PubChem {columns, rows} เป็นออบเจกต์ของธาตุ z */
+  function pubchemRow(data, z) {
+    var r = data && data.rows && data.rows[Number(z) - 1], o = {};
+    if (!r) return null;
+    data.columns.forEach(function (c, i) { o[c] = r[i]; });
+    return o;
+  }
   function weightText(w, sym) { var S = getSci(); return S.NO_STANDARD_WEIGHT && S.NO_STANDARD_WEIGHT[sym] ? '[' + w + ']' : String(w); }
 
   function element(z) {
@@ -614,7 +680,7 @@
 
   return {
     plain: plain, eq: eq, num: num, eng: eng,
-    ELEMENTS: ELEMENTS, PERIOD_LEN: PERIOD_LEN, GROUP_AB: GROUP_AB, CATEGORY_CODES: CATEGORY_CODES, CATEGORIES: CATEGORIES, CATEGORY_ORDER: CATEGORY_ORDER, placeOf: placeOf, element: element, findElement: findElement, layout: layout,
+    ELEMENTS: ELEMENTS, PERIOD_LEN: PERIOD_LEN, GROUP_AB: GROUP_AB, CATEGORY_CODES: CATEGORY_CODES, CATEGORIES: CATEGORIES, CATEGORY_ORDER: CATEGORY_ORDER, NO_DATA: NO_DATA, orbitals: orbitals, shells: shells, fullConfig: fullConfig, details: details, pubchemRow: pubchemRow, STATE_TH: STATE_TH, EV_TO_KJ: EV_TO_KJ, placeOf: placeOf, element: element, findElement: findElement, layout: layout,
     rightTriangle: rightTriangle, triangle: triangle, parseAngle: parseAngle, trigValues: trigValues, radText: radText,
     REF: REF, SIN_EXACT: SIN_EXACT, COS_EXACT: COS_EXACT, TAN_EXACT: TAN_EXACT,
     CAP_TOL: CAP_TOL, CAP_UNITS: CAP_UNITS, decodeCap: decodeCap, convertCap: convertCap, combineCap: combineCap, toPf: toPf, capText: capText,

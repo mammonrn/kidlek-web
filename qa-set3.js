@@ -82,6 +82,48 @@ module.exports = function (ok, live, fileFor) {
     assert.ok(ui.includes('pt-legend') && ui.includes('T.GROUP_AB[g]') && ui.includes('pt-phead') && ui.includes('r.position') && ui.includes('r.categoryTh'));
     assert.ok(src.includes('blog.bru.ac.th') && src.includes('สถาบันส่งเสริมการสอนวิทยาศาสตร์และเทคโนโลยี'));
   });
+  ok('ตารางธาตุรอบ 2: ค่ารายธาตุทั้ง 118 ตัวตรงไฟล์ PubChem, ช่องว่าง = ไม่มีข้อมูล, การจัดอิเล็กตรอนและเวเลนซ์ตามค่าที่คิดเอง, หน้าโหลด pt-data.js และมี FAQ ใหม่', () => {
+    const pc = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'pubchem-elements.json'), 'utf8'));
+    const col = k => pc.columns.indexOf(k), raw = (z, k) => pc.rows[z - 1][col(k)];
+    const ST = { Solid: 'ของแข็ง', Liquid: 'ของเหลว', Gas: 'แก๊ส', 'Expected to be a Solid': 'คาดว่าเป็นของแข็ง', 'Expected to be a Gas': 'คาดว่าเป็นแก๊ส' };
+    let empties = 0;
+    for (let z = 1; z <= 118; z++) {
+      const d = T.details(z, T.pubchemRow(pc, z)), v = Object.fromEntries(d.items.map(i => [i.key, i.value])), id = T.ELEMENTS[z - 1][0];
+      assert.strictEqual(d.shells.reduce((a, b) => a + b, 0), z, id);
+      assert.strictEqual(d.valence, d.shells[d.shells.length - 1], id);
+      assert.strictEqual(d.shells.length, T.element(z).period, id + ' จำนวนระดับพลังงานต้องเท่าคาบ');
+      assert.strictEqual(v.shell, d.shells.join(', '), id);
+      const exp = (r, f) => r === '' ? 'ไม่มีข้อมูล' : f(r);
+      if (raw(z, 'Electronegativity') === '' || raw(z, 'AtomicRadius') === '') empties++;
+      assert.strictEqual(v.ox, raw(z, 'OxidationStates') || 'ไม่มีข้อมูล', id);
+      assert.strictEqual(v.en, exp(raw(z, 'Electronegativity'), r => String(Number(r))), id);
+      assert.strictEqual(v.ie, exp(raw(z, 'IonizationEnergy'), r => Number(r) + ' eV (' + Math.round(Number(r) * 96.485 * 10) / 10 + ' kJ/mol)'), id);
+      assert.strictEqual(v.radius, exp(raw(z, 'AtomicRadius'), r => Number(r) + ' pm'), id);
+      assert.strictEqual(v.mp, exp(raw(z, 'MeltingPoint'), r => Number(r) + ' K (' + Math.round((Number(r) - 273.15) * 100) / 100 + ' °C)'), id);
+      assert.strictEqual(v.bp, exp(raw(z, 'BoilingPoint'), r => Number(r) + ' K (' + Math.round((Number(r) - 273.15) * 100) / 100 + ' °C)'), id);
+      assert.strictEqual(v.density, exp(raw(z, 'Density'), r => Number(r) + ' g/cm³'), id);
+      assert.strictEqual(v.state, ST[raw(z, 'StandardState')], id);
+      assert.strictEqual(d.estimated, /\((calculated|predicted)\)/.test(raw(z, 'ElectronConfiguration')), id);
+      for (const it of d.items) { assert.ok(it.value && thai(it.label) && thai(it.note), id + ' ' + it.key); noDot([it.note], id); }
+    }
+    assert.ok(empties > 10, 'มีธาตุที่ไม่มีข้อมูลจริง ' + empties);
+    // ค่าอ้างอิงที่คิดมือจากการจัดอิเล็กตรอนในตำรา
+    const g = { 1: [[1], 1], 2: [[2], 2], 11: [[2, 8, 1], 1], 17: [[2, 8, 7], 7], 20: [[2, 8, 8, 2], 2], 24: [[2, 8, 13, 1], 1], 26: [[2, 8, 14, 2], 2], 29: [[2, 8, 18, 1], 1], 35: [[2, 8, 18, 7], 7], 54: [[2, 8, 18, 18, 8], 8], 82: [[2, 8, 18, 32, 18, 4], 4], 46: [[2, 8, 18, 18, 0], 0] };
+    for (const z in g) { const d = T.details(z, T.pubchemRow(pc, z)); assert.deepStrictEqual([d.shells, d.valence], g[z], z); }
+    const fe = Object.fromEntries(T.details(26, T.pubchemRow(pc, 26)).items.map(i => [i.key, i.value]));
+    assert.deepStrictEqual([fe.ox, fe.en, fe.ie, fe.radius, fe.mp, fe.density, fe.state, fe.orbital], ['+3, +2', '1.83', '7.902 eV (762.4 kJ/mol)', '194 pm', '1811 K (1537.85 °C)', '7.874 g/cm³', 'ของแข็ง', '[Ar]4s² 3d⁶']);
+    assert.strictEqual(T.fullConfig('[Ar]4s2 3d6'), '1s2 2s2 2p6 3s2 3p6 3d6 4s2');
+    assert.strictEqual(Object.fromEntries(T.details(2, T.pubchemRow(pc, 2)).items.map(i => [i.key, i.value])).en, 'ไม่มีข้อมูล');
+    assert.throws(() => T.details(5, T.pubchemRow(pc, 6)), e => thai(e.message));
+    const h = read('ตารางธาตุ');
+    assert.ok(h.indexOf('set3-tools.js?v=') < h.indexOf('pt-data.js?v=') && h.indexOf('pt-data.js?v=') < h.indexOf('set3-ui.js?v='));
+    const asset = fs.readFileSync(path.join(__dirname, 'dist-live', 'assets', 'pt-data.js'), 'utf8');
+    assert.deepStrictEqual(JSON.parse(asset.slice(asset.indexOf('window.PtData=') + 14, asset.lastIndexOf(';'))), pc);
+    for (const q of ['การจัดเรียงอิเล็กตรอนคืออะไร', 'เวเลนซ์อิเล็กตรอนคืออะไร', 'เลขออกซิเดชันคืออะไร', 'ไอโซโทปคืออะไร']) assert.ok(h.includes('"name":"' + q + '"'), q);
+    const ui = fs.readFileSync(path.join(__dirname, 'set3-ui.js'), 'utf8'), css = fs.readFileSync(path.join(__dirname, 'site.css'), 'utf8');
+    assert.ok(['data-pt-mode', "'state'", "'en'", 'window.print()', 'T.details('].every(k => ui.includes(k)));
+    assert.ok(css.includes('@media print') && css.includes('size:A4 landscape'));
+  });
   ok('หน้าตารางธาตุ: ตารางอ้างอิงตรงเครื่องคำนวณ, โหลด sci-tools.js ก่อน set3-tools.js, FAQ ≥ 5 ตรง JSON-LD, ลิงก์หน้ามวลโมเลกุล, ?f= ใน sci-ui.js', () => {
     const h = read('ตารางธาตุ');
     const rows = [...h.matchAll(/<tr data-pt-check="(\d+)">(.*?)<\/tr>/g)];
