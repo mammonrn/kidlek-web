@@ -166,6 +166,8 @@
   // Atomic weights and the chemical formula parser (chem.dart)
   // ---------------------------------------------------------------------------
 
+  // Tc ไม่มีมวลอะตอมมาตรฐาน ใช้ [98] เลขมวลของไอโซโทปที่อายุยืนที่สุดตาม Royal Society of Chemistry (Poom ตัดสิน 15 Dec 2026 · แอป SciCraft ใช้ 97)
+  const NO_STANDARD_WEIGHT = { Tc: true };
   const ATOMIC_WEIGHTS = {
     H: 1.008, He: 4.0026, Li: 6.94, Be: 9.0122, B: 10.81,
     C: 12.011, N: 14.007, O: 15.999, F: 18.998, Ne: 20.180,
@@ -175,7 +177,7 @@
     Fe: 55.845, Co: 58.933, Ni: 58.693, Cu: 63.546, Zn: 65.38,
     Ga: 69.723, Ge: 72.630, As: 74.922, Se: 78.971, Br: 79.904,
     Kr: 83.798, Rb: 85.468, Sr: 87.62, Y: 88.906, Zr: 91.224,
-    Nb: 92.906, Mo: 95.95, Tc: 97, Ru: 101.07, Rh: 102.91,
+    Nb: 92.906, Mo: 95.95, Tc: 98, Ru: 101.07, Rh: 102.91,
     Pd: 106.42, Ag: 107.87, Cd: 112.41, In: 114.82, Sn: 118.71,
     Sb: 121.76, Te: 127.60, I: 126.90, Xe: 131.29, Cs: 132.91,
     Ba: 137.33, La: 138.91, Ce: 140.12, Pr: 140.91, Nd: 144.24,
@@ -1210,7 +1212,7 @@
         const contribution = atoms[symbol] * ATOMIC_WEIGHTS[symbol];
         const percent = contribution / mass * 100;
         if (!isFinite(contribution) || !isFinite(percent)) return fail(ERR_INVALID);
-        const value = fmt(atoms[symbol]) + ' × ' + fmt(ATOMIC_WEIGHTS[symbol]) + ' = ' + fmt(contribution) + ' g/mol';
+        const value = fmt(atoms[symbol]) + ' × ' + (NO_STANDARD_WEIGHT[symbol] ? '[' + fmt(ATOMIC_WEIGHTS[symbol]) + ']' : fmt(ATOMIC_WEIGHTS[symbol])) + ' = ' + fmt(contribution) + ' g/mol';
         rows.push(row('ธาตุ ' + symbol, value, '', fmtPct(percent) + '%'));
         steps.push(symbol + ': ' + value);
         contributions.push(fmt(contribution));
@@ -1218,6 +1220,7 @@
       steps.push(contributions.length === 1
         ? 'M = ' + fmt(mass) + ' g/mol'
         : 'M = ' + contributions.join(' + ') + ' ' + equalsSign(fmt(mass), mass) + ' ' + fmt(mass) + ' g/mol');
+      symbols.forEach(function (symbol) { if (NO_STANDARD_WEIGHT[symbol]) steps.push(symbol + ' ไม่มีมวลอะตอมมาตรฐาน ใช้ [98] ซึ่งเป็นเลขมวลของไอโซโทปที่อายุยืนที่สุด ตาม Royal Society of Chemistry'); });
       return success(rows, steps);
     },
   });
@@ -2070,6 +2073,7 @@
     CONSTANTS: CONSTANTS,
     constNum: constNum,
     ATOMIC_WEIGHTS: ATOMIC_WEIGHTS,
+    NO_STANDARD_WEIGHT: NO_STANDARD_WEIGHT,
     countAtoms: countAtoms,
     molarMass: molarMass,
     TOOLS: TOOLS,

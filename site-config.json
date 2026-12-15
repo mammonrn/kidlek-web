@@ -28,7 +28,7 @@
         "icon": "/assets/icon-dailycraft-96.png"
       }
     },
-    "pages": {"ตารางธาตุ": "SciCraft", "ตรีโกณมิติ": "MathCraft", "ตัวเก็บประจุ": "SciCraft", "วงจรอนุกรม-ขนาน": "SciCraft", "คำนวณมวลโมเลกุล": "SciCraft", "แอร์กินไฟกี่วัตต์": "DailyCraft", "ค่าสีตัวต้านทาน": "SciCraft", 
+    "pages": {"ตารางธาตุ": "SciCraft", "ตรีโกณมิติ": "MathCraft", "ตัวเก็บประจุ": "SciCraft", "วงจรอนุกรม-ขนาน": "SciCraft", "คำนวณมวลโมเลกุล": "SciCraft", "แอร์กินไฟกี่วัตต์": "DailyCraft", "ขนาดสายไฟ": "DailyCraft", "ค่าสีตัวต้านทาน": "SciCraft", 
       "": "DailyCraft",
       "แก้สมการ": "MathCraft",
       "เครื่องคิดเลขเศษส่วน": "MathCraft",

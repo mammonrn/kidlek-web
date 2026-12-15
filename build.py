@@ -49,6 +49,7 @@ import unit_answers as UA  # unit pages: answer sentence, popular-query table, q
 for _slug,_p in NP.PAGES.items(): PAGES[_slug]=_p; DATA_KEY[_slug]=_p['tool']
 
 import hashlib
+import page_dates as PD
 ASSET_V=hashlib.sha1(b''.join((ROOT/f).read_bytes() for f in ('sci-tools.js','sci-ui.js','elec-tools.js','elec-ui.js','set3-tools.js','set3-ui.js','site.css','app.js','join.js','calc-core.js','site-config.json','build.py','manifest.webmanifest'))).hexdigest()[:8]
 def esc(x): return html.escape(str(x), quote=True)
 def canon(path): return 'https://'+HOST+(quote(path,safe='/') if path else '/')
@@ -170,7 +171,7 @@ def render(key,path,depth,mode):
       'เครื่องคิดเลขวิทยาศาสตร์':['คำนวณมวลโมเลกุล','ตารางธาตุ','ตรีโกณมิติ','กฎของโอห์ม'],
       'ถอด-vat':['คิดเปอร์เซ็นต์','แปลงหน่วย','','คำนวณค่าไฟ'],
       'คิดเปอร์เซ็นต์':['ถอด-vat','คำนวณเกรด','แปลงหน่วย','คำนวณค่าน้ำมัน'],
-      'แปลงหน่วย':['นิ้ว-เป็น-เซนติเมตร','ไร่-งาน-ตารางวา','แอร์กินไฟกี่วัตต์','คำนวณ-btu-แอร์'],
+      'แปลงหน่วย':['นิ้ว-เป็น-เซนติเมตร','แอร์กินไฟกี่วัตต์','คำนวณ-btu-แอร์','ขนาดสายไฟ'],
       'แก้สมการ':['','เครื่องคิดเลขวิทยาศาสตร์','เครื่องคิดเลขเศษส่วน','ส่วนเบี่ยงเบนมาตรฐาน'],
       'แปลงเลขฐาน':['วงจรอนุกรม-ขนาน','เครื่องคิดเลขวิทยาศาสตร์','ตัวเก็บประจุ','ค่าสีตัวต้านทาน'],
       'ครน-หรม':['เครื่องคิดเลขเศษส่วน','แก้สมการ','','แปลงเลขฐาน'],
@@ -182,7 +183,7 @@ def render(key,path,depth,mode):
     tools=''.join(f'<li><a href="{esc("/"+x+"/" if x else "/")}">{esc(PAGES[x]["h1"] if x else "เครื่องคิดเลขออนไลน์")}</a></li>' for x in related)
     use_html=f"<p>{esc(p['use'])}</p>" if p['use'] else ''
     ua=UA.HEADINGS.get(data_key)
-    upd_label=thai_date(UA.UPDATED) if ua else UPDATED_LABEL
+    upd_label=PD.TOKEN  # แทนด้วยวันที่ของหน้านั้นจาก page_dates.py ตอนเขียนไฟล์
     h_faq=ua['faq'] if ua else 'คำถามที่พบบ่อย'
     popular=f'<section><h2>{esc(ua["popular"])}</h2>{UA.popular_table(data_key,esc)}</section>' if ua else ''
     hero_answer=f'<p class="answer"><strong>{esc(UA.ANSWER[data_key])}</strong></p><p class="answer-updated">{upd_label}</p>' if ua else ''
@@ -196,7 +197,7 @@ def render(key,path,depth,mode):
     article=f'''<article class="content">{popular}<section><h2>{h_use}</h2><p>{esc(p['intro'])}</p><p>{esc(p['detail'])}</p>{use_html}<div class="examples">{ex_html}</div></section><section><h2>{h_table}</h2>{table_html(data_key)}</section>{all_tools}<section><h2>{esc(h_faq)}</h2>{faq_html}</section><section><h2>เครื่องมือที่เกี่ยวข้อง</h2><ul class="tool-links">{tools}</ul><p class="updated">{upd_label}</p></section></article>'''
     app_desc=esc(p['desc'])
     markup=('<section class="tool-card app-card"><h2>ติดตั้ง MathCraft</h2><p>'+app_desc+'</p><div class="app-cta" data-app-cta></div></section>') if data_key=='app' else tool_markup(data_key,depth)
-    return f'''<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(p['title'])}</title><meta name="description" content="{esc(p['desc'])}">{robots}<link rel="canonical" href="{c}"><link rel="icon" href="{prefix}favicon.svg"><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="{prefix}site.css?v={ASSET_V}"><meta property="og:title" content="{esc(p['title'])}"><meta property="og:description" content="{esc(p['desc'])}"><meta property="og:url" content="{c}"><meta property="og:type" content="website"><script type="application/ld+json">{json.dumps(schema,ensure_ascii=False,separators=(',',':'))}</script><script src="{prefix}config.js?v={ASSET_V}"></script><script src="{prefix}calc-core.js?v={ASSET_V}"></script><script defer src="{prefix}app.js?v={ASSET_V}"></script>{(f'<script defer src="{prefix}sci-tools.js?v={ASSET_V}"></script><script defer src="{prefix}sci-ui.js?v={ASSET_V}"></script>' if p['tool'] in SCI_TOOLS else '')}{(f'<script defer src="{prefix}elec-tools.js?v={ASSET_V}"></script><script defer src="{prefix}elec-ui.js?v={ASSET_V}"></script>' if p['tool'] in ELEC_TOOLS else '')}{(f'<script defer src="{prefix}set3-tools.js?v={ASSET_V}"></script><script defer src="{prefix}set3-ui.js?v={ASSET_V}"></script>' if p['tool'] in SET3_TOOLS else '')}</head><body data-tool="{p['tool']}" data-page="{key}" data-campaign="{key or 'home'}"><header class="site-header"><div class="header-inner"><a class="brand" href="/"><b>คิด</b>เลข</a><nav class="nav" aria-label="เมนูหลัก">{nav}</nav></div></header><main><div class="container hero"><div class="crumb"><a href="/">หน้าแรก</a>{(' <span>›</span> '+esc(p['h1'])) if path else ''}</div><h1>{esc(p['h1'])}</h1>{hero_answer}<p class="lede">{esc(p['desc'])}</p></div><div class="container page-layout"><aside class="tool-column">{markup}</aside>{article}</div></main><footer class="site-footer"><div class="container">คิดเลข · เครื่องมือคำนวณภาษาไทยที่ใช้ได้ทันที · MathCraft · <a href="/ร่วมทดสอบ/">ร่วมทดสอบแอปใหม่</a></div></footer></body></html>'''
+    return f'''<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(p['title'])}</title><meta name="description" content="{esc(p['desc'])}">{robots}<link rel="canonical" href="{c}"><link rel="icon" href="{prefix}favicon.svg"><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="{prefix}site.css?v={ASSET_V}"><meta property="og:title" content="{esc(p['title'])}"><meta property="og:description" content="{esc(p['desc'])}"><meta property="og:url" content="{c}"><meta property="og:type" content="website"><script type="application/ld+json">{json.dumps(schema,ensure_ascii=False,separators=(',',':'))}</script><script src="{prefix}config.js?v={ASSET_V}"></script><script src="{prefix}calc-core.js?v={ASSET_V}"></script><script defer src="{prefix}app.js?v={ASSET_V}"></script>{(f'<script defer src="{prefix}sci-tools.js?v={ASSET_V}"></script><script defer src="{prefix}sci-ui.js?v={ASSET_V}"></script>' if p['tool'] in SCI_TOOLS else '')}{(f'<script defer src="{prefix}elec-tools.js?v={ASSET_V}"></script><script defer src="{prefix}elec-ui.js?v={ASSET_V}"></script>' if p['tool'] in ELEC_TOOLS else '')}{(f'<script defer src="{prefix}set3-tools.js?v={ASSET_V}"></script><script defer src="{prefix}set3-ui.js?v={ASSET_V}"></script>' if p['tool'] in SET3_TOOLS else '')}</head><body data-tool="{p['tool']}" data-page="{key}" data-campaign="{key or 'home'}"><header class="site-header"><div class="header-inner"><a class="brand" href="/"><b>คิด</b>เลข</a>{nav}</div></header><main><div class="container hero"><div class="crumb"><a href="/">หน้าแรก</a>{(' <span>›</span> '+esc(p['h1'])) if path else ''}</div><h1>{esc(p['h1'])}</h1>{hero_answer}<p class="lede">{esc(p['desc'])}</p></div><div class="container page-layout"><aside class="tool-column">{markup}</aside>{article}</div></main><footer class="site-footer"><div class="container">คิดเลข · เครื่องมือคำนวณภาษาไทยที่ใช้ได้ทันที · MathCraft · <a href="/ร่วมทดสอบ/">ร่วมทดสอบแอปใหม่</a></div></footer></body></html>'''
 
 JOIN_SLUG='ร่วมทดสอบ'
 JOIN_GROUP='https://groups.google.com/g/craft-apps-testers'
@@ -213,7 +214,7 @@ def render_join(mode):
     apps=''.join(f'<li><b>{esc(n)}</b> — {esc(d)}<br><a class="button" href="https://play.google.com/apps/testing/{pkg}" rel="noopener">รับคำเชิญ {esc(n)}</a> <a class="button" data-play-pkg="{pkg}" href="https://play.google.com/store/apps/details?id={pkg}" rel="noopener">ติดตั้ง {esc(n)}</a></li>' for n,pkg,d in JOIN_APPS)
     steps=f'<ol class="join-steps"><li><b>เข้าร่วมกลุ่มผู้ทดสอบ</b><br>เปิด <a href="{JOIN_GROUP}" rel="noopener">กลุ่ม Craft Apps Testers</a> แล้วกด “เข้าร่วมกลุ่ม” ด้วยบัญชี Google เดียวกับที่ใช้ Play Store ในมือถือ</li><li><b>กดรับคำเชิญของแต่ละแอป</b><br>กดปุ่ม “รับคำเชิญ” ด้านล่าง แล้วกด “เป็นผู้ทดสอบ” ในหน้าที่เปิดขึ้น</li><li><b>ติดตั้งจาก Google Play</b><br>กดปุ่ม “ติดตั้ง” หรือค้นชื่อแอปใน Play Store แล้วติดตั้งตามปกติ</li><li><b>เปิดแอปใช้งานจริงอย่างน้อยวันละครั้ง ต่อเนื่อง 14 วัน</b><br>แค่ติดตั้งไว้ไม่พอ ให้เปิดแอปใช้งานสักครั้งทุกวันจนครบ 14 วัน และอย่าถอนการติดตั้งระหว่างนั้น ส่งความเห็นได้จากปุ่มส่งความเห็นในหน้าตั้งค่าของแอป</li></ol>'
     faq=''.join(f'<h3>{esc(q)}</h3><p>{esc(a)}</p>' for q,a in JOIN_FAQ)
-    article=f'<article class="content"><section><h2>ทำไมต้องมีผู้ทดสอบ</h2><p>Google Play ให้แอปใหม่ผ่านการทดสอบแบบปิดกับผู้ใช้จริงก่อนเปิดให้ทุกคนดาวน์โหลด ผู้ทดสอบจะได้ใช้ DailyCraft SciCraft และ MoneyCraft ก่อนใคร และความเห็นของคุณช่วยปรับแอปให้ใช้ง่ายขึ้น</p></section><section><h2>วิธีร่วมทดสอบ 4 ขั้นตอน</h2>{steps}</section><section><h2>แอปที่เปิดให้ทดสอบ</h2><ul class="tool-list">{apps}</ul></section><section><h2>คำถามที่พบบ่อย</h2>{faq}</section><section><h2>เครื่องมือบนเว็บ</h2><ul class="tool-links"><li><a href="/">เครื่องคิดเลขออนไลน์</a></li><li><a href="/เครื่องคิดเลขวิทยาศาสตร์/">เครื่องคิดเลขวิทยาศาสตร์</a></li><li><a href="/ถอด-vat/">ถอด VAT</a></li><li><a href="/แอป/">แอป MathCraft</a></li></ul><p class="updated">{UPDATED_LABEL}</p></section></article>'
+    article=f'<article class="content"><section><h2>ทำไมต้องมีผู้ทดสอบ</h2><p>Google Play ให้แอปใหม่ผ่านการทดสอบแบบปิดกับผู้ใช้จริงก่อนเปิดให้ทุกคนดาวน์โหลด ผู้ทดสอบจะได้ใช้ DailyCraft SciCraft และ MoneyCraft ก่อนใคร และความเห็นของคุณช่วยปรับแอปให้ใช้ง่ายขึ้น</p></section><section><h2>วิธีร่วมทดสอบ 4 ขั้นตอน</h2>{steps}</section><section><h2>แอปที่เปิดให้ทดสอบ</h2><ul class="tool-list">{apps}</ul></section><section><h2>คำถามที่พบบ่อย</h2>{faq}</section><section><h2>เครื่องมือบนเว็บ</h2><ul class="tool-links"><li><a href="/">เครื่องคิดเลขออนไลน์</a></li><li><a href="/เครื่องคิดเลขวิทยาศาสตร์/">เครื่องคิดเลขวิทยาศาสตร์</a></li><li><a href="/ถอด-vat/">ถอด VAT</a></li><li><a href="/แอป/">แอป MathCraft</a></li></ul><p class="updated">{PD.TOKEN}</p></section></article>'
     card=f'<section class="tool-card app-card"><h2>เริ่มที่ขั้นตอนแรก</h2><p>เข้าร่วมกลุ่มด้วยบัญชี Google ที่ใช้ใน Play Store</p><a class="button primary" href="{JOIN_GROUP}" rel="noopener">เข้าร่วมกลุ่มผู้ทดสอบ</a></section>'
     return f'''<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)}</title><meta name="description" content="{esc(desc)}">{robots}<link rel="canonical" href="{c}"><link rel="icon" href="{prefix}favicon.svg"><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="{prefix}site.css?v={ASSET_V}"><meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:url" content="{c}"><meta property="og:type" content="website"><script type="application/ld+json">{json.dumps(schema,ensure_ascii=False,separators=(',',':'))}</script><script defer src="{prefix}join.js?v={ASSET_V}"></script></head><body data-page="{JOIN_SLUG}"><header class="site-header"><div class="header-inner"><a class="brand" href="/"><b>คิด</b>เลข</a></div></header><main><div class="container hero"><div class="crumb"><a href="/">หน้าแรก</a> <span>›</span> {esc(h1)}</div><h1>{esc(h1)}</h1><p class="lede">{esc(desc)}</p></div><div class="container page-layout"><aside class="tool-column">{card}</aside>{article}</div></main><footer class="site-footer"><div class="container">คิดเลข · เครื่องมือคำนวณภาษาไทยที่ใช้ได้ทันที · MathCraft</div></footer></body></html>'''
 
@@ -222,7 +223,7 @@ SCI_SECTION=('<section class="tool-card sci-tools"><h2>ฟิสิกส์ เ
   '<div data-sci-tools></div><noscript><p class="field-note">เครื่องมือนี้ต้องเปิด JavaScript</p></noscript>'
   '<div class="app-cta"><a class="button primary" href="/ร่วมทดสอบ/"><span class="nw">แอป SciCraft กำลังเปิดทดสอบ</span> <span class="nw">ร่วมทดสอบฟรี</span></a></div></section>')
 SCI_TOOLS={'scientific','molar','ptable'}  # ptable ใช้ ATOMIC_WEIGHTS จาก sci-tools.js
-ELEC_TOOLS={'acwatt','resistor'}
+ELEC_TOOLS={'acwatt','resistor','wire'}
 SET3_TOOLS={'ptable','trig','cap','circuit'}
 
 def write_assets(out,mode):
@@ -232,9 +233,16 @@ def write_assets(out,mode):
     shutil.copy(ROOT/'manifest.webmanifest',out/'manifest.webmanifest')  # related_applications → MathCraft on Play (12 Dec 2026)
     (out/'assets'/'config.js').write_text('window.KIDLEK_CONFIG='+json.dumps({**CFG,'mode':mode},ensure_ascii=False,separators=(',',':'))+';',encoding='utf-8')
     (out/'CNAME').write_text(HOST,encoding='utf-8')
-    urls=[(canon('/'+k+'/' if k else ''),UA.UPDATED if DATA_KEY.get(k) in UA.KEYS else UPDATED) for k in PAGES]+[(canon('/'+JOIN_SLUG+'/'),UPDATED)]
+    urls=[(canon('/'+k+'/' if k else ''),PAGE_DATE[k]) for k in PAGES]+[(canon('/'+JOIN_SLUG+'/'),PAGE_DATE[JOIN_SLUG])]
     (out/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{u}</loc><lastmod>{d}</lastmod></url>' for u,d in urls)+'</urlset>',encoding='utf-8')
     (out/'robots.txt').write_text('User-agent: *\nAllow: /\nUser-agent: GPTBot\nAllow: /\nUser-agent: OAI-SearchBot\nAllow: /\nUser-agent: OAI-AdsBot\nAllow: /\nUser-agent: ChatGPT-User\nAllow: /\nUser-agent: ClaudeBot\nAllow: /\nUser-agent: Claude-SearchBot\nAllow: /\nUser-agent: Google-Extended\nAllow: /\nUser-agent: PerplexityBot\nAllow: /\nSitemap: https://'+HOST+'/sitemap.xml\n',encoding='utf-8')
+
+# วันที่อัปเดตของแต่ละหน้า = วันที่เนื้อหาหน้านั้นเปลี่ยนจริง (page_dates.py · Poom 15 Dec 2026)
+DATES=PD.Dates()
+PAGE_DATE={k:DATES.date_for(k,render(k,k,0 if not k else 1,'live')) for k in PAGES}
+PAGE_DATE[JOIN_SLUG]=DATES.date_for(JOIN_SLUG,render_join('live'))
+DATES.save()
+def dated(html,k): return html.replace(PD.TOKEN,thai_date(PAGE_DATE[k]))
 
 for mode in ['preview','live']:
     out=ROOT/('dist-'+mode); shutil.rmtree(out,ignore_errors=True); out.mkdir(parents=True)
@@ -245,8 +253,8 @@ for mode in ['preview','live']:
         for f in ROOT.glob('[0-9a-f]'*32+'.txt'): shutil.copyfile(f,out/f.name)  # IndexNow ownership key (public by design)
     for key,p in PAGES.items():
         target=out if not key else out/key; target.mkdir(parents=True,exist_ok=True)
-        (target/'index.html').write_text(render(key,key,0 if not key else 1,mode),encoding='utf-8')
-    (out/JOIN_SLUG).mkdir(parents=True,exist_ok=True); (out/JOIN_SLUG/'index.html').write_text(render_join(mode),encoding='utf-8')
+        (target/'index.html').write_text(dated(render(key,key,0 if not key else 1,mode),key),encoding='utf-8')
+    (out/JOIN_SLUG).mkdir(parents=True,exist_ok=True); (out/JOIN_SLUG/'index.html').write_text(dated(render_join(mode),JOIN_SLUG),encoding='utf-8')
     (out/'404.html').write_text(render('', '',0,mode).replace('data-page=""','data-page="404"',1).replace('<title>'+esc(PAGES['']['title'])+'</title>','<title>ไม่พบหน้า | คิดเลข</title>').replace('<h1>'+esc(PAGES['']['h1'])+'</h1>','<h1>ไม่พบหน้าที่คุณต้องการ</h1>'),encoding='utf-8')
 print('built dist-preview and dist-live')
 

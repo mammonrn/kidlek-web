@@ -2,7 +2,7 @@
 // ค่าคาดหวังทุกตัวเป็นตัวเลขคงที่ที่คิดแยกด้วย Python (math) หรือจากตำรา (tests/set3-expected.js) ไม่ได้เรียก set3-tools.js มาสร้างค่า
 //  - ตัวอย่างเช่น สามเหลี่ยม 3-4-5, SSA a=5 b=7 A=40° ได้ 2 คำตอบ, 104 = 100,000 pF, 1 kΩ ขนาน 220 Ω = 180.328 Ω
 //  - หมู่/คาบของธาตุ: ตำราเรียน (คาบ 2, 8, 8, 18, 18, 32, 32; แลนทาไนด์/แอกทิไนด์แถวแยกนับหมู่ 3)
-//  - รหัสตัวเก็บประจุ: หลักที่ 3 = 0-7 เป็น 10ⁿ, 8 = ×0.01, 9 = ×0.1 · ตัวอักษร B C D F G J K M Z (JLCPCB ceramic capacitor code guide)
+//  - รหัสตัวเก็บประจุ: หลักที่ 3 = 0-7 เป็น 10ⁿ, 8 = ×0.01, 9 = ×0.1 · ตัวอักษร B C D F G J K M Z (IEC 60062:2016+A1:2019)
 const fs = require('fs'), path = require('path'), assert = require('assert');
 module.exports = function (ok, live, fileFor) {
   const T = require('./set3-tools.js'), S = require('./sci-tools.js');

@@ -16,25 +16,26 @@ def g(x):
 
 JOIN='/ร่วมทดสอบ/'
 # แอปที่ยังไม่ production ห้ามลิงก์ Play: ส่งไปหน้าร่วมทดสอบแทน · None = ปุ่ม MathCraft เดิม (app.js เติมลิงก์ Play)
-CTA={'คำนวณ-tdee':'DailyCraft','คำนวณอายุ':'DailyCraft','กฎของโอห์ม':'SciCraft','คำนวณเกรด':None,'คำนวณค่าไฟ':'DailyCraft','ส่วนเบี่ยงเบนมาตรฐาน':None,'คำนวณค่าน้ำมัน':'DailyCraft','คำนวณ-btu-แอร์':'DailyCraft','คำนวณมวลโมเลกุล':'SciCraft','แอร์กินไฟกี่วัตต์':'DailyCraft','ค่าสีตัวต้านทาน':'SciCraft','ตารางธาตุ':'SciCraft','ตรีโกณมิติ':None,'ตัวเก็บประจุ':'SciCraft','วงจรอนุกรม-ขนาน':'SciCraft'}
-TOOL={'คำนวณ-tdee':'tdee','คำนวณอายุ':'age','กฎของโอห์ม':'ohm','คำนวณเกรด':'grade','คำนวณค่าไฟ':'electric','ส่วนเบี่ยงเบนมาตรฐาน':'sd','คำนวณค่าน้ำมัน':'fuel','คำนวณ-btu-แอร์':'btu','คำนวณมวลโมเลกุล':'molar','แอร์กินไฟกี่วัตต์':'acwatt','ค่าสีตัวต้านทาน':'resistor','ตารางธาตุ':'ptable','ตรีโกณมิติ':'trig','ตัวเก็บประจุ':'cap','วงจรอนุกรม-ขนาน':'circuit'}
-NAV=[('คำนวณ-tdee','TDEE'),('คำนวณอายุ','คำนวณอายุ'),('กฎของโอห์ม','กฎของโอห์ม'),('คำนวณเกรด','เกรด GPA'),('คำนวณค่าไฟ','ค่าไฟ'),('ส่วนเบี่ยงเบนมาตรฐาน','SD'),('คำนวณค่าน้ำมัน','ค่าน้ำมัน'),('คำนวณ-btu-แอร์','BTU แอร์'),('คำนวณมวลโมเลกุล','มวลโมเลกุล'),('แอร์กินไฟกี่วัตต์','แอร์กินไฟ'),('ค่าสีตัวต้านทาน','ค่าสีตัวต้านทาน'),('ตารางธาตุ','ตารางธาตุ'),('ตรีโกณมิติ','ตรีโกณมิติ'),('ตัวเก็บประจุ','ตัวเก็บประจุ'),('วงจรอนุกรม-ขนาน','วงจรอนุกรม-ขนาน')]
+CTA={'คำนวณ-tdee':'DailyCraft','คำนวณอายุ':'DailyCraft','กฎของโอห์ม':'SciCraft','คำนวณเกรด':None,'คำนวณค่าไฟ':'DailyCraft','ส่วนเบี่ยงเบนมาตรฐาน':None,'คำนวณค่าน้ำมัน':'DailyCraft','คำนวณ-btu-แอร์':'DailyCraft','คำนวณมวลโมเลกุล':'SciCraft','แอร์กินไฟกี่วัตต์':'DailyCraft','ค่าสีตัวต้านทาน':'SciCraft','ตารางธาตุ':'SciCraft','ตรีโกณมิติ':None,'ตัวเก็บประจุ':'SciCraft','วงจรอนุกรม-ขนาน':'SciCraft','ขนาดสายไฟ':'DailyCraft'}
+TOOL={'คำนวณ-tdee':'tdee','คำนวณอายุ':'age','กฎของโอห์ม':'ohm','คำนวณเกรด':'grade','คำนวณค่าไฟ':'electric','ส่วนเบี่ยงเบนมาตรฐาน':'sd','คำนวณค่าน้ำมัน':'fuel','คำนวณ-btu-แอร์':'btu','คำนวณมวลโมเลกุล':'molar','แอร์กินไฟกี่วัตต์':'acwatt','ค่าสีตัวต้านทาน':'resistor','ตารางธาตุ':'ptable','ตรีโกณมิติ':'trig','ตัวเก็บประจุ':'cap','วงจรอนุกรม-ขนาน':'circuit','ขนาดสายไฟ':'wire'}
+NAV=[('คำนวณ-tdee','TDEE'),('คำนวณอายุ','คำนวณอายุ'),('กฎของโอห์ม','กฎของโอห์ม'),('คำนวณเกรด','เกรด GPA'),('คำนวณค่าไฟ','ค่าไฟ'),('ส่วนเบี่ยงเบนมาตรฐาน','SD'),('คำนวณค่าน้ำมัน','ค่าน้ำมัน'),('คำนวณ-btu-แอร์','BTU แอร์'),('คำนวณมวลโมเลกุล','มวลโมเลกุล'),('แอร์กินไฟกี่วัตต์','แอร์กินไฟ'),('ค่าสีตัวต้านทาน','ค่าสีตัวต้านทาน'),('ตารางธาตุ','ตารางธาตุ'),('ตรีโกณมิติ','ตรีโกณมิติ'),('ตัวเก็บประจุ','ตัวเก็บประจุ'),('วงจรอนุกรม-ขนาน','วงจรอนุกรม-ขนาน'),('ขนาดสายไฟ','ขนาดสายไฟ')]
 RELATED={
   'คำนวณ-tdee':['คำนวณอายุ','แปลงหน่วย','คิดเปอร์เซ็นต์',''],
   'คำนวณอายุ':['คำนวณ-tdee','คำนวณเกรด','','แปลงหน่วย'],
   'กฎของโอห์ม':['ค่าสีตัวต้านทาน','คำนวณค่าไฟ','เครื่องคิดเลขวิทยาศาสตร์','วงจรอนุกรม-ขนาน'],
   'คำนวณเกรด':['ส่วนเบี่ยงเบนมาตรฐาน','คิดเปอร์เซ็นต์','คำนวณอายุ',''],
-  'คำนวณค่าไฟ':['แอร์กินไฟกี่วัตต์','คำนวณ-btu-แอร์','กฎของโอห์ม','ถอด-vat'],
+  'คำนวณค่าไฟ':['แอร์กินไฟกี่วัตต์','คำนวณ-btu-แอร์','กฎของโอห์ม','ขนาดสายไฟ'],
   'ส่วนเบี่ยงเบนมาตรฐาน':['คำนวณเกรด','เครื่องคิดเลขวิทยาศาสตร์','คิดเปอร์เซ็นต์',''],
   'คำนวณค่าน้ำมัน':['คำนวณค่าไฟ','แปลงหน่วย','คิดเปอร์เซ็นต์','ถอด-vat'],
   'คำนวณ-btu-แอร์':['แอร์กินไฟกี่วัตต์','คำนวณค่าไฟ','แปลงหน่วย','ไร่-งาน-ตารางวา'],
   'คำนวณมวลโมเลกุล':['เครื่องคิดเลขวิทยาศาสตร์','ตารางธาตุ','คิดเปอร์เซ็นต์','แปลงหน่วย'],
-  'แอร์กินไฟกี่วัตต์':['คำนวณ-btu-แอร์','คำนวณค่าไฟ','คำนวณค่าน้ำมัน','แปลงหน่วย'],
+  'แอร์กินไฟกี่วัตต์':['คำนวณ-btu-แอร์','คำนวณค่าไฟ','ขนาดสายไฟ','แปลงหน่วย'],
   'ค่าสีตัวต้านทาน':['กฎของโอห์ม','เครื่องคิดเลขวิทยาศาสตร์','วงจรอนุกรม-ขนาน','คำนวณค่าไฟ'],
   'ตารางธาตุ':['คำนวณมวลโมเลกุล','เครื่องคิดเลขวิทยาศาสตร์','แปลงหน่วย','คิดเปอร์เซ็นต์'],
   'ตรีโกณมิติ':['เครื่องคิดเลขวิทยาศาสตร์','แก้สมการ','แปลงหน่วย','เครื่องคิดเลขเศษส่วน'],
   'ตัวเก็บประจุ':['วงจรอนุกรม-ขนาน','ค่าสีตัวต้านทาน','กฎของโอห์ม','แปลงหน่วย'],
-  'วงจรอนุกรม-ขนาน':['กฎของโอห์ม','ค่าสีตัวต้านทาน','ตัวเก็บประจุ','คำนวณค่าไฟ']}
+  'วงจรอนุกรม-ขนาน':['กฎของโอห์ม','ค่าสีตัวต้านทาน','ตัวเก็บประจุ','คำนวณค่าไฟ'],
+  'ขนาดสายไฟ':['คำนวณค่าไฟ','แอร์กินไฟกี่วัตต์','กฎของโอห์ม','คำนวณ-btu-แอร์']}
 
 PAGES={slug:dict(tool=TOOL[slug],title=c['title'],h1=c['h1'],desc=c['desc'],intro=c['intro'],detail=c['detail'],use=c['use']) for slug,c in CONTENT.items()}
 FAQ={TOOL[s]:c['faq'] for s,c in CONTENT.items()}
@@ -69,7 +70,7 @@ GRADES=[('A',4),('B+',3.5),('B',3),('C+',2.5),('C',2),('D+',1.5),('D',1),('F',0)
 # ตารางของชุดที่ 3 อ่านจาก set3-tools.js ตัวเดียวกับเครื่องคำนวณ (qa-set3.js ตรวจซ้ำกับค่าอ้างอิงที่เขียนมือ)
 _S3_JS = """
 const T=require(%s);
-const zs=[...Array.from({length:20},(_,i)=>i+1),26,29,30,35,47,53,56,57,58,71,79,80,82,92,118];
+const zs=[...Array.from({length:20},(_,i)=>i+1),26,29,30,35,43,47,53,56,57,58,71,79,80,82,92,118];
 const els=zs.map(z=>{const e=T.element(z);return {z,symbol:e.symbol,th:e.th,en:e.en,weight:e.weightText,group:e.group,period:e.period,series:e.series}});
 const trig=[0,30,45,60,90].map(d=>{const r=T.trigValues(String(d),'deg');return {deg:d,rad:r.radText,sin:r.sin.text,cos:r.cos.text,tan:r.tan.text}});
 const caps=['109','229','101','221','471','102','222','472','103','223','473','104','224','474','105','106'].map(c=>{const r=T.decodeCap(c);return {code:c,pf:r.text.pf,nf:r.text.nf,uf:r.text.uf}});
@@ -78,6 +79,8 @@ const cir=[[100,100],[1000,1000],[1000,2200],[220,330],[1000,2200,3300],[10000,1
 console.log(JSON.stringify({els,trig,caps,tol,cir}));
 """ % json.dumps(str(Path(__file__).resolve().parent/'set3-tools.js'))
 S3=json.loads(subprocess.check_output(['node','-e',_S3_JS],text=True,encoding='utf-8'))
+# ตาราง 5-20 ของหน้าขนาดสายไฟ อ่านจาก elec-tools.js ตัวเดียวกับเครื่องคำนวณ (qa-elec.js ตรวจกับค่าที่เขียนมือจาก 2 แหล่ง)
+WIRE=json.loads(subprocess.check_output(['node','-e','const E=require(%s);console.log(JSON.stringify({cols:E.WIRE_COLS,rows:E.WIRE_5_20}))' % json.dumps(str(Path(__file__).resolve().parent/'elec-tools.js'))],text=True,encoding='utf-8'))
 TRIG_FORMULAS=[('sin A = ด้านตรงข้าม ÷ ด้านตรงข้ามมุมฉาก','สามเหลี่ยมมุมฉาก'),('cos A = ด้านประชิด ÷ ด้านตรงข้ามมุมฉาก','สามเหลี่ยมมุมฉาก'),('tan A = ด้านตรงข้าม ÷ ด้านประชิด = sin A ÷ cos A','สามเหลี่ยมมุมฉาก'),
  ('a² + b² = c²','ทฤษฎีบทพีทาโกรัส เมื่อ c เป็นด้านตรงข้ามมุมฉาก'),('a ÷ sin A = b ÷ sin B = c ÷ sin C','กฎของไซน์ ใช้เมื่อรู้ด้านกับมุมตรงข้าม (ASA AAS SSA)'),
  ('c² = a² + b² − 2ab cos C','กฎของโคไซน์ ใช้เมื่อรู้ 3 ด้าน (SSS) หรือ 2 ด้านกับมุมระหว่าง (SAS)'),('A + B + C = 180°','ผลรวมมุมภายในสามเหลี่ยม'),
@@ -114,6 +117,7 @@ def table(key,updated_year):
             s=btu_size(b); return f'{s:,}' if s else 'เกิน 36,000 ควรปรึกษาช่าง'
         rows='<tr><th>ขนาดห้อง</th><th>ไม่โดนแดด (× 750)</th><th>โดนแดด (× 850)</th></tr>'+''.join(f'<tr><td>{w} × {l} ม. ({w*l} ตร.ม.)</td><td>{n0(w*l*750)} → แอร์ {sz(w*l*750)}</td><td>{n0(w*l*850)} → แอร์ {sz(w*l*850)}</td></tr>' for w,l in rooms)
     elif key=='molar':
+        extra='<p class="field-note">Tc (เทคนีเชียม) ไม่มีมวลอะตอมมาตรฐาน เครื่องนี้ใช้ [98] ซึ่งเป็นเลขมวลของไอโซโทปที่อายุยืนที่สุด ตาม Royal Society of Chemistry ค่าเดียวกับหน้าตารางธาตุ</p>'
         rows='<tr><th>สาร</th><th>สูตรเคมี</th><th>มวลโมเลกุล (g/mol)</th></tr>'+''.join(f'<tr><td>{esc(n)}</td><td>{esc(f)}</td><td data-molar-check="{esc(f)}">{m}</td></tr>' for n,f,m in MOLAR_TABLE)
     elif key=='acwatt':
         rows='<tr><th>ขนาดแอร์ (BTU)</th><th>SEER เบอร์ 5 อินเวอร์เตอร์</th><th>กินไฟ (วัตต์)</th><th>หน่วยต่อเดือน (8 ชม. × 30 วัน)</th><th>ค่าไฟที่ 4 บาท/หน่วย</th></tr>'
@@ -126,6 +130,7 @@ def table(key,updated_year):
     elif key=='ptable':
         rows='<tr><th>เลขอะตอม</th><th>สัญลักษณ์</th><th>ชื่อไทย</th><th>ชื่ออังกฤษ</th><th>มวลอะตอม (g/mol)</th><th>หมู่</th><th>คาบ</th></tr>'+''.join(
             f'<tr data-pt-check="{e["z"]}"><td>{e["z"]}</td><td>{esc(e["symbol"])}</td><td>{esc(e["th"])}</td><td>{esc(e["en"])}</td><td>{e["weight"]}</td><td>{e["group"]}{" (แถวแยก)" if e["series"] else ""}</td><td>{e["period"]}</td></tr>' for e in S3['els'])
+        extra='<p class="field-note">ตัวเลขในวงเล็บเหลี่ยม เช่น Tc [98] หมายถึงธาตุนี้ไม่มีมวลอะตอมมาตรฐาน จึงใช้เลขมวลของไอโซโทปที่อายุยืนที่สุด ตาม Royal Society of Chemistry</p>'
     elif key=='trig':
         rows='<tr><th>มุม</th><th>เรเดียน</th><th>sin</th><th>cos</th><th>tan</th></tr>'+''.join(
             f'<tr data-trig-check="{t["deg"]}"><td>{t["deg"]}°</td><td>{esc(t["rad"])}</td><td>{esc(t["sin"])}</td><td>{esc(t["cos"])}</td><td>{esc(t["tan"])}</td></tr>' for t in S3['trig'])
@@ -134,6 +139,15 @@ def table(key,updated_year):
         rows='<tr><th>รหัส</th><th>pF</th><th>nF</th><th>µF</th></tr>'+''.join(
             f'<tr data-cap-check="{c["code"]}"><td>{c["code"]}</td><td>{esc(c["pf"])}</td><td>{esc(c["nf"])}</td><td>{esc(c["uf"])}</td></tr>' for c in S3['caps'])
         extra='<div class="table-wrap"><table><tr><th>ตัวอักษร</th><th>ค่าคลาดเคลื่อน</th></tr>'+''.join(f'<tr><td>{k}</td><td>{esc(v)}</td></tr>' for k,v in S3['tol'])+'</table></div>'
+        extra+='<p class="field-note">รหัสตัวเลข 3 หลักและตัวอักษรค่าคลาดเคลื่อนเป็นไปตามมาตรฐาน IEC 60062 (Marking codes for resistors and capacitors) ของคณะกรรมการระหว่างประเทศว่าด้วยเทคนิคไฟฟ้า</p>'
+    elif key=='wire':
+        rows=('<tr><th rowspan="3">ขนาดสาย (ตร.มม.)</th><th colspan="4">กลุ่มที่ 1 ร้อยท่อที่มีฉนวนความร้อนล้อมรอบ</th><th colspan="4">กลุ่มที่ 2 ร้อยท่อเดินเกาะผนัง</th></tr>'
+              '<tr>'+'<th colspan="2">1 เฟส (2 เส้น)</th><th colspan="2">3 เฟส (3 เส้น)</th>'*2+'</tr><tr>'+'<th>แกนเดียว</th><th>หลายแกน</th>'*4+'</tr>'
+              +''.join(f'<tr data-wire-check="{r["size"]:g}"><td>{r["size"]:g}</td>'+''.join(f'<td>{a}</td>' for a in r['amps'])+'</tr>' for r in WIRE['rows']))
+        extra=('<p class="field-note">ขนาดกระแสเป็นแอมป์ สายทองแดงหุ้มฉนวนพีวีซี เช่น 60227 IEC 01, VCT, NYY อุณหภูมิตัวนำ 70 °C อุณหภูมิโดยรอบ 40 °C วงจรเดียวในท่อ '
+               'ที่มา: ตารางที่ 5-20 มาตรฐานการติดตั้งทางไฟฟ้าสำหรับประเทศไทย พ.ศ. 2556 ของวิศวกรรมสถานแห่งประเทศไทย ตามที่พิมพ์ในคู่มือการออกแบบและติดตั้งระบบไฟฟ้าของ Bangkok Cable หน้า 159 '
+               'และ <a href="https://web.archive.org/web/20240717152448/https://blog.rmutl.ac.th/montri/assets/%E0%B8%9A%E0%B8%97%E0%B8%97%E0%B8%B5%E0%B9%88-5--rev1-%E0%B8%A5%E0%B8%B7%E0%B8%AD%E0%B8%8A%E0%B8%B1%E0%B8%A2.pdf" rel="noopener">เอกสารบทที่ 5 มหาวิทยาลัยเทคโนโลยีราชมงคลล้านนา</a> '
+               'ทุกช่องตรงกันทั้ง 2 แหล่ง ต้นฉบับแบ่งกลุ่มที่ 1 และ 2 ด้วยรูปวาดการติดตั้ง ไม่มีคำบรรยาย คำอธิบายกลุ่มบนหน้านี้อ่านจากรูปวาด ให้ช่างไฟตรวจหน้างานก่อนติดตั้งทุกครั้ง</p>')
     elif key=='circuit':
         rows='<tr><th>ตัวต้านทาน</th><th>อนุกรม R รวม</th><th>อนุกรม I (12 V)</th><th>ขนาน R รวม</th><th>ขนาน I รวม (12 V)</th></tr>'+''.join(
             f'<tr data-cir-check="{i}"><td>{esc(" + ".join(c["r"]))}</td><td>{esc(c["sr"])}</td><td>{esc(c["si"])}</td><td>{esc(c["pr"])}</td><td>{esc(c["pi"])}</td></tr>' for i,c in enumerate(S3['cir']))
@@ -177,6 +191,16 @@ def markup(slug):
     if key=='cap':
         return ('<section class="tool-card"><h2>ตัวเก็บประจุ อ่านรหัส แปลงหน่วย ต่ออนุกรมขนาน</h2><div data-cap-tool data-elec-tool></div>'
                 '<noscript><p class="field-note">เครื่องคำนวณนี้ต้องเปิด JavaScript</p></noscript>'+cta(slug)+'</section>')
+    if key=='wire':
+        return ('<form class="tool-card" data-wire-tool data-elec-tool><h2>คำนวณขนาดสายไฟและเบรกเกอร์</h2><div class="form-grid two">'
+                +field('กำลังไฟรวมในวงจร (วัตต์)','data-wire-watts','3500')
+                +'<label class="field">ระบบไฟ<select class="select" data-wire-phase>'+opt('1','1 เฟส (ไฟบ้าน)',True)+opt('3','3 เฟส')+'</select></label>'
+                +field('แรงดัน (โวลต์)','data-wire-volts','230')+field('ตัวประกอบกำลัง PF','data-wire-pf','1')
+                +'<label class="field">วิธีเดินสาย<select class="select" data-wire-group>'+opt('2','ร้อยท่อเดินเกาะผนัง (กลุ่มที่ 2)',True)+opt('1','ร้อยท่อที่มีฉนวนความร้อนล้อมรอบ (กลุ่มที่ 1)')+'</select></label>'
+                +'<label class="field">ชนิดสาย<select class="select" data-wire-core>'+opt('single','สายแกนเดียว เช่น 60227 IEC 01',True)+opt('multi','สายหลายแกน เช่น VCT หรือ NYY')+'</select></label></div>'
+                '<div class="tool-actions"><button class="button primary" type="submit">คำนวณ</button></div>'
+                '<p class="field-note">แรงดันตั้งต้น 230 โวลต์สำหรับ 1 เฟส และ 400 โวลต์สำหรับ 3 เฟส ตามที่การไฟฟ้านครหลวงระบุ เครื่องทำความร้อนใช้ PF = 1 เครื่องที่มีมอเตอร์ดูค่า PF บนฉลาก</p>'
+                '<div class="result" data-result hidden></div>'+cta(slug)+'</form>')
     if key=='circuit':
         return ('<section class="tool-card"><h2>คำนวณวงจรตัวต้านทานอนุกรมและขนาน</h2><div data-circuit-tool data-elec-tool></div>'
                 '<noscript><p class="field-note">เครื่องคำนวณนี้ต้องเปิด JavaScript</p></noscript>'+cta(slug)+'</section>')

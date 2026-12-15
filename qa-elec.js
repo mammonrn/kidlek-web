@@ -2,6 +2,8 @@
 // ค่าอ้างอิงเขียนมือจากแหล่งต้นฉบับ ไม่ได้คำนวณด้วย elec-tools.js
 //  - SEER ขั้นต่ำฉลากเบอร์ 5: กฟผ. labelno5.egat.co.th 02_brief_ac.pdf (เริ่ม 1 ม.ค. 2567)
 //  - รหัสสีตัวต้านทาน: IEC 60062:2016
+//  - ขนาดสายไฟ (15 Dec 2026): ตารางที่ 5-20 วสท. 2556 พิมพ์ซ้ำใน 2 แหล่ง พิมพ์ค่าแยกกันด้านล่าง
+//    คำตอบของกรณีอ้างอิงคิดมือ: I = P/(V·PF) หรือ P/(√3·V·PF) → สายเล็กสุดที่ Iz ≥ I และมีเบรกเกอร์ In โดย I ≤ In ≤ Iz
 const fs = require('fs'), path = require('path'), assert = require('assert');
 module.exports = function (ok, live, fileFor) {
   const E = require('./elec-tools.js');
@@ -118,6 +120,78 @@ module.exports = function (ok, live, fileFor) {
     }
     assert.ok(h.includes('href="/กฎของโอห์ม/"') && h.includes('data-resistor-tool') && h.includes('IEC 60062'));
     faqCheck(h, 'ค่าสีตัวต้านทาน');
+  });
+
+  // ---------------- ขนาดสายไฟ ----------------
+  // คอลัมน์: [ก1 2เส้น แกนเดียว, ก1 2เส้น หลายแกน, ก1 3เส้น แกนเดียว, ก1 3เส้น หลายแกน, ก2 2เส้น แกนเดียว, ก2 2เส้น หลายแกน, ก2 3เส้น แกนเดียว, ก2 3เส้น หลายแกน]
+  const BCC_P159 = { 1: [10, 10, 9, 9, 12, 11, 10, 10], 1.5: [13, 12, 12, 11, 15, 14, 13, 13], 2.5: [17, 16, 16, 15, 21, 20, 18, 17], 4: [23, 22, 21, 20, 28, 26, 24, 23] };
+  const RMUTL_SLIDE29 = { 1: [10, 10, 9, 9, 12, 11, 10, 10], 1.5: [13, 12, 12, 11, 15, 14, 13, 13], 2.5: [17, 16, 16, 15, 21, 20, 18, 17] };
+  // [วัตต์, เฟส, โวลต์, PF, กลุ่ม, ชนิดสาย, กระแสที่แสดง, ขนาดสาย | null = เกินช่วง, เบรกเกอร์]
+  const WIRE_CASES = [
+    [3500, 1, 230, 1, 2, 'single', '15.22 A', 2.5, 16], [2000, 1, 230, 1, 2, 'single', '8.7 A', 1, 10],
+    [700, 1, 230, 1, 2, 'single', '3.04 A', 1, 6], [100, 1, 230, 1, 2, 'single', '0.43 A', 1, 6],
+    [5000, 1, 230, 1, 2, 'single', '21.74 A', null], [2300, 1, 230, 1, 2, 'single', '10 A', 1, 10],
+    [2530, 1, 230, 1, 2, 'single', '11 A', 2.5, 16], [2760, 1, 230, 1, 2, 'single', '12 A', 2.5, 16],
+    [3450, 1, 230, 1, 2, 'single', '15 A', 2.5, 16], [4600, 1, 230, 1, 2, 'single', '20 A', 2.5, 20],
+    [4830, 1, 230, 1, 2, 'single', '21 A', null], [3500, 1, 230, 1, 1, 'single', '15.22 A', 2.5, 16],
+    [3500, 1, 230, 1, 1, 'multi', '15.22 A', 2.5, 16], [3700, 1, 230, 1, 1, 'multi', '16.09 A', null],
+    [2000, 1, 230, 1, 2, 'multi', '8.7 A', 1, 10], [2000, 1, 230, 1, 1, 'single', '8.7 A', 1, 10],
+    [2100, 1, 230, 1, 1, 'multi', '9.13 A', 1, 10], [10000, 3, 400, 1, 2, 'single', '14.43 A', 2.5, 16],
+    [10000, 3, 400, 1, 2, 'multi', '14.43 A', 2.5, 16], [10000, 3, 400, 1, 1, 'single', '14.43 A', 2.5, 16],
+    [10000, 3, 400, 1, 1, 'multi', '14.43 A', null], [5000, 3, 400, 1, 2, 'single', '7.22 A', 1, 10],
+    [1500, 1, 230, 0.8, 2, 'single', '8.15 A', 1, 10], [3000, 1, 230, 0.85, 2, 'single', '15.35 A', 2.5, 16],
+    [3500, 1, 220, 1, 2, 'single', '15.91 A', 2.5, 16], [9000, 3, 400, 1, 2, 'single', '12.99 A', 2.5, 16]
+  ];
+  ok('ขนาดสายไฟ: ตาราง 5-20 ในโค้ดมีเฉพาะค่าที่ Bangkok Cable หน้า 159 และ มทร.ล้านนา สไลด์ 29 ตรงกันทุกช่อง (ขนาดที่มีแหล่งเดียวไม่ใส่)', () => {
+    assert.deepStrictEqual(E.WIRE_5_20.map(r => r.size), Object.keys(RMUTL_SLIDE29).map(Number).sort((a, b) => a - b));
+    for (const r of E.WIRE_5_20) { assert.deepStrictEqual(r.amps, RMUTL_SLIDE29[r.size], r.size); assert.deepStrictEqual(r.amps, BCC_P159[r.size], r.size); }
+    assert.deepStrictEqual(E.WIRE_COLS.map(c => c.group + '-' + c.conductors + '-' + c.core), ['1-2-single', '1-2-multi', '1-3-single', '1-3-multi', '2-2-single', '2-2-multi', '2-3-single', '2-3-multi']);
+  });
+  ok('ขนาดสายไฟ: ' + WIRE_CASES.length + ' กรณีอ้างอิงคิดมือ (กระแส สาย เบรกเกอร์ I ≤ In ≤ Iz และกรณีเกินช่วง) วิธีทำไม่ลงท้ายด้วยจุด', () => {
+    for (const [w, ph, v, pf, g, core, amps, size, br] of WIRE_CASES) {
+      const r = E.wireSize({ watts: w, phase: ph, volts: v, pf: pf, group: g, core: core }), id = [w, ph, v, pf, g, core].join(' ');
+      assert.strictEqual(r.ampsText, amps, id);
+      if (size === null) { assert.ok(r.over, id); assert.ok(/ช่างไฟ/.test(r.message), id); continue; }
+      assert.ok(!r.over, id); assert.strictEqual(r.size, size, id); assert.strictEqual(r.breaker, br, id);
+      assert.ok(r.amps <= r.breaker && r.breaker <= r.iz, id);
+      assert.ok(r.steps[r.steps.length - 1].endsWith('จึงใช้เบรกเกอร์ ' + br + ' A'), id);
+      for (const st of r.steps) assert.ok(!/\.$/.test(st), st);
+    }
+  });
+  ok('ขนาดสายไฟ: เกินช่วงแยกข้อความ 2 แบบ (สายพอแต่ไม่มีเบรกเกอร์คั่น / สายใหญ่สุดยังไม่พอ) และบอกขีดของวิธีเดินที่เลือก', () => {
+    const nb = E.wireSize({ watts: 4830, phase: 1, volts: 230, pf: 1, group: 2, core: 'single' });
+    assert.ok(nb.over && nb.noBreaker && /ไม่มีเบรกเกอร์/.test(nb.message) && !/เกินขนาดกระแส/.test(nb.message), nb.message);
+    const ov = E.wireSize({ watts: 5000, phase: 1, volts: 230, pf: 1, group: 2, core: 'single' });
+    assert.ok(ov.over && !ov.noBreaker && ov.message.includes('(21 A)'), ov.message);
+    const o3 = E.wireSize({ watts: 11000, phase: 3, volts: 400, pf: 1, group: 1, core: 'multi' });
+    assert.ok(o3.over && o3.message.includes('(15 A)'), o3.message);
+    for (const w of [null, undefined, '3500']) assert.throws(() => E.wireSize({ watts: w, phase: 1, volts: 230, pf: 1, group: 2, core: 'single' }), e => /[ก-๙]/.test(e.message));
+  });
+  ok('Tc: หน้ามวลโมเลกุลแสดง [98] ในผลและวิธีทำ และมีหมายเหตุบนหน้า ค่าเดียวกับตารางธาตุ', () => {
+    const S = require('./sci-tools.js');
+    const h = read('คำนวณมวลโมเลกุล'), pt = read('ตารางธาตุ');
+    assert.ok(h.includes('Tc (เทคนีเชียม) ไม่มีมวลอะตอมมาตรฐาน') && h.includes('[98]'));
+    assert.ok(pt.includes('<td>[98]</td>'));
+    assert.strictEqual(S.molarMass('TcO2'), 98 + 2 * 15.999);
+    const src = fs.readFileSync(path.join(__dirname, 'sci-tools.js'), 'utf8');
+    assert.ok(src.includes("NO_STANDARD_WEIGHT[symbol] ? '[' + fmt(ATOMIC_WEIGHTS[symbol]) + ']'"));
+  });
+  ok('ขนาดสายไฟ: ค่าที่ใช้ไม่ได้ถูกปฏิเสธเป็นข้อความไทย (0 วัตต์, PF 1.2, ไม่ใช่ตัวเลข, 2 เฟส)', () => {
+    const bad = [{ watts: 0, phase: 1, volts: 230, pf: 1, group: 2, core: 'single' }, { watts: 1000, phase: 1, volts: 230, pf: 1.2, group: 2, core: 'single' },
+      { watts: E.num('4,7'), phase: 1, volts: 230, pf: 1, group: 2, core: 'single' }, { watts: 1000, phase: 2, volts: 230, pf: 1, group: 2, core: 'single' }];
+    for (const o of bad) assert.throws(() => E.wireSize(o), e => /[ก-๙]/.test(e.message));
+  });
+  ok('หน้าขนาดสายไฟ: ตารางบนหน้าตรงโค้ด, อ้าง 2 แหล่ง, บอกให้ช่างไฟตรวจหน้างาน, FAQ ตรง JSON-LD, sitemap', () => {
+    const h = read('ขนาดสายไฟ');
+    for (const r of E.WIRE_5_20) {
+      const m = h.match(new RegExp('<tr data-wire-check="' + String(r.size).replace('.', '\\.') + '">(.*?)</tr>'));
+      assert.ok(m, r.size);
+      assert.deepStrictEqual([...m[1].matchAll(/<td>([^<]*)<\/td>/g)].slice(1).map(x => Number(x[1])), r.amps, r.size);
+    }
+    assert.ok(h.includes('Bangkok Cable') && h.includes('ราชมงคลล้านนา') && h.includes('web.archive.org/web/20240717152448/'), 'อ้างแหล่ง');
+    assert.ok(h.includes('ให้ช่างไฟตรวจหน้างาน'), 'ช่างไฟตรวจหน้างาน');
+    assert.ok(h.includes('data-wire-tool') && h.includes('elec-tools.js') && h.includes('elec-ui.js'));
+    faqCheck(h, 'ขนาดสายไฟ');
   });
 
   function faqCheck(h, slug) {

@@ -3,8 +3,8 @@
  * แหล่งข้อมูล
  *  - มวลอะตอม: SciTools.ATOMIC_WEIGHTS ใน sci-tools.js ชุดเดียวกับหน้าคำนวณมวลโมเลกุล (เรียงตามเลขอะตอม 1-118)
  *  - หมู่และคาบ: คำนวณจากความยาวคาบ 2, 8, 8, 18, 18, 32, 32 · แลนทาไนด์ (57-71) และแอกทิไนด์ (89-103) จัดแถวแยกและนับเป็นหมู่ 3
- *  - รหัสตัวเก็บประจุ 3 หลัก: หลักที่ 3 เป็นตัวคูณ 10 ยกกำลัง 0-7, 8 = ×0.01, 9 = ×0.1 หน่วยพิโกฟารัด
- *    ตัวอักษรค่าคลาดเคลื่อน B C D F G J K M Z (ตารางเดียวกับรหัสตัวเก็บประจุทั่วไป: JLCPCB ceramic capacitor code guide, stompboxlayout capacitor code decoder)
+ *  - รหัสตัวเก็บประจุ 3 หลัก (IEC 60062): หลักที่ 3 เป็นตัวคูณ 10 ยกกำลัง 0-7, 8 = ×0.01, 9 = ×0.1 หน่วยพิโกฟารัด
+ *    ตัวอักษรค่าคลาดเคลื่อน B C D F G J K M Z ตามมาตรฐาน IEC 60062:2016+A1:2019 (Marking codes for resistors and capacitors)
  *  - ตรีโกณมิติ: กฎของไซน์ a/sin A = b/sin B = c/sin C · กฎของโคไซน์ c² = a² + b² − 2ab cos C
  *  - วงจร: อนุกรม R = ΣRi · ขนาน 1/R = Σ1/Ri · V = IR · P = VI
  */
@@ -124,7 +124,8 @@
     else g = pos - 14;
     return { period: period, pos: pos, len: len, group: g, series: series, before: z - pos };
   }
-  function weightText(w) { return String(w); }
+  // ธาตุที่ไม่มีมวลอะตอมมาตรฐาน (Tc) แสดงเลขมวลในวงเล็บเหลี่ยม เช่น [98] ตาม Royal Society of Chemistry
+  function weightText(w, sym) { var S = getSci(); return S.NO_STANDARD_WEIGHT && S.NO_STANDARD_WEIGHT[sym] ? '[' + w + ']' : String(w); }
 
   function element(z) {
     var S = getSci(), W = S.ATOMIC_WEIGHTS;
@@ -143,9 +144,9 @@
     else if (pl.series) gtxt = 'ตัวที่ ' + pl.pos + ' ของคาบ ' + pl.period + ' เป็น' + (pl.series === 'lanthanide' ? 'แลนทาไนด์ (ตัวที่ 3 ถึง 17 ของคาบ 6)' : 'แอกทิไนด์ (ตัวที่ 3 ถึง 17 ของคาบ 7)') + ' จัดเป็นแถวแยกใต้ตารางและนับเป็นหมู่ 3';
     else gtxt = 'คาบ ' + pl.period + ' มี 15 ธาตุในแถวแยก ตัวที่ ' + pl.pos + ' จึงอยู่หมู่ ' + pl.pos + ' − 14 = ' + pl.group;
     steps.push(gtxt);
-    steps.push('มวลอะตอม = ' + weightText(w) + ' g/mol (ค่าชุดเดียวกับหน้าคำนวณมวลโมเลกุล)');
+    steps.push('มวลอะตอม = ' + weightText(w, sym) + ' g/mol (ค่าชุดเดียวกับหน้าคำนวณมวลโมเลกุล)' + (weightText(w, sym) !== String(w) ? ' ไม่มีมวลอะตอมมาตรฐาน ตัวเลขในวงเล็บเหลี่ยมคือเลขมวลของไอโซโทปที่อายุยืนที่สุด ตาม Royal Society of Chemistry' : ''));
     steps.push('สรุป ' + e[1] + ' (' + sym + ') เลขอะตอม ' + z + (pl.series ? ' เป็น' + (pl.series === 'lanthanide' ? 'แลนทาไนด์' : 'แอกทิไนด์') : '') + ' อยู่คาบ ' + pl.period + ' หมู่ ' + pl.group);
-    return { z: z, symbol: sym, th: e[1], en: e[2], weight: w, weightText: weightText(w), period: pl.period, group: pl.group, series: pl.series, pos: pl.pos, steps: steps };
+    return { z: z, symbol: sym, th: e[1], en: e[2], weight: w, weightText: weightText(w, sym), period: pl.period, group: pl.group, series: pl.series, pos: pl.pos, steps: steps };
   }
   /** ค้นจากเลขอะตอม สัญลักษณ์ หรือชื่อไทย/อังกฤษ คืนเลขอะตอม หรือ null */
   function findElement(q) {

@@ -12,7 +12,10 @@ module.exports=function(ok,live,fileFor){
     for(const a of appTools){const t=S.TOOLS.find(x=>x.id===a.id);assert.strictEqual(t.th,a.th,a.id);assert.deepStrictEqual(t.formulas,a.formulas,a.id);
       assert.deepStrictEqual(t.fields.map(f=>({key:f.key,th:f.th,unit:f.unit||'',text:!!f.text,initial:f.initial||'',optional:!!f.optional})),a.fields,a.id);}
     assert.deepStrictEqual(S.CONSTANTS.map(k=>({symbol:k.symbol,value:k.value,unit:k.unit,exact:!!k.exact})),G.meta.constants);
-    assert.deepStrictEqual(Object.entries(S.ATOMIC_WEIGHTS),Object.entries(G.meta.atomicWeights));});
+    // ข้อยกเว้นเดียว: Tc ใช้ [98] ตาม RSC (Poom 15 Dec 2026) แอปยังใช้ 97
+    const WEB_OVERRIDE={Tc:98};
+    assert.deepStrictEqual(Object.entries(S.ATOMIC_WEIGHTS),Object.entries(G.meta.atomicWeights).map(([k,v])=>[k,k in WEB_OVERRIDE?WEB_OVERRIDE[k]:v]));
+    assert.strictEqual(S.molarMass('Tc'),98);assert.deepStrictEqual(Object.keys(S.NO_STANDARD_WEIGHT),['Tc']);});
   const perTool={};
   ok('ผลเว็บตรงกับโค้ดแอป '+G.cases.length+' กรณี (ทุกเครื่องมือคำนวณได้ ≥20 กรณี + กรณีที่แอปแจ้งผิดพลาด)',()=>{
     for(const c of G.cases){const t=S.TOOLS.find(x=>x.id===c.id);const r=S.solveInput(t,c.raw);

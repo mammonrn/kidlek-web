@@ -1,4 +1,4 @@
-/* หน้าจอเครื่องมือไฟฟ้า (ใช้ window.ElecTools): [data-ac-tool] แอร์กินไฟ · [data-resistor-tool] ค่าสีตัวต้านทาน */
+/* หน้าจอเครื่องมือไฟฟ้า (ใช้ window.ElecTools): [data-ac-tool] แอร์กินไฟ · [data-resistor-tool] ค่าสีตัวต้านทาน · [data-wire-tool] ขนาดสายไฟ */
 (function () {
   'use strict';
   var E = window.ElecTools;
@@ -38,6 +38,26 @@
       } catch (err) { showError(out, err.message); }
     });
     syncSeer();
+  }
+
+  // ---------------- ขนาดสายไฟ ----------------
+  function mountWire(form) {
+    var out = form.querySelector('[data-result]');
+    var $ = function (name) { return form.querySelector('[data-wire-' + name + ']'); };
+    $('phase').addEventListener('change', function () { $('volts').value = String(E.DEFAULT_VOLTS[$('phase').value]); });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      try {
+        var r = E.wireSize({ watts: E.num($('watts').value), phase: Number($('phase').value), volts: E.num($('volts').value),
+          pf: E.num($('pf').value), group: Number($('group').value), core: $('core').value });
+        out.innerHTML = r.over
+          ? '<p class="sci-error" role="alert">' + esc(r.message) + '</p>' + stepsHtml(r.steps)
+          : '<p class="answer"><strong>สาย ' + esc(r.sizeText) + ' · เบรกเกอร์ ' + esc(r.breaker) + ' A</strong></p>' +
+            '<dl class="sci-rows"><dt>กระแสใช้งาน</dt><dd>' + esc(r.ampsText) + '</dd><dt>สายรับกระแสได้</dt><dd>' + esc(r.iz) + ' A</dd></dl>' + stepsHtml(r.steps) +
+            '<p class="field-note">เป็นค่าเบื้องต้นจากตาราง ให้ช่างไฟตรวจหน้างานก่อนติดตั้งทุกครั้ง</p>';
+        out.hidden = false;
+      } catch (err) { showError(out, err.message); }
+    });
   }
 
   // ---------------- ค่าสีตัวต้านทาน ----------------
@@ -102,6 +122,7 @@
   function mountAll() {
     Array.prototype.forEach.call(document.querySelectorAll('[data-ac-tool]'), mountAc);
     Array.prototype.forEach.call(document.querySelectorAll('[data-resistor-tool]'), mountResistor);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-wire-tool]'), mountWire);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountAll); else mountAll();
 })();

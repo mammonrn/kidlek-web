@@ -1,4 +1,4 @@
-/* เครื่องมือไฟฟ้า (14 Dec 2026): แอร์กินไฟกี่วัตต์ และค่าสีตัวต้านทาน · ใช้ได้ทั้งเบราว์เซอร์ (window.ElecTools) และ Node (qa-elec.js)
+/* เครื่องมือไฟฟ้า (14-15 Dec 2026): แอร์กินไฟกี่วัตต์ ค่าสีตัวต้านทาน และขนาดสายไฟ · ใช้ได้ทั้งเบราว์เซอร์ (window.ElecTools) และ Node (qa-elec.js)
  * แหล่งข้อมูล
  *  - SEER ขั้นต่ำฉลากเบอร์ 5: เอกสาร "เครื่องปรับอากาศเบอร์ 5" ของ กฟผ. (labelno5.egat.co.th, 02_brief_ac.pdf, ฉลากเบอร์ 5 ห้าดาว เริ่ม 1 ม.ค. 2567)
  *    กำลังไฟฟ้า (kW) = BTU/ชม. ÷ (SEER × 1,000)
@@ -148,11 +148,94 @@
     if (tcr !== null) steps.push('สัมประสิทธิ์อุณหภูมิ ' + names[roles.indexOf('tcr')] + ' = ' + tcr + ' ppm/K');
     return { ohms: ohms, text: ohmText(ohms), tol: tol, tolText: pctText(tol), min: ohmText(lo, ohms), max: ohmText(hi, ohms), tcr: tcr, steps: steps };
   }
+  // ---------------- ขนาดสายไฟ ----------------
+  // ตารางที่ 5-20 มาตรฐานการติดตั้งทางไฟฟ้าสำหรับประเทศไทย พ.ศ. 2556 (วสท.) สายทองแดงหุ้มฉนวนพีวีซี 0.6/1 kV
+  // อุณหภูมิตัวนำ 70 °C อุณหภูมิโดยรอบ 40 °C เดินในช่องเดินสายในอากาศ
+  // ใส่เฉพาะค่าที่ตรงกันใน 2 แหล่ง (Poom 15 Dec 2026):
+  //  1) Bangkok Cable คู่มือการออกแบบและติดตั้งระบบไฟฟ้า บทที่ 7 ตารางที่ 5-20 หน้า 159
+  //  2) มทร.ล้านนา เอกสารบทที่ 5 (ลือชัย ทองนิล) สไลด์ 29 และ 45 ตารางที่ 5-20 (บางส่วน) ขนาด 1, 1.5, 2.5 ตร.มม.
+  //     https://blog.rmutl.ac.th/montri/assets/บทที่-5--rev1-ลือชัย.pdf (สำเนา Web Archive 17 Jul 2024)
+  // ขนาดที่มีแหล่งเดียว (4 ตร.มม. ขึ้นไป) และตารางที่ 5-22 (เดินลอยบนลูกถ้วย) ไม่ใส่ เพราะหาแหล่งที่สองไม่ได้
+  // คอลัมน์: กลุ่มที่ 1-2 × ตัวนำกระแส 2-3 เส้น × แกนเดียว/หลายแกน (ลำดับเดียวกับตารางต้นฉบับ)
+  var WIRE_COLS = [
+    { group: 1, conductors: 2, core: 'single' }, { group: 1, conductors: 2, core: 'multi' },
+    { group: 1, conductors: 3, core: 'single' }, { group: 1, conductors: 3, core: 'multi' },
+    { group: 2, conductors: 2, core: 'single' }, { group: 2, conductors: 2, core: 'multi' },
+    { group: 2, conductors: 3, core: 'single' }, { group: 2, conductors: 3, core: 'multi' }
+  ];
+  var WIRE_5_20 = [
+    { size: 1, amps: [10, 10, 9, 9, 12, 11, 10, 10] },
+    { size: 1.5, amps: [13, 12, 12, 11, 15, 14, 13, 13] },
+    { size: 2.5, amps: [17, 16, 16, 15, 21, 20, 18, 17] }
+  ];
+  // พิกัดกระแสเบรกเกอร์ลูกย่อยที่หน้านี้เลือกใช้ (ค่าพิกัดตาม IEC 60898-1)
+  var BREAKERS = [6, 10, 16, 20, 25, 32, 40, 50, 63];
+  var DEFAULT_VOLTS = { 1: 230, 3: 400 }; // การไฟฟ้านครหลวง: ไฟบ้าน 230 V ระบบ 3 เฟส 230/400 V
+  var GROUP_TEXT = { 1: 'กลุ่มที่ 1 ร้อยท่อที่มีฉนวนความร้อนล้อมรอบ', 2: 'กลุ่มที่ 2 ร้อยท่อเดินเกาะผนัง' };
+  var CORE_TEXT = { single: 'สายแกนเดียว', multi: 'สายหลายแกน' };
+
+  function wireCol(group, conductors, core) {
+    for (var i = 0; i < WIRE_COLS.length; i++) {
+      var c = WIRE_COLS[i];
+      if (c.group === group && c.conductors === conductors && c.core === core) return i;
+    }
+    return -1;
+  }
+  function sizeText(x) { return trim(x, 1) + ' ตร.มม.'; }
+  function ampText(x) { return trim(x, 2) + ' A'; }
+
+  /** o = { watts, phase: 1|3, volts, pf, group: 1|2, core: 'single'|'multi' } */
+  function wireSize(o) {
+    var watts = o.watts, volts = o.volts, pf = o.pf, phase = Number(o.phase), group = Number(o.group);
+    if (typeof watts !== 'number' || typeof volts !== 'number' || typeof pf !== 'number' || isNaN(watts) || isNaN(volts) || isNaN(pf)) throw new Error('กรุณากรอกกำลังไฟ แรงดัน และตัวประกอบกำลังเป็นตัวเลข');
+    if (!(watts > 0)) throw new Error('กำลังไฟต้องมากกว่า 0 วัตต์');
+    if (!(volts > 0)) throw new Error('แรงดันต้องมากกว่า 0 โวลต์');
+    if (!(pf > 0 && pf <= 1)) throw new Error('ตัวประกอบกำลัง (PF) ต้องมากกว่า 0 และไม่เกิน 1');
+    if (phase !== 1 && phase !== 3) throw new Error('เลือกระบบไฟ 1 เฟสหรือ 3 เฟส');
+    var conductors = phase === 1 ? 2 : 3;
+    var col = wireCol(group, conductors, o.core);
+    if (col < 0) throw new Error('เลือกวิธีเดินสายและชนิดสายจากรายการ');
+    var amps = phase === 1 ? watts / (volts * pf) : watts / (Math.sqrt(3) * volts * pf);
+    var shown = Math.round(amps * 100) / 100;
+    var eq = shown === amps ? '=' : '≈';
+    var steps = [phase === 1
+      ? 'กระแส I = P ÷ (V × PF) = ' + trim(watts, 2) + ' ÷ (' + trim(volts, 2) + ' × ' + trim(pf, 3) + ') ' + eq + ' ' + ampText(shown)
+      : 'กระแส I = P ÷ (√3 × V × PF) = ' + trim(watts, 2) + ' ÷ (1.732 × ' + trim(volts, 2) + ' × ' + trim(pf, 3) + ') ' + eq + ' ' + ampText(shown)];
+    var where = 'ตารางที่ 5-20 ' + GROUP_TEXT[group] + ' ตัวนำกระแส ' + conductors + ' เส้น ' + CORE_TEXT[o.core];
+    var tried = [], pick = null, wireOk = false;
+    for (var i = 0; i < WIRE_5_20.length; i++) {
+      var r = WIRE_5_20[i], iz = r.amps[col];
+      if (iz < amps) { tried.push(sizeText(r.size) + ' รับได้ ' + iz + ' A น้อยกว่ากระแส'); continue; }
+      wireOk = true;
+      var br = null;
+      for (var k = 0; k < BREAKERS.length; k++) if (BREAKERS[k] >= amps) { br = BREAKERS[k]; break; }
+      if (br === null || br > iz) { tried.push(sizeText(r.size) + ' รับได้ ' + iz + ' A แต่ไม่มีเบรกเกอร์ขนาดระหว่าง ' + ampText(shown) + ' ถึง ' + iz + ' A'); continue; }
+      pick = { size: r.size, iz: iz, breaker: br };
+      break;
+    }
+    steps.push(where + (tried.length ? ': ' + tried.join(' · ') : ''));
+    var maxIz = WIRE_5_20[WIRE_5_20.length - 1].amps[col];
+    if (!pick && wireOk) {
+      steps.push('สาย 2.5 ตร.มม. รับได้ ' + maxIz + ' A ไม่น้อยกว่ากระแส แต่ไม่มีเบรกเกอร์ขนาดมาตรฐานที่อยู่ระหว่าง ' + ampText(shown) + ' ถึง ' + maxIz + ' A');
+      return { amps: amps, ampsText: ampText(shown), over: true, noBreaker: true, maxIz: maxIz, steps: steps,
+        message: 'กระแส ' + ampText(shown) + ' ใกล้ขนาดกระแสของสายมากจนไม่มีเบรกเกอร์ขนาดมาตรฐานที่ใช้คู่กันได้ ให้ช่างไฟเลือกสายที่ใหญ่ขึ้นจากตารางที่ 5-20 ฉบับเต็มของวิศวกรรมสถานแห่งประเทศไทย หรือแยกวงจร' };
+    }
+    if (!pick) {
+      steps.push('สายที่หน้านี้มีข้อมูลยืนยัน 2 แหล่งใหญ่สุดคือ 2.5 ตร.มม. รับได้ ' + maxIz + ' A ในวิธีเดินสายนี้ ไม่พอสำหรับวงจรนี้');
+      return { amps: amps, ampsText: ampText(shown), over: true, maxIz: maxIz, steps: steps,
+        message: 'กระแส ' + ampText(shown) + ' เกินขนาดกระแสของสาย 2.5 ตร.มม. ในวิธีเดินสายนี้ (' + maxIz + ' A) ซึ่งเป็นขนาดใหญ่สุดที่หน้านี้มีข้อมูล ให้ช่างไฟเลือกขนาดสายจากตารางที่ 5-20 ฉบับเต็มของวิศวกรรมสถานแห่งประเทศไทย หรือแยกวงจร' };
+    }
+    steps.push('ขนาดสาย ' + sizeText(pick.size) + ' รับกระแสได้ ' + pick.iz + ' A ซึ่งไม่น้อยกว่ากระแสใช้งาน ' + ampText(shown));
+    steps.push('เบรกเกอร์ต้องไม่น้อยกว่ากระแสใช้งานและไม่เกินขนาดกระแสของสาย ' + ampText(shown) + ' ≤ ' + pick.breaker + ' A ≤ ' + pick.iz + ' A จึงใช้เบรกเกอร์ ' + pick.breaker + ' A');
+    return { amps: amps, ampsText: ampText(shown), over: false, size: pick.size, sizeText: sizeText(pick.size), iz: pick.iz, breaker: pick.breaker, steps: steps };
+  }
+
   function sup(n) { return String(n).replace(/\d/g, function (d) { return '⁰¹²³⁴⁵⁶⁷⁸⁹'.charAt(Number(d)); }); }
 
   return {
     num: num, fixed: fixed, trim: trim,
     SEER_LABEL5: SEER_LABEL5, AC_SIZES: AC_SIZES, DEFAULT_RATE: DEFAULT_RATE, label5Seer: label5Seer, acPower: acPower,
-    COLORS: COLORS, BY_ID: BY_ID, layout: layout, choices: choices, resistor: resistor, ohmText: ohmText
+    COLORS: COLORS, BY_ID: BY_ID, layout: layout, choices: choices, resistor: resistor, ohmText: ohmText,
+    WIRE_COLS: WIRE_COLS, WIRE_5_20: WIRE_5_20, BREAKERS: BREAKERS, DEFAULT_VOLTS: DEFAULT_VOLTS, GROUP_TEXT: GROUP_TEXT, CORE_TEXT: CORE_TEXT, wireCol: wireCol, wireSize: wireSize
   };
 });
