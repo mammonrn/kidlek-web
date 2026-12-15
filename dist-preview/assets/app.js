@@ -47,7 +47,8 @@
 
   function stepsHtml(list){return list&&list.length?'<ol class="steps">'+list.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol>':'';}
   function cta(){
-    $$('[data-app-cta]').forEach(n=>{if(!app.playUrl||n.querySelector('a'))return;const a=document.createElement('a');a.className='button primary';const page=document.body.dataset.campaign||'home';a.href=app.playUrl+'&referrer=utm_source%3Dkidlek%26utm_medium%3Dweb%26utm_campaign%3D'+encodeURIComponent(page);a.innerHTML='<span class="nw">ใช้บนมือถือแบบไม่ต้องต่อเน็ต</span> <span class="nw">ติดตั้ง MathCraft ฟรี</span>';n.appendChild(a);});
+    // แอปของช่องมาจาก page-apps.json (build ใส่ data-app) เติมลิงก์ Play เฉพาะแอปที่ production
+    $$('[data-app-cta]').forEach(n=>{const name=n.dataset.app,info=name&&cfg.banner&&cfg.banner.apps&&cfg.banner.apps[name];if(!info||info.status!=='production'||!info.playUrl||n.querySelector('a'))return;const a=document.createElement('a');a.className='button primary';const page=document.body.dataset.campaign||'home';a.href=info.playUrl+'&referrer=utm_source%3Dkidlek%26utm_medium%3Dweb%26utm_campaign%3D'+encodeURIComponent(page);a.innerHTML='<span class="nw">ใช้บนมือถือแบบไม่ต้องต่อเน็ต</span> <span class="nw">ติดตั้ง '+esc(name)+' ฟรี</span>';n.appendChild(a);});
   }
   // localStorage อาจถูกปิด (โหมดส่วนตัว/นโยบายเบราว์เซอร์) ทุกครั้งที่อ่านเขียนจึงห่อ try/catch แล้วทำงานต่อแบบไม่จำ
   const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v);}catch(_){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(_){}}};

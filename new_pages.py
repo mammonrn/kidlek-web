@@ -33,7 +33,7 @@ TYPE_NOTE=('<p class="field-note">ดูประเภทได้ในบิ�
            'บ้านที่มิเตอร์ใหญ่กว่า 5 แอมป์อยู่ประเภท 1.2</p>')
 
 JOIN='/ร่วมทดสอบ/'
-# แอปที่ยังไม่ production ห้ามลิงก์ Play: ส่งไปหน้าร่วมทดสอบแทน · None = ปุ่ม MathCraft เดิม (app.js เติมลิงก์ Play)
+# CTA เดิม (ก่อน 15 Dec 2026) ไม่ใช้แล้ว แอปของหน้าอยู่ใน page-apps.json
 CTA={'คำนวณ-tdee':'DailyCraft','คำนวณอายุ':'DailyCraft','กฎของโอห์ม':'SciCraft','คำนวณเกรด':None,'คำนวณค่าไฟ':'DailyCraft','ส่วนเบี่ยงเบนมาตรฐาน':None,'คำนวณค่าน้ำมัน':'DailyCraft','คำนวณ-btu-แอร์':'DailyCraft','คำนวณมวลโมเลกุล':'SciCraft','แอร์กินไฟกี่วัตต์':'DailyCraft','ค่าสีตัวต้านทาน':'SciCraft','ตารางธาตุ':'SciCraft','ตรีโกณมิติ':None,'ตัวเก็บประจุ':'SciCraft','วงจรอนุกรม-ขนาน':'SciCraft','ขนาดสายไฟ':'DailyCraft'}
 TOOL={'คำนวณ-tdee':'tdee','คำนวณอายุ':'age','กฎของโอห์ม':'ohm','คำนวณเกรด':'grade','คำนวณค่าไฟ':'electric','ส่วนเบี่ยงเบนมาตรฐาน':'sd','คำนวณค่าน้ำมัน':'fuel','คำนวณ-btu-แอร์':'btu','คำนวณมวลโมเลกุล':'molar','แอร์กินไฟกี่วัตต์':'acwatt','ค่าสีตัวต้านทาน':'resistor','ตารางธาตุ':'ptable','ตรีโกณมิติ':'trig','ตัวเก็บประจุ':'cap','วงจรอนุกรม-ขนาน':'circuit','ขนาดสายไฟ':'wire'}
 # ชุด P4: หน้าใหม่ใช้กล่อง data-p4 ที่ p4-ui.js เติมฟอร์มให้
@@ -205,9 +205,8 @@ def table(key,updated_year):
     return '<div class="table-wrap"><table>'+rows+'</table></div>'+extra
 
 def cta(slug):
-    app=CTA[slug]
-    if not app: return '<div class="app-cta" data-app-cta></div>'
-    return f'<div class="app-cta"><a class="button primary" href="{JOIN}"><span class="nw">แอป {app} กำลังเปิดทดสอบ</span> <span class="nw">ร่วมทดสอบฟรี</span></a></div>'
+    # แอปของหน้ามาจาก page-apps.json: build.py แทนช่องนี้ด้วยกล่องของแอปนั้น (หรือไม่มีกล่องถ้าไม่มีแอปที่มีฟีเจอร์นี้) 15 Dec 2026
+    return '<div class="app-cta" data-app-cta></div>'
 
 def opt(v,label,sel=False): return f'<option value="{v}"{" selected" if sel else ""}>{esc(label)}</option>'
 MONTHS=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม']

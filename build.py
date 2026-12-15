@@ -52,8 +52,9 @@ import unit_answers as UA  # unit pages: answer sentence, popular-query table, q
 for _slug,_p in NP.PAGES.items(): PAGES[_slug]=_p; DATA_KEY[_slug]=_p['tool']
 
 import hashlib
+import nav_menu as NM  # page-apps.json: หน้า → แอป แหล่งเดียว (เมนู สีหมวด กล่องในการ์ด แบนเนอร์) 15 Dec 2026
 import page_dates as PD
-ASSET_V=hashlib.sha1(b''.join((ROOT/f).read_bytes() for f in ('sci-tools.js','sci-ui.js','elec-tools.js','elec-ui.js','set3-tools.js','set3-ui.js','site.css','app.js','join.js','calc-core.js','site-config.json','build.py','manifest.webmanifest','data/pubchem-elements.json','bill-tools.js','bill-ui.js','data/elec-tariff.json','p2-tools.js','p2-ui.js','p2b-tools.js','p2b-ui.js','p4-tools.js','p4-ui.js','p4c-ui.js','data/oil-prices.json','data/elec-tariff.json'))).hexdigest()[:8]
+ASSET_V=hashlib.sha1(b''.join((ROOT/f).read_bytes() for f in ('sci-tools.js','sci-ui.js','elec-tools.js','elec-ui.js','set3-tools.js','set3-ui.js','site.css','app.js','join.js','calc-core.js','site-config.json','build.py','manifest.webmanifest','data/pubchem-elements.json','bill-tools.js','bill-ui.js','data/elec-tariff.json','p2-tools.js','p2-ui.js','p2b-tools.js','p2b-ui.js','p4-tools.js','p4-ui.js','p4c-ui.js','data/oil-prices.json','data/elec-tariff.json','menu.js','page-apps.json','nav_menu.py'))).hexdigest()[:8]
 def esc(x): return html.escape(str(x), quote=True)
 def canon(path): return 'https://'+HOST+(quote(path,safe='/') if path else '/')
 def rel(depth,asset): return ('../'*depth)+asset
@@ -159,17 +160,7 @@ def render(key,path,depth,mode):
     data_key=DATA_KEY[path]
     robots='' if mode=='live' else '<meta name="robots" content="noindex">'
     prefix=rel(depth,'assets/')
-    nav_pages=[('', 'คิดเลข'),('เครื่องคิดเลขวิทยาศาสตร์','วิทยาศาสตร์'),('ถอด-vat','VAT'),('คิดเปอร์เซ็นต์','เปอร์เซ็นต์'),('แปลงหน่วย','แปลงหน่วย'),('แก้สมการ','แก้สมการ'),('แปลงเลขฐาน','เลขฐาน'),('ครน-หรม','ครน-หรม'),('เครื่องคิดเลขเศษส่วน','เศษส่วน'),('แอป','แอป'),('นิ้ว-เป็น-เซนติเมตร','นิ้วเป็นเซนติเมตร'),('ไร่-งาน-ตารางวา','ไร่ งาน ตารางวา')]+NP.NAV
-    def nav_link(item,group):
-        slug,label=item
-        href='/'+slug+'/' if slug else '/'
-        current=' aria-current="page"' if slug==key else ''
-        return f'<a class="{group}-link" href="{esc(href)}"{current}>{esc(label)}</a>'
-    primary=''.join(nav_link(item,'nav-primary') for item in nav_pages[:5])
-    more=''.join(nav_link(item,'nav-more') for item in nav_pages[5:])
-    mobile=''.join(nav_link(item,'nav-mobile') for item in nav_pages)
-    more_cur=' has-current' if key in [x[0] for x in nav_pages[5:]] else ''
-    nav=f'<nav class="nav" aria-label="เมนูหลัก"><div class="nav-primary-list">{primary}</div><details class="nav-more{more_cur}"><summary>เครื่องมือทั้งหมด</summary><div class="nav-more-list">{more}</div></details><details class="nav-mobile"><summary>เมนู</summary><div class="nav-mobile-list">{mobile}</div></details></nav>'
+    nav=NM.menu_html(key)
     faqs=faq_data(data_key)
     faq_schema=[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':faq_text(a)}} for q,a in faqs]
     schema={'@context':'https://schema.org','@graph':[{'@type':'WebSite','name':SITE,'alternateName':['คิดเลข.com','kidlek'],'inLanguage':'th','url':'https://'+HOST+'/'},{'@type':'Organization','name':SITE,'url':'https://'+HOST+'/'},{'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':1,'name':SITE,'item':'https://'+HOST+'/'}]+([{'@type':'ListItem','position':2,'name':p['h1'],'item':c}] if path else [])},{'@type':'FAQPage','mainEntity':faq_schema},({'@type':'MobileApplication','name':APP['name'],'operatingSystem':'Android','applicationCategory':'EducationalApplication','url':APP['playUrl'],'offers':{'@type':'Offer','price':'0','priceCurrency':'THB'}} if data_key=='app' else {'@type':'WebApplication','name':p['h1'],'url':c,'inLanguage':'th','applicationCategory':'UtilitiesApplication','operatingSystem':'Any','offers':{'@type':'Offer','price':'0','priceCurrency':'THB'}})]}
@@ -209,7 +200,8 @@ def render(key,path,depth,mode):
     article=f'''<article class="content">{popular}<section><h2>{h_use}</h2><p>{esc(p['intro'])}</p><p>{esc(p['detail'])}</p>{use_html}<div class="examples">{ex_html}</div></section><section><h2>{h_table}</h2>{table_html(data_key)}</section>{all_tools}<section><h2>{esc(h_faq)}</h2>{faq_html}</section><section><h2>เครื่องมือที่เกี่ยวข้อง</h2><ul class="tool-links">{tools}</ul><p class="updated">{upd_label}</p></section>{see_also}</article>'''
     app_desc=esc(p['desc'])
     markup=('<section class="tool-card app-card"><h2>ติดตั้ง MathCraft</h2><p>'+app_desc+'</p><div class="app-cta" data-app-cta></div></section>') if data_key=='app' else tool_markup(data_key,depth)
-    return f'''<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(p['title'])}</title><meta name="description" content="{esc(p['desc'])}">{robots}<link rel="canonical" href="{c}"><link rel="icon" href="{prefix}favicon.svg"><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="{prefix}site.css?v={ASSET_V}"><meta property="og:title" content="{esc(p['title'])}"><meta property="og:description" content="{esc(p['desc'])}"><meta property="og:url" content="{c}"><meta property="og:type" content="website"><script type="application/ld+json">{json.dumps(schema,ensure_ascii=False,separators=(',',':'))}</script><script src="{prefix}config.js?v={ASSET_V}"></script><script src="{prefix}calc-core.js?v={ASSET_V}"></script><script defer src="{prefix}app.js?v={ASSET_V}"></script>{(f'<script defer src="{prefix}sci-tools.js?v={ASSET_V}"></script><script defer src="{prefix}sci-ui.js?v={ASSET_V}"></script>' if p['tool'] in SCI_TOOLS else '')}{(f'<script defer src="{prefix}tariff-data.js?v={ASSET_V}"></script><script defer src="{prefix}bill-tools.js?v={ASSET_V}"></script><script defer src="{prefix}bill-ui.js?v={ASSET_V}"></script>' if p['tool'] in ('electric','acwatt') else '')}{(f'<script defer src="{prefix}p2-tools.js?v={ASSET_V}"></script><script defer src="{prefix}p2-ui.js?v={ASSET_V}"></script>' if p['tool'] in ('electric','unit','gcd','percent','thai-area','sd','fuel','trig') else '')}{(f'<script defer src="{prefix}p2b-tools.js?v={ASSET_V}"></script><script defer src="{prefix}p2b-ui.js?v={ASSET_V}"></script>' if p['tool'] in ('scientific','equation','fraction','resistor','molar') else '')}{(f'<script defer src="{prefix}p4-tools.js?v={ASSET_V}"></script><script defer src="{prefix}p4-ui.js?v={ASSET_V}"></script>' if p['tool'] in P4_TOOLS else '')}{(f'<script defer src="{prefix}oil-data.js?v={ASSET_V}"></script>' if p['tool']=='fuel' else '')}{(f'<script defer src="{prefix}elec-tools.js?v={ASSET_V}"></script><script defer src="{prefix}elec-ui.js?v={ASSET_V}"></script>' if p['tool'] in ELEC_TOOLS else '')}{(f'<script defer src="{prefix}set3-tools.js?v={ASSET_V}"></script>'+(f'<script defer src="{prefix}pt-data.js?v={ASSET_V}"></script>' if p['tool']=='ptable' else '')+f'<script defer src="{prefix}set3-ui.js?v={ASSET_V}"></script>' if p['tool'] in SET3_TOOLS else '')}{(f'<script defer src="{prefix}p4c-ui.js?v={ASSET_V}"></script>' if p['tool'] in P4C_TOOLS else '')}</head><body data-tool="{p['tool']}" data-page="{key}" data-campaign="{key or 'home'}"><header class="site-header"><div class="header-inner"><a class="brand" href="/"><b>คิด</b>เลข</a>{nav}</div></header><main><div class="container hero"><div class="crumb"><a href="/">หน้าแรก</a>{(' <span>›</span> '+esc(p['h1'])) if path else ''}</div><h1>{esc(p['h1'])}</h1>{hero_answer}<p class="lede">{esc(p['desc'])}</p></div><div class="container page-layout"><aside class="tool-column">{markup}</aside>{article}</div></main><footer class="site-footer"><div class="container">คิดเลข · เครื่องมือคำนวณภาษาไทยที่ใช้ได้ทันที · MathCraft · <a href="/ร่วมทดสอบ/">ร่วมทดสอบแอปใหม่</a></div></footer></body></html>'''
+    markup=markup.replace(CTA_SLOT,cta_html(key))  # กล่องในการ์ดชี้แอปเดียวกับแบนเนอร์ (page-apps.json)
+    return f'''<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(p['title'])}</title><meta name="description" content="{esc(p['desc'])}">{robots}<link rel="canonical" href="{c}"><link rel="icon" href="{prefix}favicon.svg"><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="{prefix}site.css?v={ASSET_V}"><meta property="og:title" content="{esc(p['title'])}"><meta property="og:description" content="{esc(p['desc'])}"><meta property="og:url" content="{c}"><meta property="og:type" content="website"><script type="application/ld+json">{json.dumps(schema,ensure_ascii=False,separators=(',',':'))}</script><script src="{prefix}config.js?v={ASSET_V}"></script><script src="{prefix}calc-core.js?v={ASSET_V}"></script><script defer src="{prefix}app.js?v={ASSET_V}"></script><script defer src="{prefix}menu.js?v={ASSET_V}"></script>{(f'<script defer src="{prefix}sci-tools.js?v={ASSET_V}"></script><script defer src="{prefix}sci-ui.js?v={ASSET_V}"></script>' if p['tool'] in SCI_TOOLS else '')}{(f'<script defer src="{prefix}tariff-data.js?v={ASSET_V}"></script><script defer src="{prefix}bill-tools.js?v={ASSET_V}"></script><script defer src="{prefix}bill-ui.js?v={ASSET_V}"></script>' if p['tool'] in ('electric','acwatt') else '')}{(f'<script defer src="{prefix}p2-tools.js?v={ASSET_V}"></script><script defer src="{prefix}p2-ui.js?v={ASSET_V}"></script>' if p['tool'] in ('electric','unit','gcd','percent','thai-area','sd','fuel','trig') else '')}{(f'<script defer src="{prefix}p2b-tools.js?v={ASSET_V}"></script><script defer src="{prefix}p2b-ui.js?v={ASSET_V}"></script>' if p['tool'] in ('scientific','equation','fraction','resistor','molar') else '')}{(f'<script defer src="{prefix}p4-tools.js?v={ASSET_V}"></script><script defer src="{prefix}p4-ui.js?v={ASSET_V}"></script>' if p['tool'] in P4_TOOLS else '')}{(f'<script defer src="{prefix}oil-data.js?v={ASSET_V}"></script>' if p['tool']=='fuel' else '')}{(f'<script defer src="{prefix}elec-tools.js?v={ASSET_V}"></script><script defer src="{prefix}elec-ui.js?v={ASSET_V}"></script>' if p['tool'] in ELEC_TOOLS else '')}{(f'<script defer src="{prefix}set3-tools.js?v={ASSET_V}"></script>'+(f'<script defer src="{prefix}pt-data.js?v={ASSET_V}"></script>' if p['tool']=='ptable' else '')+f'<script defer src="{prefix}set3-ui.js?v={ASSET_V}"></script>' if p['tool'] in SET3_TOOLS else '')}{(f'<script defer src="{prefix}p4c-ui.js?v={ASSET_V}"></script>' if p['tool'] in P4C_TOOLS else '')}</head><body data-tool="{p['tool']}" data-page="{key}" data-campaign="{key or 'home'}"><header class="site-header"><div class="header-inner"><a class="brand" href="/"><b>คิด</b>เลข</a>{nav}</div></header><main><div class="container hero"><div class="crumb"><a href="/">หน้าแรก</a>{(' <span>›</span> '+esc(p['h1'])) if path else ''}</div><h1>{esc(p['h1'])}</h1>{hero_answer}<p class="lede">{esc(p['desc'])}</p></div><div class="container page-layout"><aside class="tool-column">{markup}</aside>{article}</div></main><footer class="site-footer"><div class="container">คิดเลข · เครื่องมือคำนวณภาษาไทยที่ใช้ได้ทันที · MathCraft · <a href="/ร่วมทดสอบ/">ร่วมทดสอบแอปใหม่</a></div></footer></body></html>'''
 
 JOIN_SLUG='ร่วมทดสอบ'
 JOIN_GROUP='https://groups.google.com/g/craft-apps-testers'
@@ -232,8 +224,14 @@ def render_join(mode):
 
 SCI_SECTION=('<section class="tool-card sci-tools"><h2>ฟิสิกส์ เคมี และจำนวนเชิงซ้อน</h2>'
   '<p class="field-note">สูตรและการแสดงผลชุดเดียวกับแอป SciCraft ตัวเลขนัยสำคัญ 6 หลัก ค่าคงที่ CODATA 2022</p>'
-  '<div data-sci-tools></div><noscript><p class="field-note">เครื่องมือนี้ต้องเปิด JavaScript</p></noscript>'
-  '<div class="app-cta"><a class="button primary" href="/ร่วมทดสอบ/"><span class="nw">แอป SciCraft กำลังเปิดทดสอบ</span> <span class="nw">ร่วมทดสอบฟรี</span></a></div></section>')
+  '<div data-sci-tools></div><noscript><p class="field-note">เครื่องมือนี้ต้องเปิด JavaScript</p></noscript></section>')
+CTA_SLOT='<div class="app-cta" data-app-cta></div>'
+def cta_html(slug):
+    """กล่องชวนติดตั้งในการ์ด จาก page-apps.json: production = ช่องที่ app.js เติมลิงก์ Play · testing = ลิงก์ร่วมทดสอบ · ไม่มีแอป = ไม่มีกล่อง"""
+    app=NM.page_app(slug)
+    if not app: return ''
+    if NM.MENU['apps'][app]['status']=='production': return f'<div class="app-cta" data-app-cta data-app="{esc(app)}"></div>'
+    return f'<div class="app-cta" data-app="{esc(app)}"><a class="button primary" href="/ร่วมทดสอบ/"><span class="nw">แอป {esc(app)} กำลังเปิดทดสอบ</span> <span class="nw">ร่วมทดสอบฟรี</span></a></div>'
 SCI_TOOLS={'scientific','molar','ptable','balance','mole'}
 P4C_TOOLS=('cap','ohm','resistor','electric','equation','base','sd','trig','inch','tdee','basic','fuel')  # กลุ่ม ค เพิ่มการ์ดในหน้าเดิม
 P4_TOOLS=('molar','vector','matrix','kinematics','sequence','decibel','balance','log','mole','momentum')  # ptable ใช้ ATOMIC_WEIGHTS จาก sci-tools.js
@@ -242,7 +240,7 @@ SET3_TOOLS={'ptable','trig','cap','circuit'}
 
 def write_assets(out,mode):
     (out/'assets').mkdir(parents=True,exist_ok=True)
-    for f in ['calc-core.js','app.js','join.js','sci-tools.js','sci-ui.js','elec-tools.js','elec-ui.js','set3-tools.js','set3-ui.js','bill-tools.js','bill-ui.js','p2-tools.js','p2-ui.js','p2b-tools.js','p2b-ui.js','p4-tools.js','p4-ui.js','p4c-ui.js','site.css','favicon.svg','icon-mathcraft-96.png','icon-scicraft-96.png','icon-dailycraft-96.png','icon-mathcraft-192.png','icon-mathcraft-512.png']:
+    for f in ['calc-core.js','app.js','menu.js','join.js','sci-tools.js','sci-ui.js','elec-tools.js','elec-ui.js','set3-tools.js','set3-ui.js','bill-tools.js','bill-ui.js','p2-tools.js','p2-ui.js','p2b-tools.js','p2b-ui.js','p4-tools.js','p4-ui.js','p4c-ui.js','site.css','favicon.svg','icon-mathcraft-96.png','icon-scicraft-96.png','icon-dailycraft-96.png','icon-mathcraft-192.png','icon-mathcraft-512.png']:
         shutil.copy(ROOT/f,out/'assets'/f)
     PC=json.loads((ROOT/'data'/'pubchem-elements.json').read_text(encoding='utf-8'))  # ตารางธาตุ: ข้อมูลรายธาตุจาก PubChem ตามไฟล์ทุกช่อง
     TF=json.loads((ROOT/'data'/'elec-tariff.json').read_text(encoding='utf-8'))
@@ -251,12 +249,14 @@ def write_assets(out,mode):
     _FO.write_js(json.loads(_OILF.read_text(encoding='utf-8')) if _OILF.exists() else None, out/'assets'/'oil-data.js')
     (out/'assets'/'pt-data.js').write_text('/* '+PC['source']+' '+PC['url']+' ดึงเมื่อ '+PC['retrieved']+' */\nwindow.PtData='+json.dumps(PC,ensure_ascii=False,separators=(',',':'))+';\n',encoding='utf-8')
     shutil.copy(ROOT/'manifest.webmanifest',out/'manifest.webmanifest')  # related_applications → MathCraft on Play (12 Dec 2026)
-    (out/'assets'/'config.js').write_text('window.KIDLEK_CONFIG='+json.dumps({**CFG,'mode':mode},ensure_ascii=False,separators=(',',':'))+';',encoding='utf-8')
+    (out/'assets'/'config.js').write_text('window.KIDLEK_CONFIG='+json.dumps({**CFG,'banner':BANNER,'mode':mode},ensure_ascii=False,separators=(',',':'))+';',encoding='utf-8')
     (out/'CNAME').write_text(HOST,encoding='utf-8')
     urls=[(canon('/'+k+'/' if k else ''),PAGE_DATE[k]) for k in PAGES]+[(canon('/'+JOIN_SLUG+'/'),PAGE_DATE[JOIN_SLUG])]
     (out/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{u}</loc><lastmod>{d}</lastmod></url>' for u,d in urls)+'</urlset>',encoding='utf-8')
     (out/'robots.txt').write_text('User-agent: *\nAllow: /\nUser-agent: GPTBot\nAllow: /\nUser-agent: OAI-SearchBot\nAllow: /\nUser-agent: OAI-AdsBot\nAllow: /\nUser-agent: ChatGPT-User\nAllow: /\nUser-agent: ClaudeBot\nAllow: /\nUser-agent: Claude-SearchBot\nAllow: /\nUser-agent: Google-Extended\nAllow: /\nUser-agent: PerplexityBot\nAllow: /\nSitemap: https://'+HOST+'/sitemap.xml\n',encoding='utf-8')
 
+NM.check(list(PAGES))  # ทุกหน้าอยู่ในเมนูครบ ไม่ขาดไม่เกิน
+BANNER={**CFG['banner'],'apps':{n:{k:v for k,v in a.items() if k in ('status','playUrl','icon')} for n,a in NM.MENU['apps'].items()},'pages':{p['slug']:p['app'] for p in NM.all_pages() if p['app']}}
 # วันที่อัปเดตของแต่ละหน้า = วันที่เนื้อหาหน้านั้นเปลี่ยนจริง (page_dates.py · Poom 15 Dec 2026)
 DATES=PD.Dates()
 PAGE_DATE={k:DATES.date_for(k,render(k,k,0 if not k else 1,'live')) for k in PAGES}

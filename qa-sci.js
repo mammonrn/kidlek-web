@@ -27,7 +27,11 @@ module.exports=function(ok,live,fileFor){
       assert.ok(r.steps.length>0,c.id+' '+JSON.stringify(c.raw));const shown=r.rows.map(x=>x.unit?x.value+' '+x.unit:x.value);
       for(const st of r.steps){const m=st.match(/(?:=|≈) ([^=≈]+)$/);assert.ok(m&&shown.some(v=>v===m[1].trim()||v.endsWith('= '+m[1].trim())),c.id+' | '+st+' | '+shown.join(' ; '));assert.ok(!/[.]$/.test(st),st);}}});
   ok('หน้าเครื่องคิดเลขวิทยาศาสตร์มีเครื่องมือ SciCraft ปุ่มร่วมทดสอบ และโหลดสคริปต์',()=>{const h=fs.readFileSync(fileFor(live,'เครื่องคิดเลขวิทยาศาสตร์'),'utf8');
-    for(const x of ['data-sci-tools','sci-tools.js?v=','sci-ui.js?v=','href="/ร่วมทดสอบ/"','แอป SciCraft'])assert.ok(h.includes(x),x);});
+    // แอปของหน้านี้มาจาก page-apps.json (15 Dec 2026) กล่องในการ์ดกับแบนเนอร์ต้องชี้แอปเดียวกัน
+    const {entries,apps,getBanner}=require('./qa-menu.js'),slug='เครื่องคิดเลขวิทยาศาสตร์',p=entries.find(x=>x.slug===slug);
+    assert.ok(p&&p.app,slug);assert.strictEqual(getBanner(live).pages[slug],p.app,slug);
+    for(const x of ['data-sci-tools','sci-tools.js?v=','sci-ui.js?v=',`data-app="${p.app}"`])assert.ok(h.includes(x),x);
+    if(apps[p.app].status==='testing'){assert.ok(h.includes('href="/ร่วมทดสอบ/"'),slug);assert.ok(h.includes('แอป '+p.app),slug);}else assert.ok(h.includes('data-app-cta'),slug);});
   ok('หน้าคำนวณมวลโมเลกุล: ตารางตรงกับ sci-tools.js, FAQ ≥3 ทั้งบนหน้าและ JSON-LD, อยู่ใน sitemap',()=>{
     const slug='คำนวณมวลโมเลกุล',h=fs.readFileSync(fileFor(live,slug),'utf8');assert.ok(h.includes('data-sci-molar')&&h.includes('sci-ui.js?v='));
     const cells=[...h.matchAll(/data-molar-check="([^"]+)">([^<]+)</g)];assert.ok(cells.length>=10);

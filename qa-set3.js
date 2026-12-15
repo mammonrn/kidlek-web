@@ -309,8 +309,9 @@ module.exports = function (ok, live, fileFor) {
   });
   ok('หน้าใหม่ 4 หน้า: set3-tools.js/set3-ui.js ถูกคัดลอกไป assets, banner จับคู่แอปถูก, ไฟล์ UI ไม่ใช้ eval', () => {
     for (const f of ['set3-tools.js', 'set3-ui.js']) assert.ok(fs.existsSync(path.join(live, 'assets', f)), f);
-    const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'site-config.json'), 'utf8')).banner.pages;
-    assert.deepStrictEqual([cfg['ตารางธาตุ'], cfg['ตรีโกณมิติ'], cfg['ตัวเก็บประจุ'], cfg['วงจรอนุกรม-ขนาน']], ['SciCraft', 'MathCraft', 'SciCraft', 'SciCraft']);
+    // 15 Dec 2026: banner มาจาก page-apps.json (ตารางธาตุ ตัวเก็บประจุ วงจร ไม่มีแอปที่มีฟีเจอร์นี้ = ไม่มีแบนเนอร์)
+    const { getBanner, expected } = require('./qa-menu.js');
+    assert.deepStrictEqual(getBanner(live).pages, expected);
     for (const s of ['ตารางธาตุ', 'ตรีโกณมิติ', 'ตัวเก็บประจุ', 'วงจรอนุกรม-ขนาน']) { const h = read(s); assert.ok(h.includes('<th>') && /<h1>[^<]+<\/h1>/.test(h), s); }
     for (const f of ['set3-tools.js', 'set3-ui.js']) { const src = fs.readFileSync(path.join(__dirname, f), 'utf8'); assert.ok(!/eval\(|new Function|document\.write/.test(src), f); }
   });
