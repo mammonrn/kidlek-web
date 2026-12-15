@@ -217,6 +217,7 @@ def markup(slug):
                 '<div data-ac-billfield hidden><p class="field-note">โหมดบิลจริงคิดค่าไฟส่วนที่เพิ่มขึ้นเพราะแอร์ คือบิลเมื่อมีแอร์ลบบิลเมื่อไม่มีแอร์ หน่วยไฟอื่นในบ้านดูได้จากบิลเดือนที่ไม่ได้เปิดแอร์</p>'+tariff_note()+'</div>'
                 '<div class="tool-actions"><button class="button primary" type="submit">คำนวณ</button></div>'
                 '<p class="field-note">SEER ตั้งต้นเป็นค่าต่ำสุดของฉลากเบอร์ 5 ที่การไฟฟ้าฝ่ายผลิตแห่งประเทศไทยใช้ตั้งแต่ 1 ม.ค. 2567 แอร์ที่ได้ดาวเพิ่มมี SEER สูงกว่านี้ ค่าไฟต่อหน่วยใช้ 4 บาทเท่ากับหน้าคำนวณค่าไฟ</p>'
+                '<p class="field-note" data-ac-source>ที่มาของค่า SEER: <a href="https://labelno5.egat.co.th/home/wp-content/uploads/2024/04/02_handbook_air_042024.pdf" rel="noopener">ข้อกำหนดโครงการฉลากประหยัดไฟฟ้าเบอร์ 5 เครื่องปรับอากาศ EGAT AC ED.4/11-2023 ของการไฟฟ้าฝ่ายผลิตแห่งประเทศไทย</a> ตารางที่ 6 (แอร์ธรรมดา Fixed Speed ไม่เกิน 27,296 BTU ต่ำสุด 13.17 และ 27,297 ถึง 40,944 BTU ต่ำสุด 12.56) และตารางที่ 7 (อินเวอร์เตอร์ ไม่เกิน 27,296 BTU ต่ำสุด 17.06 และ 27,297 ถึง 40,944 BTU ต่ำสุด 16.04)</p>'
                 '<div class="result" data-result hidden></div>'+cta(slug)+'</form>')
     if key=='ptable':
         return ('<section class="tool-card"><h2>ตารางธาตุ 118 ธาตุ</h2><div data-pt-tool data-elec-tool></div>'

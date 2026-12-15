@@ -309,11 +309,11 @@
     return s.slice(0,m.index)+'(-'+m[1]+')';
   }
   function expandAns(text,ans){
-    if(!/Ans/.test(text)) return text;
+    if(!/(?<![A-Za-z])Ans(?![A-Za-z])/.test(text)) return text;
     if(typeof ans==='bigint') ans=Number(ans);
     if(typeof ans!=='number'||!Number.isFinite(ans)) fail('ยังไม่มีคำตอบก่อนหน้าให้ใช้ Ans');
     const plain=Number(ans.toPrecision(15)).toLocaleString('en-US',{useGrouping:false,maximumFractionDigits:20});
-    return String(text).replace(/Ans/g,'('+plain+')');
+    return String(text).replace(/(?<![A-Za-z])Ans(?![A-Za-z])/g,'('+plain+')');
   }
   Object.assign(core,{toggleSign,expandAns});
   // ---- หัก ณ ที่จ่าย (15 Dec 2026) ฐานภาษีคือยอดก่อน VAT · ปัดครึ่งขึ้นทีละรายการ 2 ตำแหน่ง ----

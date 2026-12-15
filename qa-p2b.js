@@ -116,6 +116,26 @@ module.exports = function (ok, live, fileFor) {
     assert.deepStrictEqual(P.suggestCase('H2O', syms), { fixed: null, notes: [] });
   });
 
+  ok('ปิด P2-ข: แหล่งอ้าง SEER บนหน้าแอร์และใน FAQ ตรงกับตารางที่ 6/7 ของ กฟผ. และตรงกับค่าที่เครื่องคำนวณใช้', () => {
+    const h = fs.readFileSync(fileFor(live, 'แอร์กินไฟกี่วัตต์'), 'utf8');
+    const src = h.match(/<p class="field-note" data-ac-source>(.*?)<\/p>/);
+    assert.ok(src, 'ไม่พบย่อหน้าที่มา SEER');
+    assert.ok(/EGAT AC ED\.4\/11-2023/.test(src[1]) && /ตารางที่ 6/.test(src[1]) && /ตารางที่ 7/.test(src[1]) && /href="https:\/\/labelno5\.egat\.co\.th\//.test(src[1]));
+    for (const [type, btu] of [['fixed', 12000], ['fixed', 30000], ['inverter', 12000], ['inverter', 30000]]) {
+      const v = String(E.label5Seer(type, btu));
+      assert.ok(src[1].includes(v), type + ' ' + btu + ' SEER ' + v + ' ไม่อยู่ในที่มา');
+    }
+    const faq = [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => m[1]).join(' ');
+    assert.ok(/ED\.4\/11-2023/.test(faq) && /12\.56/.test(faq) && /16\.04/.test(faq), 'FAQ ไม่มีแหล่งอ้าง SEER');
+  });
+  ok('ปิด P2-ข: Ans แทนเฉพาะคำที่ยืนเดี่ยว', () => {
+    assert.strictEqual(C.expandAns('Answer', 3), 'Answer');
+    assert.strictEqual(C.expandAns('xAns', 3), 'xAns');
+    assert.strictEqual(C.expandAns('2Ans', 3), '2(3)');
+    assert.strictEqual(C.expandAns('Ans+1', 3), '(3)+1');
+    assert.strictEqual(String(C.evaluateExpression(C.expandAns('2Ans', 3)).value ?? C.evaluateExpression(C.expandAns('2Ans', 3))), '6');
+    assert.strictEqual(String(C.evaluateExpression(C.expandAns('Ans+1', 3)).value ?? C.evaluateExpression(C.expandAns('Ans+1', 3))), '4');
+  });
   ok('P2-ข: ข้อความใหม่ไม่จบประโยคด้วยจุด', () => {
     const txt = src('p2b-tools.js') + src('p2b-ui.js');
     const bad = (txt.match(/'[^'\n]*[฀-๿]\.'/g) || []);
