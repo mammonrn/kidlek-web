@@ -3,6 +3,10 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  # P4: ดึงราคาน้ำมันจาก API สนพ. ใหม่ทุกวัน 6:17 น. เวลาไทย (23:17 UTC) แล้ว deploy
+  schedule:
+    - cron: '17 23 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -22,6 +26,12 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+      - name: Refresh oil prices
+        # เฉพาะรอบตั้งเวลา/กดเอง · ดึงไม่ได้ = ใช้ราคาเดิมพร้อมวันที่ (หน้าเว็บเตือนเองเมื่อเก่าเกิน 3 วัน) และ deploy ต่อ
+        if: github.event_name != 'push'
+        continue-on-error: true
+        timeout-minutes: 3
+        run: python3 tools/fetch_oil.py --js dist-live/assets/oil-data.js
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site artifact

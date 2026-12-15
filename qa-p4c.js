@@ -62,4 +62,24 @@ module.exports = (ok, live, fileFor) => {
     const tariff = JSON.parse(fs.readFileSync('data/elec-tariff.json', 'utf8'));
     assert.ok(tariff.tou && tariff.tou.low.on === 5.7982 && tariff.tou.low.off === 2.6369 && tariff.tou.high.on === 5.1135);
   });
+  ok('P4 ปิดงาน: แปลงหน่วยช่องว่างไม่นับเป็น 0 ค่าใหญ่เกินบอกเหตุผล ราคาน้ำมันดึงไม่ได้ยังเขียน oil-data.js จากข้อมูลเดิม', () => {
+    const K = require('./calc-core.js'); const C = K.CalcCore || K;
+    for (const v of ['', '   ', null]) assert.throws(() => C.convertUnit(v, 'length', 'km', 'm'), /ช่องว่างไม่นับเป็นศูนย์/);
+    assert.throws(() => C.convertUnit('1e400', 'length', 'km', 'm'), /ใหญ่เกิน.*10³⁰⁸/);
+    assert.throws(() => C.convertUnit('1e306', 'length', 'km', 'mm'), /ใหญ่เกิน/);
+    assert.strictEqual(C.convertUnit('0', 'length', 'km', 'm'), 0);
+    assert.strictEqual(C.convertUnit('2.5', 'length', 'km', 'm'), 2500);
+    // fetch_oil: API ใช้ไม่ได้ -> ใช้ข้อมูลเดิม (วันที่เดิม) และ --js ยังเขียนไฟล์ได้ (workflow ไม่ล้ม)
+    const cp = require('child_process'), os = require('os'), path = require('path');
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'kidlek-oil-'));
+    try {
+      const out = path.join(d, 'oil-data.js');
+      const py = "import sys, shutil, pathlib; sys.path.insert(0, 'tools'); import fetch_oil as F; F.API = 'https://127.0.0.1:9/none'; " +
+        "shutil.copy('data/oil-prices.json', sys.argv[1]); F.OUT = pathlib.Path(sys.argv[1]); F.write_js(F.refresh(lambda m: None), sys.argv[2])";
+      cp.execFileSync('python', ['-I', '-c', py, path.join(d, 'oil.json'), out], { cwd: __dirname, timeout: 60000 });
+      const box = { window: {} }; require('vm').runInNewContext(fs.readFileSync(out, 'utf8'), box);
+      const want = JSON.parse(fs.readFileSync('data/oil-prices.json', 'utf8'));
+      assert.strictEqual(box.window.OilData.date, want.date); assert.strictEqual(box.window.OilData.prices.length, want.prices.length);
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+  });
 };

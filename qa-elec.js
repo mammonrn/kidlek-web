@@ -256,4 +256,12 @@ module.exports = function (ok, live, fileFor) {
     const sm = fs.readFileSync(path.join(live, 'sitemap.xml'), 'utf8');
     assert.ok(sm.includes(encodeURI('/' + slug + '/')) || sm.includes('/' + slug + '/'), slug + ' sitemap');
   }
+  ok('ตาราง 5-22 (ลูกถ้วย) บนหน้าขนาดสายไฟตรงค่าที่อ่านจากภาพหน้า Yazaki 218 / Bangkok Cable 162 ทุกช่อง และมีลิงก์ทั้ง 2 แหล่ง', () => {
+    const want = '4:30:37 6:39:48 10:56:67 16:78:92 25:113:127 35:141:157 50:171:191 70:221:244 95:271:297 120:315:345 150:365:397 185:418:453 240:495:535 300:573:617 400:692:741';
+    const html = fs.readFileSync(fileFor(live, 'ขนาดสายไฟ'), 'utf8');
+    const got = [...html.matchAll(/data-wire522-check="(\d+)"><td>\d+<\/td><td>(\d+)<\/td><td>(\d+)<\/td>/g)].map(m => m.slice(1).join(':')).join(' ');
+    assert.strictEqual(got, want);
+    assert.ok(/bangkokcable\.com[^"]*"[^>]*>[^<]*<\/a> หน้า 162/.test(html) && /Yazaki_Electrical_Installation_Book[^"]*"[^>]*>[^<]*<\/a> หน้า 218/.test(html), 'ลิงก์แหล่ง');
+    assert.ok(/ตารางนี้ไม่ได้ใช้ในเครื่องคำนวณด้านบน[^<]*ให้ช่างไฟตรวจหน้างาน/.test(html));
+  });
 };

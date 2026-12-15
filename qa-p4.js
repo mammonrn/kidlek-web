@@ -149,7 +149,11 @@ module.exports = function (ok, live, fileFor) {
     assert.throws(() => C.oxidationStates('H2S2O8', 0, ca), /นอกช่วง/);
     // ผู้ตรวจรอบ 2: ไฮไดรด์โลหะแทรนซิชันและ B2H6/SiH4 ต้อง H = −1, ค่าเฉลี่ยต้องบอกว่าเฉลี่ย, ข้อความช่วงไม่ว่าง
     [['TiH2','Ti','+2'],['ZnH2','Zn','+2'],['CuH','Cu','+1'],['B2H6','B','+3'],['SiH4','Si','+4'],['CH4','C','−4'],['NH3','N','−3']].forEach(([f, e, v]) => assert.strictEqual(st(f, e), v, f));
-    assert.ok(/ค่าเฉลี่ย/.test(C.oxidationStates('NH4NO3', 0, ca).steps.join(' ')));
+    // ปิดงาน P4: หมายเหตุค่าเฉลี่ยเฉพาะผลไม่ใช่จำนวนเต็ม และอยู่หลังบรรทัดคำตอบ
+    const avgIdx = (f, q) => { const p = C.parseSpecies(f), st = C.oxidationStates(p.formula, p.charge, ca).steps; return [st.findIndex(x => /ค่าเฉลี่ย/.test(x)), st.findIndex(x => /^x = /.test(x))]; };
+    { const [a, x] = avgIdx('Fe3O4'); assert.ok(a > x && x >= 0, 'Fe3O4 ต้องมีหมายเหตุหลังคำตอบ'); }
+    ['Cr2O7^2-', 'H2O2', 'NH4NO3', 'KMnO4'].forEach(f => assert.strictEqual(avgIdx(f)[0], -1, f));
+    { const [a, x] = avgIdx('S4O6^2-'); assert.ok(a > x, 'S4O6^2- (+5/2) ต้องมีหมายเหตุ'); }
     assert.throws(() => C.oxidationStates('CrO5', 0, ca), e => /สูงสุด \+6/.test(e.message) && !/\(\s+ถึง/.test(e.message));
     // ค่าเล็กจริงต้องไม่ถูกปัดเป็น 0 และค่าปกติต้องไม่มีเศษ
     const Ph = P;

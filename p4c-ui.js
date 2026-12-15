@@ -4131,6 +4131,17 @@
             throw new Error('เลือกเพศชายหรือหญิง');
         }
 
+        // P4 ปิดงาน: ช่วงเดียวกับฟอร์ม TDEE หลัก (calc-core.js tdee) การ์ดสารอาหารจึงไม่คำนวณจากค่าที่ผิดช่วง
+        if (a < 10 || a > 120) {
+            throw new Error('ปรับข้อมูลในฟอร์ม TDEE ก่อน: อายุต้องอยู่ระหว่าง 10 ถึง 120 ปี');
+        }
+        if (w < 20 || w > 400) {
+            throw new Error('ปรับข้อมูลในฟอร์ม TDEE ก่อน: น้ำหนักต้องอยู่ระหว่าง 20 ถึง 400 กิโลกรัม');
+        }
+        if (h < 100 || h > 250) {
+            throw new Error('ปรับข้อมูลในฟอร์ม TDEE ก่อน: ส่วนสูงต้องอยู่ระหว่าง 100 ถึง 250 เซนติเมตร');
+        }
+
         offset = sex === 'male' ? 5 : -161;
         bmr = finiteResult(10 * w + 6.25 * h - 5 * a + offset);
 
@@ -4555,6 +4566,13 @@
             degInput.value = String(value);
             run();
         }
+
+        // P4 ปิดงาน: พิมพ์มุมแล้วรูปวงกลม aria-label และตัวเลขขยับทันที (ระหว่างพิมพ์ค่าที่ยังไม่ครบ เช่น "-" หรือว่าง ไม่ขึ้นข้อความผิดพลาด)
+        degInput.addEventListener('input', function () {
+            if (/^\s*[-+−]?(\d+([.,]\d*)?|[.,]\d+)\s*$/.test(degInput.value)) {
+                run();
+            }
+        });
 
         function setFromPointer(event) {
             var point = circleCoordinates(circle.svg, event);
@@ -5092,10 +5110,16 @@
   if (!D || !D.prices || !D.prices.length || !D.date || !price) return;
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var TH_MONTH = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
-  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(D.date);
-  if (!m) return;
-  var dateText = Number(m[3]) + ' ' + TH_MONTH[Number(m[2]) - 1] + ' ' + (Number(m[1]) + 543);
-  var age = Math.floor((Date.now() - new Date(D.date + 'T00:00:00+07:00').getTime()) / 86400000);
+  function thDate(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+    return m ? Number(m[3]) + ' ' + TH_MONTH[Number(m[2]) - 1] + ' ' + (Number(m[1]) + 543) : '';
+  }
+  var dateText = thDate(D.date);
+  if (!dateText) return;
+  /* checked = วันที่ดึง API สำเร็จครั้งล่าสุด (build อัตโนมัติทุกเช้า) ราคาที่ไม่เปลี่ยนหลายวันยังเป็นราคาปัจจุบันได้
+     ถ้าดึงไม่ได้ checked จะไม่ขยับ แล้วคำเตือนข้อมูลเก่าจะขึ้นเองเมื่อเกิน 3 วัน */
+  var checked = thDate(D.checked) ? D.checked : D.date;
+  var age = Math.floor((Date.now() - new Date(checked + 'T00:00:00+07:00').getTime()) / 86400000);
   var opts = '<option value="">กรอกราคาเอง</option>' + D.prices.map(function (p, i) {
     return '<option value="' + i + '">' + esc(p.name) + ' ' + esc(p.price.toFixed(2)) + ' บาท</option>';
   }).join('');
@@ -5103,8 +5127,9 @@
   label.className = 'field wide-field p4c-full';
   label.innerHTML = 'ชนิดน้ำมัน (ใส่ราคา ปตท. ให้อัตโนมัติ)<select class="select" data-fuel-grade>' + opts + '</select>' +
     '<span class="field-note" data-fuel-date>ราคาขายปลีก ปตท. ณ วันที่ ' + esc(dateText) +
+    (checked !== D.date ? ' (ตรวจกับ สนพ. ล่าสุดวันที่ ' + esc(thDate(checked)) + ')' : '') +
     (age > 3 ? ' (ข้อมูลนี้เก่า ' + age + ' วัน ราคาวันนี้อาจต่างไป กรอกราคาจริงแทนได้)' : '') +
-    ' ที่มา <a href="' + esc(D.source && D.source.url || 'https://www.eppo.go.th/') + '" rel="noopener" target="_blank">' + esc(D.source && D.source.name || 'สนพ.') + '</a> ราคาแต่ละปั๊มและพื้นที่อาจต่างกัน</span>';
+    ' ที่มา <a href="' + esc(D.source && D.source.url || 'https://www.eppo.go.th/') + '" rel="noopener" target="_blank">' + esc(D.source && D.source.name || 'สำนักงานนโยบายและแผนพลังงาน') + '</a> ราคาแต่ละปั๊มและพื้นที่อาจต่างกัน</span>';
   var priceLabel = price.closest('label');
   priceLabel.parentNode.insertBefore(label, priceLabel);
   var sel = label.querySelector('select');

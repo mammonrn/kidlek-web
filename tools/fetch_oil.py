@@ -4,10 +4,11 @@ build.py เรียก refresh() ทุกครั้ง:
 - ดึงได้และค่าอยู่ในช่วงที่สมเหตุสมผล -> เขียน data/oil-prices.json พร้อมวันที่ของราคาและวันที่ดึง
 - ดึงไม่ได้ -> ใช้ไฟล์เดิม (หน้าเว็บแสดงวันที่ของราคาเสมอ ผู้ใช้จึงรู้ว่าเป็นราคาวันไหน) ถ้าไม่มีไฟล์เดิมเลย หน้าเว็บใช้ช่องกรอกราคาเองแบบเดิม
 คีย์ที่ใช้เทียบกับตารางบนหน้า eppo.go.th แล้ว (14 Dec 2026): gh95 38.19 · gh91 37.82 · e20 29.60 · e85 31.38 · gl95 47.68 · ds 38.64 · gs95p 47.05 · gs99p 49.05
-รันเอง: python tools/fetch_oil.py
+รันเอง: python tools/fetch_oil.py  (เพิ่ม --js dist-live/assets/oil-data.js เพื่อเขียนไฟล์หน้าเว็บด้วย)
+checked = วันที่ดึง API สำเร็จล่าสุด หน้าเว็บใช้เตือนเมื่อข้อมูลเก่าเกิน 3 วัน
 """
 import json, re, sys, urllib.request
-from datetime import date
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -46,6 +47,17 @@ def _say(msg):
         print(msg.encode('unicode_escape').decode('ascii'))
 
 
+def _today_th():
+    # วันที่ตามเวลาไทย (CI รันตอน 23:17 UTC = 6:17 น. ไทยของวันถัดไป)
+    return (datetime.now(timezone.utc) + timedelta(hours=7)).date().isoformat()
+
+
+def write_js(data, path):
+    """เขียน assets/oil-data.js ให้หน้า /คำนวณค่าน้ำมัน/ (build.py และ workflow รายวันใช้ฟังก์ชันเดียวกัน)"""
+    Path(path).write_text('/* ราคาขายปลีกน้ำมัน ปตท. จาก API สนพ. (tools/fetch_oil.py) */\nwindow.OilData=' +
+                          (json.dumps(data, ensure_ascii=False, separators=(',', ':')) if data else 'null') + ';\n', encoding='utf-8')
+
+
 def refresh(log=_say):
     old = json.loads(OUT.read_text(encoding='utf-8')) if OUT.exists() else None
     try:
@@ -54,10 +66,14 @@ def refresh(log=_say):
     except Exception as e:
         log(f'[oil] คำเตือน: ดึงราคาน้ำมันไม่สำเร็จ ({e}) ใช้ข้อมูลเดิม' + (f' ราคา ณ {old["date"]}' if old else ' (ไม่มีข้อมูลเดิม หน้าเว็บใช้ช่องกรอกเอง)'))
         return old
+    today = _today_th()
     if old and {k: old.get(k) for k in ('date', 'prices')} == {k: new[k] for k in ('date', 'prices')}:
-        log(f'[oil] ราคาน้ำมันตรงกับ API (ราคา ณ {new["date"]}) ไม่ต้องแก้ไฟล์')
+        if old.get('checked') != today:
+            old['checked'] = today
+            OUT.write_text(json.dumps(old, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+        log(f'[oil] ราคาน้ำมันตรงกับ API (ราคา ณ {new["date"]} ตรวจล่าสุด {today})')
         return old
-    new.update({'retrieved': date.today().isoformat(),
+    new.update({'retrieved': today, 'checked': today,
                 'source': {'name': 'สำนักงานนโยบายและแผนพลังงาน (สนพ.) ราคาขายปลีกน้ำมัน ปตท.', 'url': PAGE, 'api': API}})
     OUT.write_text(json.dumps(new, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     log(f'[oil] อัปเดต {OUT.name} (ราคา ณ {new["date"]})')
@@ -66,4 +82,8 @@ def refresh(log=_say):
 
 if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
-    refresh()
+    # --js <path>: เขียน oil-data.js ด้วย (workflow รายวัน) ดึงไม่ได้ก็ยังเขียนจากข้อมูลเดิม build จึงไม่ล้ม
+    data = refresh()
+    if len(sys.argv) == 3 and sys.argv[1] == '--js':
+        write_js(data, sys.argv[2])
+        print('[oil] เขียน', sys.argv[2])

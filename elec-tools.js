@@ -156,7 +156,7 @@
   //  2) มทร.ล้านนา เอกสารบทที่ 5 (ลือชัย ทองนิล) สไลด์ 29 และ 45 ตารางที่ 5-20 (บางส่วน) ขนาด 1, 1.5, 2.5 ตร.มม.
   //     https://blog.rmutl.ac.th/montri/assets/บทที่-5--rev1-ลือชัย.pdf (สำเนา Web Archive 17 Jul 2024)
   //  3) Thai Yazaki Electrical Installation Book ภาคผนวก A หน้า 218 (ยืนยัน 1 ถึง 16 ตร.มม. ทุกช่อง · P4 15 Dec 2026)
-  // ขนาดเกิน 16 ตร.มม. และตารางที่ 5-22 (เดินลอยบนลูกถ้วย) ไม่ใส่ เพราะเกินเบรกเกอร์ 63 A ของหน้านี้และไม่ได้ใช้
+  // ขนาดเกิน 16 ตร.มม. ไม่ใส่ เพราะเกินเบรกเกอร์ 63 A ของหน้านี้ · ตาราง 5-22 (เดินลอยบนลูกถ้วย) แสดงเป็นตารางอ้างอิงบนหน้า (new_pages.py WIRE_5_22) ไม่ใช้ในเครื่องคำนวณ
   // คอลัมน์: กลุ่มที่ 1-2 × ตัวนำกระแส 2-3 เส้น × แกนเดียว/หลายแกน (ลำดับเดียวกับตารางต้นฉบับ)
   var WIRE_COLS = [
     { group: 1, conductors: 2, core: 'single' }, { group: 1, conductors: 2, core: 'multi' },
@@ -187,7 +187,7 @@
     }
     return -1;
   }
-  function sizeText(x) { return trim(x, 1) + ' ตร.มม.'; }
+  function sizeText(x) { return trim(x, 1) + ' ตร.มม.'; } // abbr-mid: ใช้กลางประโยคเสมอ
   function ampText(x) { return trim(x, 2) + ' A'; }
 
   /** o = { watts, phase: 1|3, volts, pf, group: 1|2, core: 'single'|'multi' } */

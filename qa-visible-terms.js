@@ -100,7 +100,10 @@ function findThaiSentenceDots(roots = defaultRoots) {
       let start = 0;
       for (const m of text.matchAll(/[.!?](?=\s|$)/g)) {
         const i = m.index;
-        if (m[0] === '.' && abbr.has(i)) continue; // ก.ย. 2570. : an abbreviation does not end the sentence
+        // P4 ปิดงาน: คำย่อกลางประโยคได้ แต่ข้อความที่จบด้วยคำย่อ ("... 5 กก.") อ่านเหมือนจุดท้ายประโยค ต้องเรียงคำใหม่
+        if (m[0] === '.' && abbr.has(i) && text.slice(i + 1).trim()) continue; // ก.ย. 2570. : an abbreviation does not end the sentence
+        if (m[0] === '.' && abbr.has(i) && !/\s/.test(text.trim())) continue; // ป้ายคำเดียว เช่น หัวตาราง "ห.ร.ม." หรือตัวเลือก "พ.ศ." ไม่ใช่ประโยค
+        if (m[0] === '.' && abbr.has(i)) { hits.push({ file: path.relative(__dirname, file), snippet: text.slice(Math.max(0, i - 40), i + 1) + ' (จบด้วยคำย่อ)' }); start = i + 1; continue; }
         const prev = text[i - 1] || '', thai = /[ก-ฮ]/.test(text.slice(start, i)) || /[ก-ฮ]/.test(text);
         // Thai sentence (also one ending in a variable: "p ÷ 100 × n.") or a bare math answer ("0.1 + 0.2 = 0.3.")
         if (m[0] === '.' && (/[ก-๙)A-Za-z]/.test(prev) && thai || /[\d₀-₉⁰-⁹²³]/.test(prev)))
@@ -112,7 +115,20 @@ function findThaiSentenceDots(roots = defaultRoots) {
   return hits;
 }
 
-module.exports = { findLeaks, loadTerms, findThaiSentenceDots };
+// P4 ปิดงาน: ข้อความที่ JS สร้าง (ผลคำนวณ วิธีทำ ข้อความผิดพลาด) ต้องไม่จบด้วยคำย่อเหมือนกัน
+// จับสตริงที่ลงท้ายด้วยคำย่อไทยแล้วจบนิพจน์ (ตามด้วย , : ; ) ]) ไม่ใช่ต่อด้วย + · บรรทัดที่ใช้คำย่อกลางประโยคจริงใส่ // abbr-mid
+const JS_SOURCES = ['app.js', 'calc-core.js', 'p4c-ui.js', 'p4-ui.js', 'p4-tools.js', 'elec-ui.js', 'elec-tools.js', 'sci-ui.js', 'sci-tools.js', 'set3-ui.js', 'set3-tools.js', 'bill-ui.js', 'bill-tools.js', 'p2-ui.js', 'p2-tools.js', 'p2b-ui.js', 'p2b-tools.js'];
+function findJsAbbrEnds(files = JS_SOURCES.map(f => path.join(__dirname, f)).filter(f => fs.existsSync(f))) {
+  const hits = [];
+  for (const file of files) fs.readFileSync(file, 'utf8').split(/\r?\n/).forEach((line, n) => {
+    if (/abbr-mid/.test(line)) return;
+    for (const m of line.matchAll(/(['"])([^'"]*?)(?:^|\s)((?:[ก-๙]{1,3}\.)+)\1\s*([,:;)\]])/g))
+      hits.push({ file: path.relative(__dirname, file) + ':' + (n + 1), snippet: (m[2] + m[3]).slice(-40) + ' (จบด้วยคำย่อ)' });
+  });
+  return hits;
+}
+
+module.exports = { findLeaks, loadTerms, findThaiSentenceDots, findJsAbbrEnds };
 
 if (require.main === module) {
   const leaks = findLeaks();
@@ -121,5 +137,8 @@ if (require.main === module) {
   const dots = findThaiSentenceDots();
   for (const d of dots) console.log(`${d.file} → จุดท้ายประโยค: …${d.snippet}`);
   console.log(dots.length ? `FAIL: ${dots.length} Thai sentences end with "."` : 'PASS: no Thai sentence ends with "."');
+  const jsd = findJsAbbrEnds();
+  for (const d of jsd) console.log(`${d.file} → ข้อความ JS จบด้วยคำย่อ: …${d.snippet}`);
+  if (jsd.length) dots.push(...jsd);
   process.exitCode = leaks.length || dots.length ? 1 : 0;
 }

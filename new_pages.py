@@ -117,6 +117,8 @@ console.log(JSON.stringify({els,trig,caps,tol,cir}));
 S3=json.loads(subprocess.check_output(['node','-e',_S3_JS],text=True,encoding='utf-8'))
 # ตาราง 5-20 ของหน้าขนาดสายไฟ อ่านจาก elec-tools.js ตัวเดียวกับเครื่องคำนวณ (qa-elec.js ตรวจกับค่าที่เขียนมือจาก 2 แหล่ง)
 WIRE=json.loads(subprocess.check_output(['node','-e','const E=require(%s);console.log(JSON.stringify({cols:E.WIRE_COLS,rows:E.WIRE_5_20}))' % json.dumps(str(Path(__file__).resolve().parent/'elec-tools.js'))],text=True,encoding='utf-8'))
+# ตาราง 5-22 วสท. (เดินบนลูกถ้วย) : (ขนาด ตร.มม., เรียงแนวตั้ง A, เรียงแนวนอน A) อ่านจากภาพหน้า Bangkok Cable หน้า 162 และ Yazaki หน้า 218 ตรงกันทุกช่อง (15 Dec 2026)
+WIRE_5_22=[(4,30,37),(6,39,48),(10,56,67),(16,78,92),(25,113,127),(35,141,157),(50,171,191),(70,221,244),(95,271,297),(120,315,345),(150,365,397),(185,418,453),(240,495,535),(300,573,617),(400,692,741)]
 TRIG_FORMULAS=[('sin A = ด้านตรงข้าม ÷ ด้านตรงข้ามมุมฉาก','สามเหลี่ยมมุมฉาก'),('cos A = ด้านประชิด ÷ ด้านตรงข้ามมุมฉาก','สามเหลี่ยมมุมฉาก'),('tan A = ด้านตรงข้าม ÷ ด้านประชิด = sin A ÷ cos A','สามเหลี่ยมมุมฉาก'),
  ('a² + b² = c²','ทฤษฎีบทพีทาโกรัส เมื่อ c เป็นด้านตรงข้ามมุมฉาก'),('a ÷ sin A = b ÷ sin B = c ÷ sin C','กฎของไซน์ ใช้เมื่อรู้ด้านกับมุมตรงข้าม (ASA AAS SSA)'),
  ('c² = a² + b² − 2ab cos C','กฎของโคไซน์ ใช้เมื่อรู้ 3 ด้าน (SSS) หรือ 2 ด้านกับมุมระหว่าง (SAS)'),('A + B + C = 180°','ผลรวมมุมภายในสามเหลี่ยม'),
@@ -188,7 +190,15 @@ def table(key,updated_year):
                'ที่มา: ตารางที่ 5-20 มาตรฐานการติดตั้งทางไฟฟ้าสำหรับประเทศไทย พ.ศ. 2556 ของวิศวกรรมสถานแห่งประเทศไทย ตามที่พิมพ์ใน <a href="https://storage.bangkokcable.com/bcc/BCC_Electric_Design_Installation_Guide_2d9bc2ea5f.pdf" rel="noopener">คู่มือการออกแบบและติดตั้งระบบไฟฟ้าของ Bangkok Cable</a> หน้า 159 '
                'และ <a href="https://thaiyazaki-electricwire.co.th/images/downloadcatalog/_20240253132453Electrical%20Installation%20Book%20(EIT%20Standard%202564)%20Revise%202.pdf" rel="noopener">คู่มือการติดตั้งระบบไฟฟ้าอย่างมืออาชีพของ Thai Yazaki</a> ภาคผนวก A หน้า 218 (ฉบับปรับปรุงตามมาตรฐานปี 2564 ค่าในตารางนี้ตรงกับฉบับ 2556 ทุกช่อง) '
                'สาย 1 ถึง 2.5 ตร.มม. ตรงกับ <a href="https://web.archive.org/web/20240717152448/https://blog.rmutl.ac.th/montri/assets/%E0%B8%9A%E0%B8%97%E0%B8%97%E0%B8%B5%E0%B9%88-5--rev1-%E0%B8%A5%E0%B8%B7%E0%B8%AD%E0%B8%8A%E0%B8%B1%E0%B8%A2.pdf" rel="noopener">เอกสารบทที่ 5 มหาวิทยาลัยเทคโนโลยีราชมงคลล้านนา</a> '
-               'ทุกช่องตรงกันทุกแหล่ง ตาราง 5-22 (เดินบนลูกถ้วย) ไม่ได้ใช้ในหน้านี้ ต้นฉบับแบ่งกลุ่มที่ 1 และ 2 ด้วยรูปวาดการติดตั้ง ไม่มีคำบรรยาย คำอธิบายกลุ่มบนหน้านี้อ่านจากรูปวาด ให้ช่างไฟตรวจหน้างานก่อนติดตั้งทุกครั้ง</p>')
+               'ทุกช่องตรงกันทุกแหล่ง ต้นฉบับแบ่งกลุ่มที่ 1 และ 2 ด้วยรูปวาดการติดตั้ง ไม่มีคำบรรยาย คำอธิบายกลุ่มบนหน้านี้อ่านจากรูปวาด ให้ช่างไฟตรวจหน้างานก่อนติดตั้งทุกครั้ง</p>')
+        # P4 ปิดงาน: ตาราง 5-22 เดินบนลูกถ้วยในอากาศ เปิดภาพหน้าจริง 2 แหล่งแล้วตรงกันทุกช่อง (Bangkok Cable หน้า 162 · Yazaki ภาคผนวก A หน้า 218)
+        extra+=('<h3>ตารางที่ 5-22 สายแกนเดียวเดินบนลูกถ้วยในอากาศ (กลุ่มที่ 4)</h3><div class="table-wrap"><table><tr><th>ขนาดสาย (ตร.มม.)</th><th>เรียงแนวตั้งห่างกัน D</th><th>เรียงแนวนอนห่างกัน D</th></tr>'
+                +''.join(f'<tr data-wire522-check="{z}"><td>{z}</td><td>{a}</td><td>{b}</td></tr>' for z,a,b in WIRE_5_22)+'</table></div>'
+                '<p class="field-note">ขนาดกระแสเป็นแอมป์ สายทองแดงแกนเดียวหุ้มฉนวนพีวีซีตาม มอก.11-2553 ไม่เกิน 450/750 โวลต์ (60227 IEC 01, NYY) อุณหภูมิตัวนำ 70 °C อุณหภูมิโดยรอบ 40 °C '
+                'D คือเส้นผ่านศูนย์กลางของสาย ระยะห่างระหว่างสายและจากผนังเท่ากับ D ตามรูปวาดในต้นฉบับ (แนวตั้งคือสายเรียงซ้อนกันขึ้นไปข้างผนัง แนวนอนคือสายเรียงเป็นแถวออกจากผนัง) '
+                'ที่มา: ตารางที่ 5-22 ตามที่พิมพ์ใน <a href="https://storage.bangkokcable.com/bcc/BCC_Electric_Design_Installation_Guide_2d9bc2ea5f.pdf" rel="noopener">คู่มือของ Bangkok Cable</a> หน้า 162 '
+                'และ <a href="https://image.makewebeasy.net/makeweb/0/Pf1yju86r/Document/_20220656034556Yazaki_Electrical_Installation_Book_compressed_A.pdf" rel="noopener">ภาคผนวก A คู่มือของ Thai Yazaki</a> หน้า 218 ตรงกันทุกช่อง '
+                'ตารางนี้ไม่ได้ใช้ในเครื่องคำนวณด้านบน ซึ่งใช้ตาราง 5-20 สำหรับสายร้อยท่อ ให้ช่างไฟตรวจหน้างานก่อนติดตั้งทุกครั้ง</p>')
     elif key=='circuit':
         rows='<tr><th>ตัวต้านทาน</th><th>อนุกรม R รวม</th><th>อนุกรม I (12 V)</th><th>ขนาน R รวม</th><th>ขนาน I รวม (12 V)</th></tr>'+''.join(
             f'<tr data-cir-check="{i}"><td>{esc(" + ".join(c["r"]))}</td><td>{esc(c["sr"])}</td><td>{esc(c["si"])}</td><td>{esc(c["pr"])}</td><td>{esc(c["pi"])}</td></tr>' for i,c in enumerate(S3['cir']))
@@ -343,7 +353,7 @@ def markup(slug):
                 +field('กว้าง (เมตร)','data-btu-w','4')+field('ยาว (เมตร)','data-btu-l','5')
                 +field('ความสูงเพดาน (เมตร)','data-btu-h','','decimal',' placeholder="2.7"')+'</div>'
                 # 15 Dec 2026 (P1): เลือกวิธีคิด แบบง่าย 750/850 หรือประเภทห้องตามเครื่องคำนวณของ Carrier (+ ห้องใต้หลังคา × 1.15, แดดส่อง × 1.2)
-                '<label class="field wide-field">วิธีคิด<select class="select" data-btu-mode>'+opt('simple','แบบง่าย 750 หรือ 850 BTU ต่อ ตร.ม.',True)+opt('carrier','ตามประเภทห้อง (ตัวคูณของ Carrier)')+'</select></label>'
+                '<label class="field wide-field">วิธีคิด<select class="select" data-btu-mode>'+opt('simple','แบบง่าย 750 หรือ 850 BTU ต่อตารางเมตร',True)+opt('carrier','ตามประเภทห้อง (ตัวคูณของ Carrier)')+'</select></label>'
                 '<div data-btu-simple><label class="field wide-field">แดด<select class="select" data-btu-sun>'+opt('0','ห้องไม่โดนแดด (× 750)',True)+opt('1','ห้องโดนแดด (× 850)')+'</select></label></div>'
                 '<div data-btu-carrier hidden><label class="field wide-field">ประเภทห้อง<select class="select" data-btu-room>'+opt('800','ห้องนอน (× 800)',True)+opt('850','ห้องนั่งเล่น (× 850)')+opt('900','ห้องรับประทานอาหาร (× 900)')+opt('1000','สำนักงาน (× 1,000)')+'</select></label>'
                 '<label class="check"><input type="checkbox" data-btu-attic> ห้องใต้หลังคา (× 1.15)</label><label class="check"><input type="checkbox" data-btu-csun> แดดส่องถึงห้อง (× 1.2)</label></div>'
