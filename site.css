@@ -79,3 +79,9 @@ body[data-tool=ptable] .page-layout{grid-template-columns:minmax(0,1fr)}body[dat
 .sys-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}.sys-no{font-weight:700;min-width:2em}.sys-in{width:4.5em;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;font:inherit;text-align:right}.sys-var{font-weight:700;font-style:italic}.sys-op{font-weight:700}
 .frac-grid{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.emp-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .warn-note{color:#9a3412;font-weight:600}.case-hint{margin:8px 0}.case-hint .button{min-height:44px}
+/* P4 (15 Dec 2026): ฟอร์มหน้าใหม่ data-p4 · ช่องกว้างเต็มแถว ตารางเมทริกซ์ */
+[data-p4-form] .form-grid>.wide-field{grid-column:1/-1}
+[data-p4-matrix]{overflow-x:auto}
+table.mat{border-collapse:collapse;margin:6px 0;border-left:2px solid currentColor;border-right:2px solid currentColor}
+table.mat td{padding:4px 10px;text-align:right;border:0}
+[data-p4-form] .button.chip{margin:6px 6px 0 0;padding:6px 10px;font-size:.9rem}
