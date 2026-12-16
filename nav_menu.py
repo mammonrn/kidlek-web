@@ -33,7 +33,11 @@ def check(pages):
     assert len(menu) == len(set(menu)), 'หน้าซ้ำในเมนู'
     assert set(menu) == set(pages), f'เมนูไม่ตรงกับหน้าเว็บ ขาด {set(pages) - set(menu)} เกิน {set(menu) - set(pages)}'
     for c in MENU['categories']:
-        assert c['app'] in MENU['apps'], c['id']
+        assert c['app'] is None or c['app'] in MENU['apps'], c['id']
+        # หมวดสีแอปรวมเฉพาะหน้าที่แอปนั้นมีฟีเจอร์จริง · หมวดสีกลางรวมเฉพาะหน้าที่ไม่มีแอป (16 Dec 2026)
+        for p in c['pages']:
+            assert p['app'] == c['app'], f"{p['slug']} (app={p['app']}) อยู่ในหมวด {c['id']} (app={c['app']})"
+        assert c.get('column') in (1, 2, 3, 4), c['id']
     for p in all_pages():
         assert p['app'] is None or p['app'] in MENU['apps'], p['slug']
         assert p['app'] is None or p.get('evidence'), p['slug']
@@ -60,18 +64,23 @@ def menu_html(current_slug):
 
     primary = ''.join(f'<a class="nav-primary-link" href="{href(slug)}"{current_attr(slug)}>{esc(label)}</a>'
                       for slug, label in PRIMARY)
-    cats = []
+    cols = {}
     for cat in MENU['categories']:
         pages = cat['pages']
-        color = MENU['apps'][cat['app']]['color']
+        app = cat['app']
+        color = MENU['apps'][app]['color'] if app else MENU['neutralColor']
+        app_attr = f' data-app="{esc(app)}"' if app else ' data-app-none'
         active = any(p['slug'] == current_slug for p in pages)
         open_attr = ' open data-open-default="1"' if active else ''
         items = ''.join(f'<li>{menu_item(p)}</li>' for p in pages)
-        cats.append(f'<details class="menu-cat" data-cat="{esc(cat["id"])}" data-app="{esc(cat["app"])}" style="--cat:{esc(color)}"{open_attr}>'
+        cols.setdefault(cat['column'], []).append(
+                    f'<details class="menu-cat" data-cat="{esc(cat["id"])}"{app_attr} style="--cat:{esc(color)}"{open_attr}>'
                     '<summary class="menu-title"><span class="menu-cat-bar" aria-hidden="true"></span>'
                     f'<span class="menu-cat-name">{esc(cat["label"])}</span>'
                     f'<span class="menu-count" aria-hidden="true">{len(pages)}</span></summary>'
                     f'<ul class="menu-list">{items}</ul></details>')
+    # คอลัมน์บนจอคอม (มือถือ .menu-col = display:contents เรียงหมวดต่อกันตามเดิม)
+    cats = [f'<div class="menu-col">{"".join(cols[k])}</div>' for k in sorted(cols)]
     return ('<nav class="nav" aria-label="เมนูหลัก">'
             f'<div class="nav-primary-list">{primary}</div>'
             '<details class="menu" data-menu><summary class="menu-toggle" aria-controls="menu-panel">'

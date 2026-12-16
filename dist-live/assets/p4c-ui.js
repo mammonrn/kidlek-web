@@ -4991,8 +4991,11 @@
         fontSize = savedFont === '115' ? 115 :
             (savedFont === '130' ? 130 : 100);
 
+        // 16 Dec 2026: ยังไม่เคยกดเลือกธีม = ตามธีมเครื่องเหมือนหน้าอื่น (เดิมบังคับ data-theme=light ทำให้หน้าแรกสว่างทั้งที่เครื่องเป็นโหมดมืด)
+        var followSystem = savedTheme !== 'dark' && savedTheme !== 'light';
         dark = savedTheme === 'dark' ||
-            (savedTheme === null && html.getAttribute('data-theme') === 'dark');
+            (followSystem && (html.getAttribute('data-theme') === 'dark' ||
+                !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)));
 
         function applyFont() {
             html.classList.remove('p4c-font-115');
@@ -5006,7 +5009,9 @@
         }
 
         function applyTheme() {
-            if (dark) {
+            if (followSystem) {
+                html.removeAttribute('data-theme');
+            } else if (dark) {
                 html.setAttribute('data-theme', 'dark');
             } else {
                 html.setAttribute('data-theme', 'light');
@@ -5037,6 +5042,7 @@
 
         themeButton.addEventListener('click', function () {
             dark = !dark;
+            followSystem = false;
             applyTheme();
             storageWrite('kidlek-theme', dark ? 'dark' : 'light');
         });

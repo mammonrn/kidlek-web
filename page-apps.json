@@ -1,46 +1,51 @@
 {
-  "_note": "แหล่งข้อมูลเดียว หน้า → แอป (15 Dec 2026) ใช้กับ: หมวดในเมนู สีหมวด กล่องชวนติดตั้งในการ์ด และแบนเนอร์ล่างจอ (build.py สร้าง banner.pages ใน config.js จากไฟล์นี้) · page.app = แอปที่มีฟีเจอร์ของหน้านั้นจริงในโค้ด craft-calc (evidence = ไฟล์ที่ยืนยัน) · null = ไม่มีแอปไหนมีฟีเจอร์นี้ หน้านั้นไม่มีกล่องและไม่มีแบนเนอร์ · สีแอป = CraftAccent ใน craft-calc ใช้เป็นแถบ/จุดเท่านั้น (ข้อความขาวบน #00897B ได้ 4.32 ไม่ผ่าน AA)",
+  "_note": "แหล่งข้อมูลเดียว หน้า → แอป (15 Dec 2026) ใช้กับ: หมวดในเมนู สีหมวด กล่องชวนติดตั้งในการ์ด และแบนเนอร์ล่างจอ (build.py สร้าง banner.pages ใน config.js จากไฟล์นี้) · page.app = แอปที่มีฟีเจอร์ของหน้านั้นจริงในโค้ด craft-calc (evidence = ไฟล์ที่ยืนยัน) · null = ไม่มีแอปไหนมีฟีเจอร์นี้ หน้านั้นไม่มีกล่องและไม่มีแบนเนอร์ · 16 Dec 2026: หมวดที่ app = null ใช้สีกลาง (neutralColor) และรวมเฉพาะหน้าที่ app = null · หมวดที่มีแอป รวมเฉพาะหน้าที่ app ตรงกับแอปของหมวด (qa-menu.js ตรวจ) · column = คอลัมน์บนจอคอม · สีแอป = CraftAccent ใน craft-calc ใช้เป็นแถบ/จุดเท่านั้น (ข้อความขาวบน #00897B ได้ 4.32 ไม่ผ่าน AA)",
+  "neutralColor": "var(--muted)",
   "apps": {
     "MathCraft": {"color": "#7C4DFF", "colorSource": "packages/craft_core/lib/src/theme/craft_theme.dart:7 CraftAccent.purple · apps/mathcraft/lib/main.dart:11", "status": "production", "playUrl": "https://play.google.com/store/apps/details?id=com.mammonrn.mathcraft", "icon": "/assets/icon-mathcraft-96.png"},
     "SciCraft": {"color": "#00897B", "colorSource": "packages/craft_core/lib/src/theme/craft_theme.dart:8 CraftAccent.teal · apps/scicraft/lib/main.dart:11", "status": "testing", "icon": "/assets/icon-scicraft-96.png"},
     "DailyCraft": {"color": "#1A73E8", "colorSource": "packages/craft_core/lib/src/theme/craft_theme.dart:6 CraftAccent.blue · apps/dailycraft/lib/main.dart:12", "status": "testing", "icon": "/assets/icon-dailycraft-96.png"}
   },
   "categories": [
-    {"id": "math", "label": "คณิตศาสตร์", "app": "MathCraft", "pages": [
+    {"id": "math", "label": "คณิตศาสตร์", "app": "MathCraft", "column": 1, "pages": [
       {"slug": "แก้สมการ", "label": "แก้สมการ", "blurb": "สมการกำลังหนึ่งและกำลังสอง", "icon": "x", "app": "MathCraft", "evidence": "apps/mathcraft/lib/tool_list.dart eq-linear eq-quadratic"},
       {"slug": "เครื่องคิดเลขเศษส่วน", "label": "เศษส่วน", "blurb": "บวก ลบ คูณ หารเศษส่วน", "icon": "½", "app": "MathCraft", "evidence": "apps/mathcraft/lib/tool_list.dart frac-add frac-sub frac-mul frac-div"},
       {"slug": "ครน-หรม", "label": "ครน-หรม", "blurb": "ตัวคูณร่วมน้อยและตัวหารร่วมมาก", "icon": "÷", "app": "MathCraft", "evidence": "apps/mathcraft/lib/tool_list.dart gcd"},
       {"slug": "คิดเปอร์เซ็นต์", "label": "เปอร์เซ็นต์", "blurb": "ร้อยละ ส่วนลด กำไรขาดทุน", "icon": "%", "app": "MathCraft", "evidence": "apps/mathcraft/lib/tool_list.dart pct-of whatPercent change → tabs/percent_tab.dart"},
       {"slug": "ตรีโกณมิติ", "label": "ตรีโกณมิติ", "blurb": "หาด้านและมุมของสามเหลี่ยม", "icon": "△", "app": "MathCraft", "evidence": "apps/mathcraft/lib/tool_list.dart shape-triangle shape-right → logic/triangles.dart"},
       {"slug": "ส่วนเบี่ยงเบนมาตรฐาน", "label": "ส่วนเบี่ยงเบนมาตรฐาน", "blurb": "SD และความแปรปรวนของข้อมูล", "icon": "σ", "app": "MathCraft", "evidence": "apps/mathcraft/lib/tool_list.dart stats → logic/stats.dart (SciCraft ไม่มี)"},
-      {"slug": "อนุกรมเรขาคณิต", "label": "ลำดับและอนุกรม", "blurb": "ลำดับเลขคณิตและเรขาคณิต", "icon": "Σ", "app": "MathCraft", "evidence": "apps/mathcraft/lib/tool_list.dart seq-arith seq-geo → logic/sequences.dart"},
-      {"slug": "เวกเตอร์", "label": "เวกเตอร์", "blurb": "เวกเตอร์ 2 มิติและ 3 มิติ", "icon": "→", "app": null, "evidence": "ไม่พบในแอปใด"},
-      {"slug": "เมทริกซ์", "label": "เมทริกซ์", "blurb": "คำนวณเมทริกซ์ขนาดถึง 3×3", "icon": "⊞", "app": null, "evidence": "ไม่พบในแอปใด"}
+      {"slug": "อนุกรมเรขาคณิต", "label": "ลำดับและอนุกรม", "blurb": "ลำดับเลขคณิตและเรขาคณิต", "icon": "Σ", "app": "MathCraft", "evidence": "apps/mathcraft/lib/tool_list.dart seq-arith seq-geo → logic/sequences.dart"}
     ]},
-    {"id": "units", "label": "แปลงหน่วย", "app": "MathCraft", "pages": [
+    {"id": "units", "label": "แปลงหน่วย", "app": "MathCraft", "column": 1, "pages": [
       {"slug": "แปลงหน่วย", "label": "แปลงหน่วย", "blurb": "ความยาว พื้นที่ น้ำหนัก อุณหภูมิ", "icon": "⇄", "app": "MathCraft", "evidence": "apps/mathcraft/lib/tool_list.dart หมวดหน่วย → packages/craft_core/lib/src/units/units.dart"},
       {"slug": "นิ้ว-เป็น-เซนติเมตร", "label": "นิ้วเป็นเซนติเมตร", "blurb": "แปลงนิ้วกับเซนติเมตรไปกลับ", "icon": "in", "app": "MathCraft", "evidence": "packages/craft_core/lib/src/units/units.dart:29,33"},
       {"slug": "ไร่-งาน-ตารางวา", "label": "ไร่ งาน ตารางวา", "blurb": "พื้นที่ที่ดินและตารางเมตร", "icon": "m²", "app": "MathCraft", "evidence": "packages/craft_core/lib/src/units/units.dart:52-54 ไร่ งาน ตารางวา"}
     ]},
-    {"id": "sci", "label": "วิทยาศาสตร์และไฟฟ้า", "app": "SciCraft", "pages": [
+    {"id": "sci", "label": "วิทยาศาสตร์", "app": "SciCraft", "column": 2, "pages": [
       {"slug": "เครื่องคิดเลขวิทยาศาสตร์", "label": "เครื่องคิดเลขวิทยาศาสตร์", "blurb": "sin cos tan log ราก ยกกำลัง", "icon": "ƒ", "app": "SciCraft", "evidence": "apps/scicraft/lib/sci_screen.dart:77"},
       {"slug": "แปลงเลขฐาน", "label": "เลขฐาน", "blurb": "แปลงเลขฐาน 2 ถึง 36", "icon": "01", "app": "SciCraft", "evidence": "apps/scicraft/lib/tools/cx_bases.dart baseConvert"},
-      {"slug": "ลอการิทึม", "label": "ลอการิทึม", "blurb": "ลอการิทึมและสมการเลขชี้กำลัง", "icon": "ln", "app": "SciCraft", "evidence": "apps/scicraft/lib/sci_screen.dart:77,203-204 ปุ่ม log( ln("},
+      {"slug": "ลอการิทึม", "label": "log และ ln", "blurb": "หาค่า log ln และเปลี่ยนฐาน", "icon": "ln", "app": "SciCraft", "evidence": "apps/scicraft/lib/sci_screen.dart:77,203-204 ปุ่ม log( ln( (แอปมีแค่ log/ln ไม่มีตัวแก้สมการเลขชี้กำลัง)"},
       {"slug": "คำนวณมวลโมเลกุล", "label": "มวลโมเลกุล", "blurb": "มวลโมเลกุลจากสูตรเคมี", "icon": "Mr", "app": "SciCraft", "evidence": "apps/scicraft/lib/tools/chem.dart:165 chem-molar"},
       {"slug": "โมล", "label": "โมล", "blurb": "โมล มวล และปริมาณสาร", "icon": "n", "app": "SciCraft", "evidence": "apps/scicraft/lib/tools/chem.dart:199 chem-mole"},
-      {"slug": "ดุลสมการเคมี", "label": "ดุลสมการเคมี", "blurb": "ดุลจำนวนอะตอมสองข้างสมการ", "icon": "⇌", "app": null, "evidence": "ไม่พบในแอปใด (chem.dart มี stoichiometry ไม่มีการดุลสมการ)"},
-      {"slug": "ตารางธาตุ", "label": "ตารางธาตุ", "blurb": "118 ธาตุ มวลอะตอม หมู่ และคาบ", "icon": "He", "app": null, "evidence": "ไม่พบในแอปใด"},
       {"slug": "การเคลื่อนที่แนวตรง", "label": "การเคลื่อนที่แนวตรง", "blurb": "ระยะทาง ความเร็ว ความเร่ง เวลา", "icon": "a", "app": "SciCraft", "evidence": "apps/scicraft/lib/tools/formulas.dart:179 phy-suvat"},
-      {"slug": "โมเมนตัม", "label": "โมเมนตัม", "blurb": "โมเมนตัม การดล และการชน", "icon": "p", "app": "SciCraft", "evidence": "apps/scicraft/lib/tools/formulas.dart:507 phy-momentum"},
-      {"slug": "เดซิเบล", "label": "เดซิเบล", "blurb": "คำนวณ dB และแปลง dBm เป็นวัตต์", "icon": "dB", "app": null, "evidence": "ไม่พบในแอปใด"},
+      {"slug": "โมเมนตัม", "label": "โมเมนตัม", "blurb": "โมเมนตัม การดล และการชน", "icon": "p", "app": "SciCraft", "evidence": "apps/scicraft/lib/tools/formulas.dart:507 phy-momentum"}
+    ]},
+    {"id": "daily", "label": "เครื่องคิดเลขและภาษี", "app": "DailyCraft", "column": 2, "pages": [
+      {"slug": "", "label": "เครื่องคิดเลข", "blurb": "บวก ลบ คูณ หาร วงเล็บ ทศนิยม", "icon": "±", "app": "DailyCraft", "evidence": "apps/dailycraft/lib/calculator_screen.dart:29 เครื่องคิดเลขพร้อมประวัติ (แอปไม่มีวิธีทำ)"},
+      {"slug": "ถอด-vat", "label": "ถอด VAT", "blurb": "ถอดและบวก VAT หัก ณ ที่จ่าย", "icon": "฿", "app": "DailyCraft", "evidence": "apps/dailycraft/lib/thai_tools_sheet.dart vatAdd vatRemove หัก ณ ที่จ่าย"}
+    ]},
+    {"id": "web-tech", "label": "ไฟฟ้า เคมี และเมทริกซ์", "app": null, "column": 3, "pages": [
       {"slug": "กฎของโอห์ม", "label": "กฎของโอห์ม", "blurb": "แรงดัน กระแส ความต้านทาน กำลัง", "icon": "Ω", "app": null, "evidence": "ไม่พบในแอปใด"},
+      {"slug": "วงจรอนุกรม-ขนาน", "label": "วงจรอนุกรม-ขนาน", "blurb": "ความต้านทานรวม กระแส แรงดัน", "icon": "∥", "app": null, "evidence": "ไม่พบในแอปใด"},
       {"slug": "ค่าสีตัวต้านทาน", "label": "ค่าสีตัวต้านทาน", "blurb": "อ่านค่าจากแถบสี 4 5 และ 6 แถบ", "icon": "≡", "app": null, "evidence": "ไม่พบในแอปใด"},
       {"slug": "ตัวเก็บประจุ", "label": "ตัวเก็บประจุ", "blurb": "อ่านรหัส 104 และต่ออนุกรมขนาน", "icon": "⊣⊢", "app": null, "evidence": "ไม่พบในแอปใด"},
-      {"slug": "วงจรอนุกรม-ขนาน", "label": "วงจรอนุกรม-ขนาน", "blurb": "ความต้านทานรวม กระแส แรงดัน", "icon": "∥", "app": null, "evidence": "ไม่พบในแอปใด"}
+      {"slug": "เดซิเบล", "label": "เดซิเบล", "blurb": "คำนวณ dB และแปลง dBm เป็นวัตต์", "icon": "dB", "app": null, "evidence": "ไม่พบในแอปใด"},
+      {"slug": "ดุลสมการเคมี", "label": "ดุลสมการเคมี", "blurb": "ดุลจำนวนอะตอมสองข้างสมการ", "icon": "⇌", "app": null, "evidence": "ไม่พบในแอปใด (chem.dart มี stoichiometry ไม่มีการดุลสมการ)"},
+      {"slug": "ตารางธาตุ", "label": "ตารางธาตุ", "blurb": "118 ธาตุ มวลอะตอม หมู่ และคาบ", "icon": "He", "app": null, "evidence": "ไม่พบในแอปใด"},
+      {"slug": "เวกเตอร์", "label": "เวกเตอร์", "blurb": "เวกเตอร์ 2 มิติและ 3 มิติ", "icon": "→", "app": null, "evidence": "ไม่พบในแอปใด"},
+      {"slug": "เมทริกซ์", "label": "เมทริกซ์", "blurb": "คำนวณเมทริกซ์ขนาดถึง 3×3", "icon": "⊞", "app": null, "evidence": "ไม่พบในแอปใด"}
     ]},
-    {"id": "daily", "label": "ชีวิตประจำวัน", "app": "DailyCraft", "pages": [
-      {"slug": "", "label": "เครื่องคิดเลข", "blurb": "บวก ลบ คูณ หาร พร้อมวิธีทำ", "icon": "±", "app": "DailyCraft", "evidence": "apps/dailycraft/lib/calculator_screen.dart:29 เครื่องคิดเลขพร้อมประวัติ"},
-      {"slug": "ถอด-vat", "label": "ถอด VAT", "blurb": "ถอดและบวก VAT หัก ณ ที่จ่าย", "icon": "฿", "app": "DailyCraft", "evidence": "apps/dailycraft/lib/thai_tools_sheet.dart vatAdd vatRemove หัก ณ ที่จ่าย"},
+    {"id": "web-life", "label": "บ้าน การเรียน สุขภาพ", "app": null, "column": 4, "pages": [
       {"slug": "คำนวณเกรด", "label": "เกรด GPA", "blurb": "เกรดเฉลี่ย GPA และ GPAX", "icon": "A+", "app": null, "evidence": "ไม่พบในแอปใด"},
       {"slug": "คำนวณอายุ", "label": "คำนวณอายุ", "blurb": "อายุเป็นปี เดือน และวัน", "icon": "วัน", "app": null, "evidence": "ไม่พบในแอปใด"},
       {"slug": "คำนวณ-tdee", "label": "TDEE", "blurb": "พลังงานที่ใช้ต่อวัน TDEE และ BMR", "icon": "kcal", "app": null, "evidence": "ไม่พบในแอปใด"},

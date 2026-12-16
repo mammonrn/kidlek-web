@@ -1,5 +1,5 @@
 const assert=require('assert'),fs=require('fs'),path=require('path');
-const {apps,categories,appLink}=require('./page-apps.json');
+const {apps,categories,appLink,neutralColor}=require('./page-apps.json');
 const entries=[...categories.flatMap(c=>c.pages),appLink];
 const expected=Object.fromEntries(entries.filter(p=>p.app!==null).map(p=>[p.slug,p.app]));
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
@@ -160,10 +160,20 @@ module.exports=(ok,live,fileFor)=>{
       const {cats}=page(slug);
       for(const cat of categories){
         const n=one(cats.filter(x=>x.attr['data-cat']===cat.id),cat.id);
-        assert.strictEqual(n.attr['data-app'],cat.app,cat.id);
-        assert.strictEqual(n.attr.style,`--cat:${apps[cat.app].color}`,slug+' '+cat.id);
+        if(cat.app===null){
+          // หมวดของหน้าที่ไม่มีแอปรองรับ: สีกลาง ไม่ใช้สีแอปใด ไม่มี data-app (16 Dec 2026)
+          assert.ok(!own(n.attr,'data-app')&&own(n.attr,'data-app-none'),cat.id);
+          assert.strictEqual(n.attr.style,`--cat:${neutralColor}`,slug+' '+cat.id);
+          assert.ok(!Object.values(apps).some(a=>n.attr.style.includes(a.color)),cat.id);
+        }else{
+          assert.strictEqual(n.attr['data-app'],cat.app,cat.id);
+          assert.strictEqual(n.attr.style,`--cat:${apps[cat.app].color}`,slug+' '+cat.id);
+        }
       }
     }
+    // หน้าอยู่ในหมวดที่แอปตรงกันเท่านั้น: ห้ามหน้าไม่มีแอปอยู่ในหมวดสีแอป และห้ามหน้ามีแอปอยู่ในหมวดสีกลาง
+    for(const cat of categories)for(const p of cat.pages)
+      assert.strictEqual(p.app,cat.app,`${p.slug||'/'} app=${p.app} อยู่ในหมวด ${cat.id} app=${cat.app}`);
     for(const [name,a] of Object.entries(apps)){
       for(const bg of ['#ffffff','#221d2b']){
         const ratio=contrast(a.color,bg);

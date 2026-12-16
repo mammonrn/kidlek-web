@@ -140,6 +140,7 @@ html:has(details.menu[open]) .app-banner{display:none}
   box-shadow:var(--shadow);
 }
 .menu-cat{min-width:0}
+.menu-col{display:contents}
 .nav summary.menu-title{
   display:flex;align-items:center;justify-content:flex-start;gap:9px;
   min-height:54px;padding:0 6px;border:0;border-radius:0;
@@ -204,9 +205,10 @@ html:has(details.menu[open]) .app-banner{display:none}
     display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
     row-gap:12px;
   }
-  .menu-cat{padding:0 8px}
-  .menu-cat+.menu-cat{border-left:1px solid var(--line)}
-  .menu-cat:nth-child(4){border-left:0}
+  .menu-col{display:block;min-width:0;padding:0 8px}
+  .menu-col+.menu-col{border-left:1px solid var(--line)}
+  .menu-col:nth-child(4){border-left:0}
+  .menu-cat+.menu-cat{margin-top:6px}
   .nav summary.menu-title{
     min-height:44px;padding:0 8px;border:0;font-size:17px;
     cursor:default;pointer-events:none;
@@ -238,10 +240,8 @@ html:has(details.menu[open]) .app-banner{display:none}
     grid-template-columns:minmax(0,1fr) minmax(0,.94fr)
                           minmax(0,1.12fr) minmax(0,1fr);
   }
-  .menu-cat:nth-child(4){border-left:1px solid var(--line)}
-  /* ลิงก์แอปและปุ่มปิดอยู่ใต้สองหมวดแรกที่สั้นกว่า หมวดยาวสุด 14 รายการจึงพอดีจอสูง 768 */
-  .menu-panel{position:fixed}
-  .menu-foot{position:absolute;left:12px;bottom:10px;width:calc(48% - 24px);margin:0 8px;border-top:1px solid var(--line)}
+  .menu-col:nth-child(4){border-left:1px solid var(--line)}
+  /* 16 Dec 2026: คอลัมน์ยาวสุด 10 รายการ + 2 หัวหมวด ลิงก์แอปและปุ่มปิดจึงอยู่ใต้ทุกคอลัมน์ได้ในจอสูง 768 */
 }
 
 @media(prefers-reduced-motion:reduce){
