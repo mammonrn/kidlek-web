@@ -24,11 +24,11 @@
     {"id": "sci", "label": "วิทยาศาสตร์", "app": "SciCraft", "column": 2, "pages": [
       {"slug": "เครื่องคิดเลขวิทยาศาสตร์", "label": "เครื่องคิดเลขวิทยาศาสตร์", "blurb": "sin cos tan log ราก ยกกำลัง", "icon": "ƒ", "app": "SciCraft", "evidence": "apps/scicraft/lib/sci_screen.dart:77"},
       {"slug": "แปลงเลขฐาน", "label": "เลขฐาน", "blurb": "แปลงเลขฐาน 2 ถึง 36", "icon": "01", "app": "SciCraft", "evidence": "apps/scicraft/lib/tools/cx_bases.dart baseConvert"},
-      {"slug": "ลอการิทึม", "label": "log และ ln", "blurb": "หาค่า log ln และเปลี่ยนฐาน", "icon": "ln", "app": "SciCraft", "evidence": "apps/scicraft/lib/sci_screen.dart:77,203-204 ปุ่ม log( ln( (แอปมีแค่ log/ln ไม่มีตัวแก้สมการเลขชี้กำลัง)"},
+      {"slug": "ลอการิทึม", "label": "log และ ln", "blurb": "หาค่า log ฐาน 10 และ ln", "icon": "ln", "app": "SciCraft", "evidence": "apps/scicraft/lib/sci_screen.dart:77,203-204 ปุ่ม log( ln( (แอปมีแค่ log/ln ไม่มีตัวแก้สมการเลขชี้กำลัง)"},
       {"slug": "คำนวณมวลโมเลกุล", "label": "มวลโมเลกุล", "blurb": "มวลโมเลกุลจากสูตรเคมี", "icon": "Mr", "app": "SciCraft", "evidence": "apps/scicraft/lib/tools/chem.dart:165 chem-molar"},
       {"slug": "โมล", "label": "โมล", "blurb": "โมล มวล และปริมาณสาร", "icon": "n", "app": "SciCraft", "evidence": "apps/scicraft/lib/tools/chem.dart:199 chem-mole"},
       {"slug": "การเคลื่อนที่แนวตรง", "label": "การเคลื่อนที่แนวตรง", "blurb": "ระยะทาง ความเร็ว ความเร่ง เวลา", "icon": "a", "app": "SciCraft", "evidence": "apps/scicraft/lib/tools/formulas.dart:179 phy-suvat"},
-      {"slug": "โมเมนตัม", "label": "โมเมนตัม", "blurb": "โมเมนตัม การดล และการชน", "icon": "p", "app": "SciCraft", "evidence": "apps/scicraft/lib/tools/formulas.dart:507 phy-momentum"}
+      {"slug": "โมเมนตัม", "label": "โมเมนตัม", "blurb": "โมเมนตัม p = mv และความเร็วหลังชน", "icon": "p", "app": "SciCraft", "evidence": "apps/scicraft/lib/tools/formulas.dart:507 phy-momentum (มีแค่ p = mv และความเร็วหลังชน ไม่มีการดล)"}
     ]},
     {"id": "daily", "label": "เครื่องคิดเลขและภาษี", "app": "DailyCraft", "column": 2, "pages": [
       {"slug": "", "label": "เครื่องคิดเลข", "blurb": "บวก ลบ คูณ หาร วงเล็บ ทศนิยม", "icon": "±", "app": "DailyCraft", "evidence": "apps/dailycraft/lib/calculator_screen.dart:29 เครื่องคิดเลขพร้อมประวัติ (แอปไม่มีวิธีทำ)"},
