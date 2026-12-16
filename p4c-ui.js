@@ -4247,7 +4247,7 @@
     }
 
     function errorHTML(error) {
-        return '<strong>' + esc('คำนวณไม่ได้') + '</strong>' +
+        return '<strong class="calc-error">' + esc('คำนวณไม่ได้') + '</strong>' +
             '<p>' + esc(error && error.message ?
                 error.message : 'กรุณาตรวจสอบข้อมูล') + '</p>';
     }

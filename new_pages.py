@@ -304,7 +304,7 @@ def markup(slug):
                 '<div class="tool-actions"><button class="button primary" type="submit">คำนวณอายุ</button><button class="button" type="button" data-age-today>ใช้วันนี้</button></div>'
                 '<p class="field-note">เลือก พ.ศ. หรือ ค.ศ. ได้ ถ้าเลือก พ.ศ. ระบบลบ 543 ให้เป็น ค.ศ. ก่อนคำนวณ</p>'+end+dd)
     if key=='ohm':
-        return ('<form class="tool-card" data-tool-form><h2>คำนวณกฎของโอห์ม</h2><p class="field-note">กรอก 2 ช่อง แล้วเว้นว่าง 2 ช่องที่ต้องการหา</p><div class="form-grid two">'
+        return ('<form class="tool-card" data-tool-form><h2>คำนวณกฎของโอห์ม</h2><p class="field-note">กรอกอย่างน้อย 2 ช่อง แล้วเว้นว่างช่องที่ต้องการหา ถ้ากรอกเกิน เครื่องจะตรวจว่าค่าตรงกันไหม</p><div class="form-grid two">'
                 +ufield('แรงดัน V','v','12',[('0.001','mV'),('1','V'),('1000','kV')])+ufield('กระแส I','i','',[('0.001','mA'),('1','A')])+ufield('ความต้านทาน R','r','2',[('1','Ω'),('1000','kΩ'),('1000000','MΩ')])+ufield('กำลังไฟฟ้า P','p','',[('1','W'),('1000','kW')])+'</div>'
                 '<div class="tool-actions"><button class="button primary" type="submit">คำนวณ</button><button class="button" type="button" data-ohm-clear>ล้างค่า</button></div>'+end
                 +OHM_EXAMPLES)

@@ -276,18 +276,70 @@
   function checkAng(v, name) { must(fin(v) && v > 0 && v < 180, 'มุม ' + name + ' ต้องมากกว่า 0° และน้อยกว่า 180°'); }
   function numOrUndef(v) { return v === undefined || v === null || v === '' ? undefined : v; }
 
-  /** สามเหลี่ยมมุมฉาก มุมฉากอยู่ที่ C: a ตรงข้าม A, b ตรงข้าม B, c ด้านตรงข้ามมุมฉาก (รู้ 2 ค่า) */
+  /** ข้อผิดพลาดแยกชนิด: missing = กรอกไม่พอ · impossible = ค่าเป็นไปไม่ได้ · conflict = กรอกเกินแล้วขัดกัน (หน้าเว็บใช้แยกข้อความ) */
+  function kindErr(kind, msg) { var e = new Error(msg); e.kind = kind; throw e; }
+  /** ตรวจค่าที่กรอกเกิน: ด้านยอมคลาดได้ 0.5% (ปัดเศษ) มุมยอมคลาดได้ 0.1° · คืนรายการข้อความที่ขัดกัน */
+  function extraConflicts(given, base, got, isAngle, fmt, name) {
+    var bad = [], ok = [];
+    given.forEach(function (k) {
+      if (base.indexOf(k) >= 0) return;
+      var want = got[k], typed = given.val[k];
+      var tol = isAngle(k) ? 0.1 : Math.abs(want) * 0.005;
+      if (!fin(want) || Math.abs(want - typed) > tol + 1e-12 * Math.abs(want)) bad.push('ได้' + name(k) + ' = ' + fmt(k, want) + ' แต่กรอกไว้ ' + fmt(k, typed, true));
+      else ok.push(k);
+    });
+    return { bad: bad, ok: ok };
+  }
+
+  /** สามเหลี่ยมมุมฉาก มุมฉากอยู่ที่ C: a ตรงข้าม A, b ตรงข้าม B, c ด้านตรงข้ามมุมฉาก
+   *  กรอก 2 ค่าขึ้นไป (มีด้านอย่างน้อย 1) · เกิน 2 ค่า: คำนวณจากคู่แรกที่ใช้ได้ แล้วตรวจว่าค่าที่เหลือตรงกัน ไม่ตรง = ไม่แสดงผล */
   function rightTriangle(g) {
     var keys = ['a', 'b', 'c', 'A', 'B'], given = [], k;
+    given.val = {};
     for (var i = 0; i < keys.length; i++) {
       k = keys[i];
       var v = numOrUndef(g[k]);
-      if (v !== undefined) { must(fin(v), 'อ่านค่าช่อง ' + k + ' เป็นตัวเลขไม่ได้'); given.push(k); }
+      if (v !== undefined) { must(fin(v), 'อ่านค่าช่อง ' + k + ' เป็นตัวเลขไม่ได้'); given.push(k); given.val[k] = v; }
     }
-    must(given.length === 2, 'กรอกค่าที่รู้ให้ครบ 2 ค่า (ด้านหรือมุม) และเว้นช่องที่เหลือให้เครื่องหาให้');
+    var isAng = function (x) { return x === 'A' || x === 'B'; };
+    var sides = given.filter(function (x) { return !isAng(x); });
+    if (given.length < 2) kindErr('missing', 'กรอกค่าที่รู้อย่างน้อย 2 ค่า (ด้านหรือมุม) ตอนนี้กรอกไว้ ' + given.length + ' ค่า');
+    if (!sides.length) kindErr('missing', 'มีแต่มุม หาความยาวด้านไม่ได้ ต้องกรอกความยาวด้านอย่างน้อย 1 ด้าน');
+    try {
+      given.forEach(function (key) { if (isAng(key)) checkAcute(given.val[key], key); else checkSide(given.val[key], key); });
+    } catch (e) { kindErr('impossible', e.message); }
+    var q = function (x) { return plain(x, 4); };
+    if (given.val.c !== undefined) {
+      ['a', 'b'].forEach(function (s) {
+        if (given.val[s] !== undefined && !(given.val.c > given.val[s]))
+          kindErr('impossible', 'ด้าน c (ตรงข้ามมุมฉาก) ต้องยาวที่สุด แต่กรอก c = ' + q(given.val.c) + ' ไม่ยาวกว่า ' + s + ' = ' + q(given.val[s]));
+      });
+    }
+    // มุม A + B ≠ 90° จับได้ในขั้นตรวจค่าที่กรอกเกิน (B คำนวณจาก A) พร้อมบอกว่าควรเป็นเท่าไร
+    if (given.length === 2) return solveRight2(given.val);
+    var order = ['ab', 'ac', 'bc', 'aA', 'aB', 'bA', 'bB', 'cA', 'cB'], pair = null;
+    for (i = 0; i < order.length && !pair; i++) {
+      if (given.indexOf(order[i].charAt(0)) >= 0 && given.indexOf(order[i].charAt(1)) >= 0) pair = order[i];
+    }
+    var pv = {}; pv[pair.charAt(0)] = given.val[pair.charAt(0)]; pv[pair.charAt(1)] = given.val[pair.charAt(1)];
+    var r = solveRight2(pv);
+    // ค่าที่ผู้ใช้กรอกแสดงละเอียด 10 หลัก (ไม่ปัด 89.9999 เป็น 90) ค่าที่คำนวณได้ปัด 4 หลัก
+    var fmt = function (x, val, typed) { var s = plain(val, typed ? 10 : 4); return isAng(x) ? s + '°' : s; };
+    var name = function (x) { return isAng(x) ? 'มุม ' + x : 'ด้าน ' + x; };
+    var chk = extraConflicts(given, [pair.charAt(0), pair.charAt(1)], r, isAng, fmt, name);
+    if (chk.bad.length) {
+      kindErr('conflict', 'ค่าที่กรอกขัดกัน: จาก' + name(pair.charAt(0)) + ' = ' + fmt(pair.charAt(0), pv[pair.charAt(0)]) +
+        ' และ' + name(pair.charAt(1)) + ' = ' + fmt(pair.charAt(1), pv[pair.charAt(1)]) + ' ' + chk.bad.join(' · ') +
+        ' ลบค่าที่ไม่แน่ใจออก แล้วกดคำนวณใหม่');
+    }
+    r.steps.splice(r.steps.length - 1, 0, 'ตรวจค่าที่กรอกเกิน: ' + chk.ok.join(', ') + ' ตรงกับค่าที่คำนวณได้');
+    return r;
+  }
+
+  /** แก้สามเหลี่ยมมุมฉากจาก 2 ค่าพอดี (ผ่านการตรวจใน rightTriangle แล้ว) */
+  function solveRight2(g) {
+    var given = ['a', 'b', 'c', 'A', 'B'].filter(function (x) { return g[x] !== undefined; });
     var hasA = given.indexOf('A') >= 0, hasB = given.indexOf('B') >= 0;
-    must(!(hasA && hasB), 'ใส่มุมอย่างเดียวหาความยาวด้านไม่ได้ ต้องกรอกความยาวด้านอย่างน้อย 1 ด้าน');
-    given.forEach(function (key) { if (key === 'A' || key === 'B') checkAcute(g[key], key); else checkSide(g[key], key); });
     var a, b, c, A, B, steps = [], p = function (x) { return plain(x, 6); };
     if (!hasA && !hasB) {
       var s = given.join('');

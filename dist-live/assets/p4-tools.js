@@ -2265,7 +2265,7 @@
     }
 
     function inconsistent() {
-        fail('ไม่มีคำตอบจริง ค่าที่กรอกขัดกัน');
+        fail('ค่าที่กรอกเป็นไปไม่ได้ ไม่มีคำตอบจริง เช่น วัตถุชะลอจนหยุดก่อนถึงระยะที่กรอก ลองตรวจเครื่องหมาย + − ของ u a และ s');
     }
 
     function insufficient() {
@@ -2292,7 +2292,62 @@
         return Math.sqrt(value);
     }
 
+    /** SUVAT กรอก 3-5 ค่า: เกิน 3 ค่า คำนวณจากชุด 3 ค่าแรกที่คำนวณได้ แล้วตรวจค่าที่เหลือ (คลาดได้ 0.5%) ขัดกัน = ไม่แสดงผล */
+    var SUVAT_NAMES = { u: 'ความเร็วต้น u', v: 'ความเร็วปลาย v', a: 'ความเร่ง a', s: 'การกระจัด s', t: 'เวลา t' };
     function suvat(known) {
+        var keys = ['u', 'v', 'a', 's', 't'], given = [], i, j, k, r, base, firstErr, e;
+        if (!known || typeof known !== 'object' || Array.isArray(known)) {
+            fail('กรอกค่าที่รู้อย่างน้อย 3 ค่า');
+        }
+        for (i = 0; i < keys.length; i += 1) {
+            if (has(known, keys[i])) { given.push(keys[i]); }
+        }
+        if (given.length < 3) {
+            e = new Error('กรอกค่าที่รู้อย่างน้อย 3 ค่า ตอนนี้กรอกไว้ ' + given.length + ' ค่า');
+            e.kind = 'missing';
+            throw e;
+        }
+        if (given.length === 3) { return suvat3(known); }
+        var combos = [];
+        for (i = 0; i < given.length; i += 1) {
+            for (j = i + 1; j < given.length; j += 1) {
+                for (k = j + 1; k < given.length; k += 1) { combos.push([given[i], given[j], given[k]]); }
+            }
+        }
+        // ชุดที่ได้คำตอบเดียวก่อน (เช่น u a s ให้ v = ±10 สองคำตอบ ส่วน u a t ให้คำตอบเดียว)
+        var single = function (res) { return !Object.keys(res.values).some(function (x) { return Array.isArray(res.values[x]); }); };
+        for (i = 0; i < combos.length; i += 1) {
+            var sub = {}, got;
+            combos[i].forEach(function (key) { sub[key] = known[key]; });
+            try { got = suvat3(sub); } catch (err) { if (!firstErr) { firstErr = err; } continue; }
+            if (!r) { r = got; base = combos[i]; }
+            if (single(got)) { r = got; base = combos[i]; break; }
+        }
+        if (!r) { throw firstErr; }
+        var bad = [], ok = [];
+        given.forEach(function (key) {
+            if (base.indexOf(key) >= 0) { return; }
+            var want = r.values[key], typed = Number(known[key]);
+            var list = Array.isArray(want) ? want : [want];
+            var match = list.some(function (w) {
+                var x = Number(w);
+                return isFinite(x) && Math.abs(x - typed) <= Math.abs(x) * 0.005 + 1e-9;
+            });
+            if (match) { ok.push(key); } else {
+                bad.push('ได้' + SUVAT_NAMES[key] + ' = ' + list.join(' หรือ ') + ' แต่กรอกไว้ ' + known[key]);
+            }
+        });
+        if (bad.length) {
+            e = new Error('ค่าที่กรอกขัดกัน: จาก ' + base.map(function (key) { return key + ' = ' + known[key]; }).join(', ') +
+                ' ' + bad.join(' · ') + ' ลบค่าที่ไม่แน่ใจออก แล้วกดคำนวณใหม่');
+            e.kind = 'conflict';
+            throw e;
+        }
+        r.steps.push('ตรวจค่าที่กรอกเกิน: ' + ok.join(', ') + ' ตรงกับค่าที่คำนวณได้');
+        return r;
+    }
+
+    function suvat3(known) {
         setScale(known || {});
         var keys = ['u', 'v', 'a', 's', 't'];
         var values = {};

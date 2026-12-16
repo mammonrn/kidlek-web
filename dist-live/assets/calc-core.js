@@ -226,7 +226,26 @@
     return {years:Math.floor(k/12),months:k%12,days:Math.round((target-anchor)/DAY),totalDays:Math.round((target-birth)/DAY),birthYear,targetYear};
   }
   // กฎของโอห์ม V = IR และ P = VI: รับค่าที่รู้ 2 ค่าพอดี
-  function ohm(input){
+  // ข้อผิดพลาดแยกชนิด (missing = กรอกไม่พอ · conflict = กรอกเกินแล้วขัดกัน)
+  function kfail(kind,m){const e=new Error(m);e.kind=kind;throw e;}
+  // กฎของโอห์ม กรอก 2-4 ค่า: คำนวณจากคู่แรกที่ใช้ได้ แล้วตรวจค่าที่กรอกเกิน (คลาดได้ 0.5% จากการปัดเศษ) ขัดกัน = ไม่แสดงผล
+  const OHM_NAMES={V:'แรงดัน V',I:'กระแส I',R:'ความต้านทาน R',P:'กำลัง P'},OHM_UNITS={V:'V',I:'A',R:'Ω',P:'W'};
+  function ohmSolve(input){
+    const g=input||{},keys=['V','I','R','P'],known=keys.filter(k=>g[k]!==undefined&&g[k]!==null);
+    if(known.length<2)kfail('missing','กรอกค่าที่รู้อย่างน้อย 2 ช่อง ตอนนี้กรอกไว้ '+known.length+' ช่อง');
+    nonNeg(...known.map(k=>g[k]));
+    const base=known.slice(0,2),pv={};base.forEach(k=>{pv[k]=g[k];});
+    const r=ohm2(pv),bad=[],ok=[];
+    known.slice(2).forEach(k=>{
+      const want=r[k],typed=g[k];
+      if(!Number.isFinite(want)||Math.abs(want-typed)>Math.abs(want)*0.005+1e-12)bad.push('ได้'+OHM_NAMES[k]+' = '+sig4(want,4).text+' '+OHM_UNITS[k]+' แต่กรอกไว้ '+sig4(typed,4).text+' '+OHM_UNITS[k]);
+      else ok.push(k);
+    });
+    if(bad.length)kfail('conflict','ค่าที่กรอกขัดกัน: จาก'+base.map(k=>OHM_NAMES[k]+' = '+sig4(g[k],4).text+' '+OHM_UNITS[k]).join(' และ')+' '+bad.join(' · ')+' ลบค่าที่ไม่แน่ใจออก แล้วกดคำนวณใหม่');
+    return {r,base,ok};
+  }
+  function ohm(input){const {r}=ohmSolve(input);return r;}
+  function ohm2(input){
     let {V,I,R,P}=input||{};const known=[V,I,R,P].filter(v=>v!==undefined&&v!==null);
     if(known.length!==2)fail('กรอกค่าที่รู้ 2 ช่องพอดี แล้วเว้นว่างอีก 2 ช่อง');nonNeg(...known);
     const has=v=>v!==undefined&&v!==null;
@@ -283,20 +302,20 @@
     return {text:fraction?grouped+'.'+fraction:grouped,rounded:Math.abs(Number(plain)-n)>1e-12*magnitude};
   }
   function ohmText(given){
-    const r=ohm(given),keys=['V','I','R','P'],units={V:'V',I:'A',R:'Ω',P:'W'};
-    const known=keys.filter(k=>given[k]!=null);
+    const sol=ohmSolve(given),r=sol.r,keys=['V','I','R','P'],units={V:'V',I:'A',R:'Ω',P:'W'};
+    const known=sol.base;
     const shown=Object.fromEntries(keys.map(k=>[k,sig4(r[k],given[k]!=null?15:4)]));
     const sign=k=>shown[k].rounded?'≈':'=';
     const quantity=k=>shown[k].text+' '+units[k],value=k=>k+' '+sign(k)+' '+quantity(k);
     const formulas={VI:[['R','V ÷ I'],['P','V × I']],VR:[['I','V ÷ R'],['P','V² ÷ R']],VP:[['I','P ÷ V'],['R','V² ÷ P']],
       IR:[['V','I × R'],['P','I² × R']],IP:[['V','P ÷ I'],['R','P ÷ I²']],RP:[['I','√(P ÷ R)'],['V','√(P × R)']]};
     return {
-      summary:keys.filter(k=>given[k]==null).map(value).join(' · '),
+      summary:keys.filter(k=>known.indexOf(k)<0).map(value).join(' · '),
       values:keys.map(value).join(' · '),
       steps:formulas[known.join('')].map(([res,formula])=>{
         const numbers=formula.replace(/[VIRP]/g,k=>shown[k].sci?'('+shown[k].text+')':shown[k].text);
         return res+' = '+formula+' = '+numbers+' '+sign(res)+' '+quantity(res);
-      }),
+      }).concat(sol.ok.length?['ตรวจค่าที่กรอกเกิน: '+sol.ok.join(', ')+' ตรงกับค่าที่คำนวณได้']:[]),
     };
   }
   // ---- เครื่องคิดเลขหน้าแรก (15 Dec 2026): ± สลับเครื่องหมายของตัวเลขตัวท้าย · Ans แทนด้วยคำตอบก่อนหน้า ----

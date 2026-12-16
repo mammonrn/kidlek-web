@@ -261,7 +261,7 @@
         function fail(error) {
             var message = error && error.message ? error.message : String(error);
 
-            out.innerHTML = '<strong>คำนวณไม่ได้</strong><p>' +
+            out.innerHTML = '<strong class="calc-error">คำนวณไม่ได้</strong><p>' +
                 esc(message.replace(/\.+\s*$/, '')) + '</p>';
             hidden(out, false);
         }
@@ -606,7 +606,7 @@
             container,
             'suvat',
             'การเคลื่อนที่แนวตรง',
-            '<p class="wide-field">กรอกข้อมูล 3 ช่อง</p>' +
+            '<p class="wide-field">กรอกค่าที่รู้อย่างน้อย 3 ช่อง ถ้ากรอกเกิน เครื่องจะตรวจว่าค่าตรงกันไหม</p>' +
                 field('u', names.u, 0) +
                 field('v', names.v, '') +
                 field('a', names.a, 2) +
@@ -631,8 +631,8 @@
                     }
                 }
 
-                if (count !== 3) {
-                    throw new Error('กรอกข้อมูล 3 ช่อง');
+                if (count < 3) {
+                    throw new Error('กรอกค่าที่รู้อย่างน้อย 3 ช่อง ตอนนี้กรอกไว้ ' + count + ' ช่อง');
                 }
 
                 data = requireMethod(phys, 'suvat').suvat(known);

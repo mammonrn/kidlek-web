@@ -159,11 +159,16 @@
   function mountTrig(host) {
     tabs(host, [
       { label: 'สามเหลี่ยมมุมฉาก', html:
-        '<form class="sci-form" data-tr-right novalidate><p class="field-note">มุมฉากอยู่ที่มุม C ด้าน c ยาวที่สุด กรอกค่าที่รู้ 2 ค่า (ด้านหรือมุม) เว้นช่องที่เหลือให้เครื่องหาให้</p><div class="form-grid two">' +
+        '<form class="sci-form" data-tr-right novalidate><p class="field-note">มุมฉากอยู่ที่มุม C ด้าน c ยาวที่สุด กรอกค่าที่รู้อย่างน้อย 2 ค่า (มีด้านอย่างน้อย 1 ด้าน) เว้นช่องที่เหลือให้เครื่องหาให้ ถ้ากรอกเกิน เครื่องจะตรวจว่าค่าที่เหลือตรงกันไหม</p><div class="form-grid two">' +
         fld('ด้าน a (ตรงข้ามมุม A)', 'a', '3') + fld('ด้าน b (ตรงข้ามมุม B)', 'b', '4') + fld('ด้าน c (ด้านตรงข้ามมุมฉาก)', 'c', '') + fld('มุม A (องศา)', 'A', '') + fld('มุม B (องศา)', 'B', '') +
-        '</div><div class="tool-actions"><button class="button primary" type="submit">คำนวณสามเหลี่ยมมุมฉาก</button></div></form><div class="result" data-result></div>',
+        '</div><div class="tool-actions"><button class="button primary" type="submit">คำนวณสามเหลี่ยมมุมฉาก</button><button class="button" type="button" data-clear>ล้างค่า</button></div></form><div class="result" data-result></div>',
         mount: function (pane) {
           var form = pane.querySelector('form'), out = pane.querySelector('[data-result]');
+          pane.querySelector('[data-clear]').addEventListener('click', function () {
+            ['a', 'b', 'c', 'A', 'B'].forEach(function (k) { form.elements[k].value = ''; });
+            out.innerHTML = '';
+            form.elements.a.focus();
+          });
           form.addEventListener('submit', function (ev) {
             ev.preventDefault();
             try {

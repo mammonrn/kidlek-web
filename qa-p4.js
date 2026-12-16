@@ -84,7 +84,19 @@ module.exports = function (ok, live, fileFor) {
       { u: 1, a: 4, t: 2.5 }, { u: 30, v: 10, s: 80 }, { u: 0, s: 50, t: 5 }, { v: 12, s: 36, t: 6 }];
     for (const k of known) { const r = P.suvat(k).values, full = {}; for (const x of ['u', 'v', 'a', 's', 't']) full[x] = pick(r[x] !== undefined ? r[x] : k[x]); if (r.t !== undefined && Array.isArray(r.t)) full.t = Math.max(...r.t); chk(full, JSON.stringify(k)); noDot(P.suvat(k).steps, JSON.stringify(k)); }
     for (const [g, h] of [[9.8, 44.1], [9.81, 19.62], [9.8, 4.9]]) { const r = P.freeFall({ g, h }); close(r.t, Math.sqrt(2 * h / g), 'ff t'); close(r.v, g * Math.sqrt(2 * h / g), 'ff v'); }
-    assert.throws(() => P.suvat({ u: 1, a: 2 }));
+    assert.throws(() => P.suvat({ u: 1, a: 2 }), e => e.kind === 'missing' && /อย่างน้อย 3/.test(e.message));
+  });
+
+  // Poom 16 ธ.ค. 2026: กรอกเกิน = ตรวจค่าที่เหลือ · ขัดกัน = บอกค่าที่ขัดและไม่คืนผล · น้อยไป = บอกว่าขาด
+  ok('P4 SUVAT กรอกเกิน/ขัดกัน/น้อยไป: 4-5 ค่าที่ตรงกันได้ผลเดิม, ค่าขัดกันบอกค่าที่คาดไว้และค่าที่กรอก', () => {
+    for (const k of [{ u: 0, a: 2, t: 5, v: 10 }, { u: 0, a: 2, t: 5, v: 10, s: 25 }, { u: 0, a: 2, t: 5, s: 25.1 }]) {
+      const r = P.suvat(k);
+      close(r.values.v, 10, JSON.stringify(k)); close(r.values.s, 25, JSON.stringify(k));
+      assert.ok(r.steps.some(s => s.startsWith('ตรวจค่าที่กรอกเกิน')), JSON.stringify(k));
+    }
+    assert.throws(() => P.suvat({ u: 0, a: 2, t: 5, v: 11 }), e => e.kind === 'conflict' && /ได้เวลา t = 5\.5 แต่กรอกไว้ 5/.test(e.message));
+    assert.throws(() => P.suvat({ u: 0, a: 2, t: 5, v: 10, s: 30 }), e => e.kind === 'conflict' && /การกระจัด s = 25 แต่กรอกไว้ 30/.test(e.message));
+    assert.throws(() => P.suvat({ u: 0 }), e => e.kind === 'missing');
   });
 
   ok('P4 ลำดับและอนุกรม: 22 กรณี เทียบการบวกพจน์จริงทีละพจน์', () => {

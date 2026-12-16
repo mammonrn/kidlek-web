@@ -157,8 +157,29 @@ module.exports = function (ok, live, fileFor) {
       noDot(r.steps, id);
     }
     assert.strictEqual(T.rightTriangle({ a: 3, b: 4 }).summary, 'ได้ a = 3, b = 4, c = 5, A = 36.8699°, B = 53.1301°');
-    for (const bad of [{ a: 3 }, { a: 3, b: 4, c: 5 }, { A: 30, B: 60 }, { a: 5, c: 3 }, { b: 5, c: 5 }, { a: -1, b: 2 }, { a: 3, A: 90 }, { a: 3, A: 0 }, { a: 3, b: NaN }, {}])
+    for (const bad of [{ a: 3 }, { A: 30, B: 60 }, { a: 5, c: 3 }, { b: 5, c: 5 }, { a: -1, b: 2 }, { a: 3, A: 90 }, { a: 3, A: 0 }, { a: 3, b: NaN }, {}])
       assert.throws(() => T.rightTriangle(bad), e => thai(e.message), JSON.stringify(bad));
+  });
+  // Poom 16 ธ.ค. 2026: บน Pixel กรอก a=3 b=4 c=5 A=5 B=50 แล้วขึ้น "กรอกค่าที่รู้ให้ครบ 2 ค่า" ในกล่องเขียว
+  ok('สามเหลี่ยมมุมฉาก กรอกเกิน/ขัดกัน/น้อยไป/เป็นไปไม่ได้: ข้อความแยกชนิดและบอกค่าที่ขัด', () => {
+    const kind = (g, k, re) => assert.throws(() => T.rightTriangle(g), e => e.kind === k && thai(e.message) && (!re || re.test(e.message)), JSON.stringify(g) + ' ' + k);
+    kind({ a: 3, b: 4, c: 5, A: 5, B: 50 }, 'conflict', /จากด้าน a = 3 และด้าน b = 4 ได้มุม A = 36\.87° แต่กรอกไว้ 5° · ได้มุม B = 53\.13° แต่กรอกไว้ 50°/);
+    kind({ a: 3, b: 4, c: 6 }, 'conflict', /ได้ด้าน c = 5 แต่กรอกไว้ 6/);
+    kind({ a: 3, A: 30, B: 50 }, 'conflict', /ได้มุม B = 60° แต่กรอกไว้ 50°/);
+    kind({ a: 3 }, 'missing', /อย่างน้อย 2 ค่า/);
+    kind({ A: 30, B: 60 }, 'missing', /ด้านอย่างน้อย 1 ด้าน/);
+    kind({ a: 5, c: 3 }, 'impossible', /c .*ต้องยาวที่สุด/);
+    kind({ a: 5, b: 1, c: 3 }, 'impossible', /c .*ต้องยาวที่สุด/);
+    kind({ a: 3, A: 95 }, 'impossible');
+    for (const g of [{ a: 3, b: 4, c: 5 }, { a: 3, b: 4, c: 5, A: 36.87, B: 53.13 }, { c: 10, A: 30, a: 5 }, { a: 3, b: 4, c: 5.01 }]) {
+      const r = T.rightTriangle(g), id = JSON.stringify(g);
+      close(r.c, g.c === 10 ? 10 : 5, id); close(r.A, g.c === 10 ? 30 : 36.8698976, id);
+      assert.ok(r.steps.some(s => s.startsWith('ตรวจค่าที่กรอกเกิน')), id);
+      assert.ok(r.steps[r.steps.length - 1].endsWith(r.summary), id);
+    }
+    const ui = fs.readFileSync(path.join(__dirname, 'set3-ui.js'), 'utf8'), css = fs.readFileSync(path.join(__dirname, 'site.css'), 'utf8');
+    assert.ok(ui.includes('data-clear>ล้างค่า</button>'), 'ปุ่มล้างค่า');
+    assert.ok(/\.result:has\(\.calc-error\),\.result:has\(\.sci-error\)\{background:#fdecea/.test(css), 'กล่องข้อผิดพลาดสีแดง ไม่ใช่สีเขียวเดียวกับผลสำเร็จ');
   });
   ok('สามเหลี่ยมทั่วไป SSS SAS ASA AAS SSA: ' + GEN.length + ' กรณีอ้างอิง (0/1/2 คำตอบ) วิธีทำลงท้ายตรงกับผล', () => {
     const counts = {};

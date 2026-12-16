@@ -10,7 +10,7 @@
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function stepsHtml(list) { return list && list.length ? '<ol class="steps">' + list.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>' : ''; }
   function show(el, html) { el.hidden = false; el.innerHTML = html; }
-  function fail(el, e) { show(el, '<strong>คำนวณไม่ได้</strong><p>' + esc(e && e.message ? e.message : 'ตรวจข้อมูลอีกครั้ง') + '</p>'); }
+  function fail(el, e) { show(el, '<strong class="calc-error">คำนวณไม่ได้</strong><p>' + esc(e && e.message ? e.message : 'ตรวจข้อมูลอีกครั้ง') + '</p>'); }
   function num(el, name, opt) {
     var s = String(el.value).replace(/,/g, '').trim();
     if (s === '' && opt) return null;
