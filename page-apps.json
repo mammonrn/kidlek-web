@@ -4,7 +4,8 @@
   "apps": {
     "MathCraft": {"color": "#7C4DFF", "colorSource": "packages/craft_core/lib/src/theme/craft_theme.dart:7 CraftAccent.purple · apps/mathcraft/lib/main.dart:11", "status": "production", "playUrl": "https://play.google.com/store/apps/details?id=com.mammonrn.mathcraft", "icon": "/assets/icon-mathcraft-96.png"},
     "SciCraft": {"color": "#00897B", "colorSource": "packages/craft_core/lib/src/theme/craft_theme.dart:8 CraftAccent.teal · apps/scicraft/lib/main.dart:11", "status": "testing", "icon": "/assets/icon-scicraft-96.png"},
-    "DailyCraft": {"color": "#1A73E8", "colorSource": "packages/craft_core/lib/src/theme/craft_theme.dart:6 CraftAccent.blue · apps/dailycraft/lib/main.dart:12", "status": "testing", "icon": "/assets/icon-dailycraft-96.png"}
+    "DailyCraft": {"color": "#1A73E8", "colorSource": "packages/craft_core/lib/src/theme/craft_theme.dart:6 CraftAccent.blue · apps/dailycraft/lib/main.dart:12", "status": "production", "playUrl": "https://play.google.com/store/apps/details?id=com.mammonrn.dailycraft", "icon": "/assets/icon-dailycraft-96.png"},
+    "MoneyCraft": {"color": "#0F9D58", "colorSource": "packages/craft_core/lib/src/theme/craft_theme.dart:10 CraftAccent.moneyGreen · apps/moneycraft/lib/main.dart:17 (ยังไม่มีหน้าไหนบนเว็บชี้ MoneyCraft)", "status": "production", "playUrl": "https://play.google.com/store/apps/details?id=com.mammonrn.moneycraft", "icon": "/assets/icon-moneycraft-96.png"}
   },
   "categories": [
     {"id": "math", "label": "คณิตศาสตร์", "app": "MathCraft", "column": 1, "pages": [

@@ -190,7 +190,7 @@ module.exports=(ok,live,fileFor)=>{
     const block=src.match(/\b(?:class|enum|mixin)\s+CraftAccent\b[^{]*\{([\s\S]*?)\}/);
     assert.ok(block,'CraftAccent');
     for(const [name,key] of Object.entries({
-      MathCraft:'purple',SciCraft:'teal',DailyCraft:'blue'
+      MathCraft:'purple',SciCraft:'teal',DailyCraft:'blue',MoneyCraft:'moneyGreen'
     })){
       const re=new RegExp(
         `\\b${key}\\b\\s*(?:=\\s*|\\(\\s*)(?:const\\s+)?Color\\s*\\(\\s*0xFF([0-9a-f]{6})\\s*\\)`,'i'
