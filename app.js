@@ -28,7 +28,7 @@
         icon.width=icon.height=32; icon.alt=''; icon.src=appInfo.icon;
         const text=make('span','app-banner-text',production?'ใช้แบบออฟไลน์บนมือถือ · '+name+' ฟรี':'ลองแอป '+name+' ก่อนใคร ฟรี');
         const link=make('a','app-banner-install',production?'ติดตั้ง':'ร่วมทดสอบ');
-        link.href=production?appInfo.playUrl+'&referrer=utm_source%3Dkidlek%26utm_medium%3Dbanner%26utm_campaign%3D'+encodeURIComponent(tool||'home'):banner.joinUrl+'?utm_source=kidlek&utm_medium=banner&utm_campaign='+encodeURIComponent(body.dataset.campaign||page||'home');
+        link.href=production?appInfo.playUrl+'&referrer=utm_source%3D%E0%B8%84%E0%B8%B4%E0%B8%94%E0%B9%80%E0%B8%A5%E0%B8%82.com%26utm_medium%3Dbanner%26utm_campaign%3D'+encodeURIComponent(tool||'home'):banner.joinUrl+'?utm_source='+encodeURIComponent('คิดเลข.com')+'&utm_medium=banner&utm_campaign='+encodeURIComponent(body.dataset.campaign||page||'home');
         const close=make('button','app-banner-close','✕'); close.type='button'; close.setAttribute('aria-label','ปิด');
         if(production)link.addEventListener('click',e=>{if(!deferred)return;e.preventDefault();const d=deferred;deferred=null;try{Promise.resolve(d.prompt()).catch(()=>{location.href=link.href;});}catch(_){location.href=link.href;}});
         close.addEventListener('click',()=>{appBannerDismissed=true;try{localStorage.setItem(KEY,String(Date.now()+(banner.hideDays||7)*86400000));}catch(_){}root.classList.remove('has-app-banner');aside.remove();});
@@ -48,7 +48,7 @@
   function stepsHtml(list){return list&&list.length?'<ol class="steps">'+list.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol>':'';}
   function cta(){
     // แอปของช่องมาจาก page-apps.json (build ใส่ data-app) เติมลิงก์ Play เฉพาะแอปที่ production
-    $$('[data-app-cta]').forEach(n=>{const name=n.dataset.app,info=name&&cfg.banner&&cfg.banner.apps&&cfg.banner.apps[name];if(!info||info.status!=='production'||!info.playUrl||n.querySelector('a'))return;const a=document.createElement('a');a.className='button primary';const page=document.body.dataset.campaign||'home';a.href=info.playUrl+'&referrer=utm_source%3Dkidlek%26utm_medium%3Dweb%26utm_campaign%3D'+encodeURIComponent(page);a.innerHTML='<span class="nw">ใช้บนมือถือแบบไม่ต้องต่อเน็ต</span> <span class="nw">ติดตั้ง '+esc(name)+' ฟรี</span>';n.appendChild(a);});
+    $$('[data-app-cta]').forEach(n=>{const name=n.dataset.app,info=name&&cfg.banner&&cfg.banner.apps&&cfg.banner.apps[name];if(!info||info.status!=='production'||!info.playUrl||n.querySelector('a'))return;const a=document.createElement('a');a.className='button primary';const page=document.body.dataset.campaign||'home';a.href=info.playUrl+'&referrer=utm_source%3D%E0%B8%84%E0%B8%B4%E0%B8%94%E0%B9%80%E0%B8%A5%E0%B8%82.com%26utm_medium%3Dweb%26utm_campaign%3D'+encodeURIComponent(page);a.innerHTML='<span class="nw">ใช้บนมือถือแบบไม่ต้องต่อเน็ต</span> <span class="nw">ติดตั้ง '+esc(name)+' ฟรี</span>';n.appendChild(a);});
   }
   // localStorage อาจถูกปิด (โหมดส่วนตัว/นโยบายเบราว์เซอร์) ทุกครั้งที่อ่านเขียนจึงห่อ try/catch แล้วทำงานต่อแบบไม่จำ
   const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v);}catch(_){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(_){}}};

@@ -92,7 +92,7 @@ function diskPages(dir,prefix=''){
     if(!d.isDirectory())continue;
     const slug=prefix?`${prefix}/${d.name}`:d.name;
     const sub=path.join(dir,d.name);
-    if(slug!=='ร่วมทดสอบ'&&fs.existsSync(path.join(sub,'index.html')))
+    if(slug!=='ร่วมทดสอบ'&&slug!=='เกี่ยวกับ'&&fs.existsSync(path.join(sub,'index.html')))
       out.push(slug);
     out.push(...diskPages(sub,slug));
   }
