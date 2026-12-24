@@ -48,6 +48,7 @@ import sys as _sys; _sys.path.insert(0,str(ROOT/'tools')); import fetch_tariff a
 import fetch_oil as _FO; _FO.refresh()  # P4: ราคาน้ำมัน ปตท. จาก API สนพ. (ดึงไม่ได้ใช้ไฟล์เดิม ไม่มีไฟล์ = ช่องกรอกเอง)
 _FT.refresh()  # ดึงอัตราค่าไฟ + Ft จากหน้าประกาศ กฟน./กฟภ. ทุกครั้งที่ build (ดึงไม่ได้ใช้ไฟล์เดิม)
 import new_pages as NP
+import extra_content as EC  # เนื้อหาเพิ่ม 5 หน้า ตัวเลขจาก tools/extra_numbers.js (24 Dec 2026)
 import unit_answers as UA  # unit pages: answer sentence, popular-query table, question headings, FAQ (13 Dec 2026)
 for _slug,_p in NP.PAGES.items(): PAGES[_slug]=_p; DATA_KEY[_slug]=_p['tool']
 
@@ -198,7 +199,7 @@ def render(key,path,depth,mode):
         items=''.join('<li><a href="/'+esc(k)+'/">'+esc(v['h1'])+'</a><span>'+esc(v['desc'])+'</span></li>' for k,v in PAGES.items() if k)
         all_tools='<section><h2>เครื่องมือคำนวณทั้งหมดในคิดเลข</h2><ul class="tool-list">'+items+'</ul></section>'
     other_apps=('<section><h2>แอปอื่นที่ติดตั้งจาก Google Play ได้แล้ว</h2><ul class="tool-list">'+''.join(f'<li><b>{esc(n)}</b> — {esc(d)}<br><a class="button" href="{esc(play_link(n,pkg,key))}" rel="noopener">ติดตั้ง {esc(n)}</a></li>' for n,pkg,d in join_split()[0])+'</ul></section>') if data_key=='app' and join_split()[0] else ''
-    article=f'''<article class="content">{popular}<section><h2>{h_use}</h2><p>{esc(p['intro'])}</p><p>{esc(p['detail'])}</p>{use_html}<div class="examples">{ex_html}</div></section>{other_apps}<section><h2>{h_table}</h2>{table_html(data_key)}</section>{all_tools}<section><h2>{esc(h_faq)}</h2>{faq_html}</section><section><h2>เครื่องมือที่เกี่ยวข้อง</h2><ul class="tool-links">{tools}</ul><p class="updated">{upd_label}</p></section>{see_also}</article>'''
+    article=f'''<article class="content">{popular}<section><h2>{h_use}</h2><p>{esc(p['intro'])}</p><p>{esc(p['detail'])}</p>{use_html}<div class="examples">{ex_html}</div></section>{other_apps}<section><h2>{h_table}</h2>{table_html(data_key)}</section>{EC.extra(data_key)}{all_tools}<section><h2>{esc(h_faq)}</h2>{faq_html}</section><section><h2>เครื่องมือที่เกี่ยวข้อง</h2><ul class="tool-links">{tools}</ul><p class="updated">{upd_label}</p></section>{see_also}</article>'''
     app_desc=esc(p['desc'])
     markup=('<section class="tool-card app-card"><h2>ติดตั้ง MathCraft</h2><p>'+app_desc+'</p><div class="app-cta" data-app-cta></div></section>') if data_key=='app' else tool_markup(data_key,depth)
     markup=markup.replace(CTA_SLOT,cta_html(key))  # กล่องในการ์ดชี้แอปเดียวกับแบนเนอร์ (page-apps.json)
