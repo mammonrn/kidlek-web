@@ -202,5 +202,7 @@
   setupAppBanner();
   setupNewConverters();
   const tool=document.body.dataset.tool;
+  // เครื่องคิดเลข 3 หน้า (craft-calc-ui.js) ใช้ตัวแสดงผลวิธีทำ/แบนเนอร์ชุดเดียวกับหน้าอื่น
+  window.KidlekHooks={show,error,stepsHtml,esc,store};
   if(tool==='basic'||tool==='app')setupBasic(false); else if(tool==='scientific')setupBasic(true); else if(tool==='vat')setupVat(); else if(tool==='percent')setupPercent(); else if(tool==='unit')setupUnit(); else if(tool==='equation')setupEquation(); else if(tool==='base')setupBase(); else if(tool==='gcd')setupGcd(); else if(tool==='fraction')setupFraction(); else if(tool==='tdee')setupTdee(); else if(tool==='age')setupAge(); else if(tool==='ohm')setupOhm(); else if(tool==='grade')setupGrade(); else if(tool==='electric')setupElectric(); else if(tool==='sd')setupSd(); else if(tool==='fuel')setupFuel(); else if(tool==='btu')setupBtu();
 })();

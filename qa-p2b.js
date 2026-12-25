@@ -25,7 +25,8 @@ module.exports = function (ok, live, fileFor) {
 
   ok('P2-ข วิทยาศาสตร์: Ans DEG/RAD ประวัติแยก key และเศษส่วน', () => {
     const h = read('เครื่องคิดเลขวิทยาศาสตร์');
-    assert.ok(h.includes('data-key="Ans"') && h.includes('data-angle-toggle') && h.includes('data-frac-toggle') && h.includes('data-history-list'));
+    // 25 Dec 2026: ปุ่ม Ans/DEG อยู่บนแป้น SciCraft (data-key ans/drg) แทนปุ่มสลับมุมเดิม
+    assert.ok(h.includes('data-key="ans"') && h.includes('data-key="drg"') && h.includes('data-frac-toggle') && h.includes('data-history-list'));
     const app = src('app.js');
     assert.ok(app.includes("scientific?'kidlek-sci-history':'kidlek-history'") && app.includes("store.get('kidlek-sci-angle','deg')"));
     // sin(pi/6) เรเดียน = 0.5 · sin(30) องศา = 0.5

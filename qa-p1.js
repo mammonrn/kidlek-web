@@ -4,10 +4,11 @@ module.exports = function (ok, live, fileFor) {
   const C = require('./calc-core.js');
   const read = s => fs.readFileSync(fileFor(live, s), 'utf8');
 
-  ok('หน้าแรก: ปุ่ม % ± Ans M+ M− MR MC ประวัติ และคำแนะนำคีย์บอร์ด', () => {
+  ok('หน้าแรก: ปุ่ม % ( ) +/− = AC ลบ (แป้นตาม DailyCraft) ประวัติ และคำแนะนำคีย์บอร์ด', () => {
     const h = read('');
-    for (const k of ['%', '±', 'Ans', 'MC', 'MR', 'M+', 'M−', '=', 'C', '⌫']) assert.ok(h.includes('data-key="' + k + '"'), 'ปุ่ม ' + k);
-    assert.ok(h.includes('data-history') && h.includes('data-history-clear') && h.includes('data-mem'));
+    // 25 Dec 2026 (เครื่องคิดเลขให้เหมือนแอป): แป้นหน้าแรกเปลี่ยนเป็นของ DailyCraft ไม่มี Ans/M+ M− MR MC (id ปุ่มตามแอป)
+    for (const k of ['percent', 'paren', 'sign', 'equals', 'clear', 'back']) assert.ok(h.includes('data-key="' + k + '"'), 'ปุ่ม ' + k);
+    assert.ok(h.includes('data-history') && h.includes('data-history-clear'));
     assert.ok(h.includes('Enter = เท่ากับ') && h.includes('Esc = ล้าง'));
     const app = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
     // localStorage ทุกจุดต้องอยู่ใน store ที่ห่อ try/catch
