@@ -53,6 +53,9 @@ def back_btn():
 def link_btn(href, icon, label):
     return f'<a class="cc-ibtn cc-cat" href="{esc(href)}" aria-label="{esc(label)}" title="{esc(label)}">{icon_svg(icon)}</a>'
 
+def slot(inner=''):
+    return '<span class="cc-slot">' + inner + '</span>'
+
 def key_btn(kid, label, style, aria, extra=''):
     if extra == 'LONG': extra = ' cc-long' if len(label) > 1 else ''
     return f'<button type="button" class="cc-k cc-{style}{extra}" data-key="{esc(kid)}" aria-label="{esc(aria)}">{esc(label)}</button>'
@@ -92,23 +95,25 @@ def daily_markup(title='เครื่องคิดเลขออนไล�
 def math_markup(title='ลองคิดเลขก่อนติดตั้ง'):
     fn = ''.join('<div class="cc-fnrow">' + ''.join(key_btn(k, l, 'fn', a) for (k, l, a) in row) + '</div>' for row in MATH_FN_ROWS)
     pad = ''.join(key_btn(k, l, s, a, 'LONG') for row in DAILY_ROWS for (k, l, s, a) in row)
-    cats = (link_btn('/แก้สมการ/', 'functions', 'สมการ ไปหน้าแก้สมการ') + link_btn('/ส่วนเบี่ยงเบนมาตรฐาน/', 'bar_chart', 'สถิติ ไปหน้าส่วนเบี่ยงเบนมาตรฐาน')
-            + link_btn('/แปลงหน่วย/', 'straighten', 'แปลงหน่วย ไปหน้าแปลงหน่วย'))
+    # 5 ช่องเท่ากันเหมือนแอป (สมการ รูปทรง สถิติ ตัวเลข แปลงหน่วย) · ช่องที่เว็บไม่มีหน้าเทียบเท่าเว้นว่างไว้ให้ไอคอนอยู่ตำแหน่งเดียวกับแอป
+    cats = (slot(link_btn('/แก้สมการ/', 'functions', 'สมการ ไปหน้าแก้สมการ')) + slot() + slot(link_btn('/ส่วนเบี่ยงเบนมาตรฐาน/', 'bar_chart', 'สถิติ ไปหน้าส่วนเบี่ยงเบนมาตรฐาน'))
+            + slot() + slot(link_btn('/แปลงหน่วย/', 'straighten', 'แปลงหน่วย ไปหน้าแปลงหน่วย')))
     return (f'<form class="craft-form" data-tool-form data-craft="math" data-skin="purple" novalidate>'
             f'<h2 class="cc-h2">{esc(title)}</h2>'
             '<div class="cc cc-math">' + appbar('MathCraft') + screen() +
-            f'<div class="cc-tools cc-cats">{cats}<span class="cc-sp"></span>{back_btn()}</div><div class="cc-div"></div>'
+            f'<div class="cc-tools cc-cats">{cats}{back_btn()}</div><div class="cc-div"></div>'
             f'<div class="cc-fn cc-fn6">{fn}</div><div class="cc-pad">{pad}</div>' + history_panel() +
             '<div class="cc-toast" data-cc-toast hidden></div></div>' + foot(False) + NOTE + CTA + '</form>')
 
 def sci_markup(title='เครื่องคิดเลขวิทยาศาสตร์'):
     fn = ''.join('<div class="cc-fnrow">' + ''.join(key_btn(k, l, s, a, ' cc-tg' if s == 'toggle' else '') .replace('cc-toggle', 'cc-toggle') for (k, l, s, a) in row) + '</div>' for row in SCI_FN_ROWS)
     main = ''.join(key_btn(k, l, s, a, ' cc-wide' if k == 'eq' else '') for row in SCI_MAIN_ROWS for (k, l, s, a) in row)
-    cats = link_btn('/แปลงเลขฐาน/', 'tag', 'ฐานเลข ไปหน้าแปลงเลขฐาน') + link_btn('/แปลงหน่วย/', 'straighten', 'แปลงหน่วย ไปหน้าแปลงหน่วย')
+    # 5 ช่องเท่ากันเหมือนแอป (ฟิสิกส์ เคมี จำนวนเชิงซ้อน ฐานเลข แปลงหน่วย) แล้วช่องไอคอนค่าคงที่ 44px · ช่องที่เว็บไม่มีเว้นว่าง
+    cats = slot() + slot() + slot() + slot(link_btn('/แปลงเลขฐาน/', 'tag', 'ฐานเลข ไปหน้าแปลงเลขฐาน')) + slot(link_btn('/แปลงหน่วย/', 'straighten', 'แปลงหน่วย ไปหน้าแปลงหน่วย')) + '<span class="cc-book"></span>'
     return (f'<form class="craft-form" data-tool-form data-craft="sci" data-skin="teal" novalidate>'
             f'<h2 class="cc-h2">{esc(title)}</h2>'
             '<div class="cc cc-sci">' + appbar('SciCraft') + screen(True) +
-            f'<div class="cc-tools cc-cats">{cats}<span class="cc-sp"></span><span class="cc-memflag" data-cc-memflag hidden>M</span></div><div class="cc-div"></div>'
+            f'<div class="cc-tools cc-cats">{cats}<span class="cc-memflag" data-cc-memflag hidden>M</span></div><div class="cc-div"></div>'
             f'<div class="cc-fn cc-fn5">{fn}</div><div class="cc-main">{main}</div>' + history_panel() +
             '<div class="cc-toast" data-cc-toast hidden></div></div>' + foot(True) + NOTE_SCI + CTA + '</form>')
 

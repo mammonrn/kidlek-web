@@ -21,6 +21,13 @@
 @media(prefers-color-scheme:dark){html:not([data-theme=light]) .craft-form{--cc-bg:#111820;--cc-surface:#1A2430;--cc-expr:#B3BFCE;--cc-result:#F4F7FC;--cc-digit-bg:#25303C;--cc-digit-fg:#F4F7FC;--cc-div:#3B4756;--cc-error:#EF9A9A;--cc-primary:var(--cc-primary-d);--cc-op-bg:var(--cc-op-bg-d);--cc-op-fg:var(--cc-op-fg-d);--cc-eq-bg:var(--cc-eq-bg-d);--cc-eq-fg:var(--cc-eq-fg-d)}}
 html[data-theme=dark] .craft-form{--cc-bg:#111820;--cc-surface:#1A2430;--cc-expr:#B3BFCE;--cc-result:#F4F7FC;--cc-digit-bg:#25303C;--cc-digit-fg:#F4F7FC;--cc-div:#3B4756;--cc-error:#EF9A9A;--cc-primary:var(--cc-primary-d);--cc-op-bg:var(--cc-op-bg-d);--cc-op-fg:var(--cc-op-fg-d);--cc-eq-bg:var(--cc-eq-bg-d);--cc-eq-fg:var(--cc-eq-fg-d)}
 
+/* สีหัวแอป (AppBar) ที่วัดจากภาพแอปบน Pixel: MathCraft สว่าง = ชื่อ #1C1B20 ไอคอน #48454E · SciCraft มืด = ชื่อ #DDE4E1 ไอคอน #BEC9C5 · ชุดอื่นที่ยังไม่ได้วัดใช้สีตัวอักษร/ไอคอนปกติ */
+.craft-form{--cc-abt:var(--cc-result);--cc-abi:var(--cc-expr)}
+.craft-form[data-skin=purple]{--cc-abt:#1C1B20;--cc-abi:#48454E}
+@media(prefers-color-scheme:dark){html:not([data-theme=light]) .craft-form[data-skin=purple]{--cc-abt:var(--cc-result);--cc-abi:var(--cc-expr)}html:not([data-theme=light]) .craft-form[data-skin=teal]{--cc-abt:#DDE4E1;--cc-abi:#BEC9C5}}
+html[data-theme=dark] .craft-form[data-skin=purple]{--cc-abt:var(--cc-result);--cc-abi:var(--cc-expr)}
+html[data-theme=dark] .craft-form[data-skin=teal]{--cc-abt:#DDE4E1;--cc-abi:#BEC9C5}
+
 .cc-h2{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
 /* ---- ตัวเครื่อง ---- */
@@ -46,8 +53,9 @@ html[data-theme=dark] .craft-form{--cc-bg:#111820;--cc-surface:#1A2430;--cc-expr
 .cc-toast[hidden]{display:none}
 
 /* ---- แถบหัวแอป (SciCraft / MathCraft) ---- */
-.cc-appbar{flex:none;display:flex;align-items:center;height:var(--ab);padding:0 4px 0 20px}
-.cc-title{font-size:20px;font-weight:700;color:var(--cc-result)}
+.cc-appbar{flex:none;display:flex;align-items:center;height:var(--ab);padding:0 0 0 16px}
+.cc-title{font-size:22px;font-weight:700;color:var(--cc-abt)}
+.cc-appbar .cc-ibtn{color:var(--cc-abi);width:48px;height:48px;border-radius:24px}
 .cc-sp{flex:1 1 auto}
 
 /* ---- แถวไอคอน ---- */
@@ -59,12 +67,19 @@ html[data-theme=dark] .craft-form{--cc-bg:#111820;--cc-surface:#1A2430;--cc-expr
 .cc-cats{padding:0 6px}
 .cc-cats .cc-ibtn{height:44px;width:56px}
 .cc-cat{color:var(--cc-primary)}
+.cc-slot{flex:1 1 0;min-width:0;display:flex;justify-content:center}
+.cc-math .cc-cats{padding:0 8px}
+/* ตำแหน่งไอคอนเท่าแอป: ช่องของไอคอนที่เว็บไม่ใส่ (ตั้งค่า/ค้นหา) เว้นว่างไว้ */
+.cc-daily .cc-tools .cc-ibtn[data-key=back]{margin-right:56px}
+.cc-sci .cc-appbar .cc-ibtn,.cc-math .cc-appbar .cc-ibtn{margin-right:48px}
+.cc-book{flex:none;width:44px;height:44px}
+.cc-math .cc-cats .cc-slot+.cc-ibtn{margin-left:8px}
 .cc-memflag{font-size:16px;font-weight:700;color:var(--cc-op-fg);padding:0 14px}
 .cc-memflag[hidden]{display:none}
 .cc-div{flex:none;height:1px;background:var(--cc-div);margin:0 16px}
 
 /* ---- ปุ่ม ---- */
-.cc-k{appearance:none;border:0;margin:0;padding:0;min-width:0;display:flex;align-items:center;justify-content:center;font:inherit;line-height:1;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;
+.cc-k{appearance:none;border:0;margin:0;padding:0;min-width:0;display:flex;align-items:center;justify-content:center;font:inherit;line-height:1.21;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;
   background:var(--cc-digit-bg);color:var(--cc-digit-fg);font-weight:500;border-radius:20px;white-space:nowrap}
 .cc-k:active{filter:brightness(.93)}
 .cc-k:focus-visible{outline:3px solid var(--cc-primary);outline-offset:2px}
@@ -119,7 +134,10 @@ html[data-theme=dark] .craft-form{--cc-bg:#111820;--cc-surface:#1A2430;--cc-expr
 @media(max-width:719px){
   body[data-tool=basic] main,body[data-tool=scientific] main,body[data-tool=app] main{display:flex;flex-direction:column}
   body[data-tool=basic] .page-layout,body[data-tool=scientific] .page-layout,body[data-tool=app] .page-layout{display:contents}
-  body[data-tool=basic] .tool-column,body[data-tool=scientific] .tool-column,body[data-tool=app] .tool-column{order:1;padding:8px 12px 0;display:flex;flex-direction:column}
+  body[data-tool=basic] .tool-column,body[data-tool=scientific] .tool-column,body[data-tool=app] .tool-column{order:1;padding:8px 0 0;display:flex;flex-direction:column}
+  /* เต็มความกว้างเหมือนแอป (ขอบปุ่มห่างขอบจอเท่าแอป: Daily/Math 16 · Sci 10) ไม่มีกรอบการ์ด */
+  .cc{border-left:0;border-right:0;border-radius:0;box-shadow:none}
+  .craft-form>:not(.cc){margin-left:12px;margin-right:12px}
   .tool-column>.craft-form{order:-1}
   body[data-tool=basic] .hero,body[data-tool=scientific] .hero,body[data-tool=app] .hero{order:2;padding-top:6px}
   body[data-tool=basic] .page-layout>article,body[data-tool=scientific] .page-layout>article,body[data-tool=app] .page-layout>article{order:3;padding:0 20px}
