@@ -219,6 +219,10 @@
       const t = e.target;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
       if (!hist.hidden) { if (e.key === 'Escape') { e.preventDefault(); setHist(false); } return; }
+      if (t && t.tagName === 'BUTTON' && e.key === 'Enter' && form.contains(t) && t.closest('[data-key]')) {
+        const eq = KEYS.has('equals') ? 'equals' : (KEYS.has('eq') ? 'eq' : null);
+        if (eq) { e.preventDefault(); press(eq); return; }
+      }
       if (t && t.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
       if (t && t.tagName === 'A' && e.key === 'Enter') return;
       if (t && t.getAttribute && t.getAttribute('role') === 'button' && (e.key === 'Enter' || e.key === ' ')) return;
