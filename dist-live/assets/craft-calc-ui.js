@@ -285,7 +285,9 @@
       const key = (kind === 'sci' ? page.lastExpr : page.input.lastExpression) + '|' + res + '|' + (kind === 'sci' ? page.engine.angle : '');
       if (key === stepKey) return;
       stepKey = key;
-      const steps = stepsFor(page);
+      let steps = stepsFor(page);
+      // วิธีทำใช้ตัวคิดเดิมที่เก็บเลขเต็มทุกหลัก แต่เครื่องแสดงผลใหญ่เป็นรูป e: ไม่แสดงขั้นที่ขัดกับจอ
+      if (steps && (/e[−-]?\d/.test(res) || steps.some((t) => /\d{13,}/.test(String(t))))) steps = null;
       const html = '<strong>คำตอบ = ' + esc(res) + '</strong>' + (steps && steps.length && Hk.stepsHtml ? Hk.stepsHtml(steps) : '');
       if (Hk.show) Hk.show(out, html); else { out.hidden = false; out.innerHTML = html; }
       if (fracBtn) {
