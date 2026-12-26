@@ -51,6 +51,7 @@ html[data-theme=dark] .craft-form[data-skin=teal]{--cc-abt:#DDE4E1;--cc-abi:#BEC
 .cc-mode{position:absolute;left:24px;top:8px;font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--cc-op-fg);background:var(--cc-op-bg);border-radius:8px;padding:2px 8px;line-height:1.4}
 .cc-toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:6;background:var(--cc-result);color:var(--cc-bg);border-radius:10px;padding:8px 16px;font-size:14px;white-space:nowrap}
 .cc-toast[hidden]{display:none}
+.cc-toast.cc-toast-key{white-space:normal;text-align:center;width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;pointer-events:none;font-size:13px;line-height:1.35}
 
 /* ---- แถบหัวแอป (SciCraft / MathCraft) ---- */
 .cc-appbar{flex:none;display:flex;align-items:center;height:var(--ab);padding:0 0 0 16px}
