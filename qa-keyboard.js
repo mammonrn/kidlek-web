@@ -106,6 +106,44 @@ ok('ตัวเลขเกินจำนวนหลักสูงสุด�
 ok('sci: นิพจน์ยาวเกิน 120 ตัวแล้วพิมพ์เลขต่อ → ข้อความ', async () => { const r = rig('sci'); await r.type('1+'.repeat(60)); await r.type('9'); assert.ok(r.kb.error && thai(r.ui.msg)); });
 ok('ข้อความเตือนบอกคำที่ใช้ไม่ได้ ที่ที่ใช้ได้ และว่าไม่ได้ใส่ในโจทย์', async () => { const r = rig('daily'); await r.type('sqrt'); assert.ok(r.ui.msg.includes('sqrt') && r.ui.msg.includes('ไม่ได้ใส่ในโจทย์') && r.ui.msg.includes('วิทยาศาสตร์'), r.ui.msg); });
 
+// ---- Poom 27 Dec 2026 (kidlek-wrong-answer): ชื่อฟังก์ชันที่หน้านั้นไม่มี/คำไม่รู้จัก ≥2 ตัว → ข้ามค่าทั้งก้อน · Enter / = ไม่ให้คำตอบ · ข้อความไทย ----
+const noAnswer = (r) => (r.page.lastExpr === undefined ? r.page.input.lastExpression : r.page.lastExpr) === null;
+const GAPS = [['daily', 'log(1000)'], ['math', 'log(1000)'], ['daily', '2+tan(45)'], ['math', '2+tan(45)'], ['daily', 'tan45'], ['math', 'tan45'], ['daily', 'sin(30)'], ['math', 'sin(30)'],
+  ['daily', '2+abc(3)'], ['math', '2+abc(3)'], ['sci', '2+abc(3)'], ['daily', '2+foo(3+(4*2))'], ['math', '2+foo(3+(4*2))'], ['sci', '2+foo(3+(4*2))'], ['sci', '2+abc7'], ['daily', '5+sqrt(16)'],
+  ['sci', 'abs(2)+1'], ['daily', 'pi*2'], ['sci', 'mod'], ['daily', '2+tank(3)'], ['sci', '1+qq(9)']];
+for (const [kind, text] of GAPS) for (const eq of ['Enter', '=']) {
+  ok('ขาดส่วน ' + kind + ': ' + text + ' + ' + eq + ' → ไม่มีคำตอบ ข้อความไทย', async () => {
+    const r = rig(kind); await r.type(text); assert.ok(r.kb.incomplete, 'ต้องจำว่าโจทย์ขาด'); r.kb.handleKey(eq);
+    assert.ok(noAnswer(r), 'ห้ามมีคำตอบ: ' + r.res); assert.ok(r.ui.shown && thai(r.ui.msg) && r.ui.msg.includes('จึงไม่แสดงคำตอบ'), r.ui.msg);
+    for (const skipped of ['1000', '45', '30', '16', '(9)']) assert.ok(!r.expr.includes(skipped), 'ค่าที่ถูกข้ามต้องไม่เข้าโจทย์ (' + skipped + '): ' + r.expr);
+  });
+}
+ok('ขาดส่วน: ค่าของฟังก์ชันที่ไม่รองรับไม่เข้าโจทย์ (2+tan(45) บนหน้าแรก → จอเหลือ 2+)', async () => { const r = rig('daily'); await r.type('2+tan(45)'); assert.strictEqual(r.expr, '2+'); });
+ok('ขาดส่วน: วงเล็บซ้อน ข้ามจนถึงตัวปิดที่คู่กัน แล้วต่อด้วย +1 ได้', async () => { const r = rig('daily'); await r.type('foo(3+(4*2))+1'); assert.strictEqual(r.expr, '1'); assert.ok(r.kb.incomplete); r.enter(); assert.ok(noAnswer(r)); });
+ok('ขาดส่วน: เลขที่พิมพ์ติดกัน tan45 ข้ามทั้งเลข ไม่เหลือ 5', async () => { const r = rig('daily'); await r.type('tan45'); assert.strictEqual(r.expr, ''); r.enter(); assert.ok(noAnswer(r)); });
+ok('ขาดส่วน: ข้อความเตือนหายเองได้ แต่ Enter ยังไม่ให้คำตอบ (สถานะอยู่จนกด Esc/AC/ลบ)', async () => {
+  const page = E.newPage('daily'), ui = { shown: false, msg: '', sticky(m) { this.msg = m; this.shown = true; }, hide() { this.shown = false; } };
+  const kb = K.create({ kind: 'daily', page, KEYS: new Set(IDS.daily), press: (id) => page.press(id), ui, errMs: 150 });
+  for (const c of 'log(9)') kb.handleKey(c);
+  await sleep(300); assert.ok(!ui.shown); assert.ok(kb.incomplete); kb.handleKey('Enter'); assert.ok(ui.shown && page.input.lastExpression === null);
+});
+for (const how of ['Escape', 'Delete', 'Backspace', 'click-clear', 'click-back']) ok('ขาดส่วน: ' + how + ' ล้างสถานะ แล้วคิดต่อได้ถูก', async () => {
+  const r = rig('daily'); await r.type('1+log(5)');
+  const click = (key) => r.kb.onClick({ closest: (q) => (q === '[data-key]' ? { dataset: { key } } : null) });
+  if (how === 'click-clear') click('clear'); else if (how === 'click-back') click('back'); else r.kb.handleKey(how);
+  assert.ok(!r.kb.incomplete, how);
+  r.page.press('clear');
+  await r.type('1+1'); r.enter(); assert.strictEqual(r.res, '2', how);
+});
+ok('ขาดส่วน: ปุ่ม = บนจอ (gate) ถูกกันและขึ้นข้อความ · ปุ่มอื่นผ่าน', async () => { const r = rig('daily'); await r.type('3+sin(2)'); assert.strictEqual(r.kb.gate('equals'), true); assert.ok(r.ui.shown && noAnswer(r)); assert.strictEqual(r.kb.gate('d5'), false); const s = rig('sci'); await s.type('3+abc(2)'); assert.strictEqual(s.kb.gate('eq'), true); });
+ok('ไม่ขาด: gate ไม่กันปุ่ม = ตอนโจทย์ปกติ', async () => { const r = rig('daily'); await r.type('3+4'); assert.strictEqual(r.kb.gate('equals'), false); });
+for (const kind of ['daily', 'math', 'sci']) ok(kind + ': 12+q5 (ตัวอักษรเดียวพิมพ์พลาด) พิมพ์ต่อได้ทันทีและได้ 17', async () => {
+  const r = rig(kind); await r.type('12+q5'); assert.ok(!r.kb.incomplete, 'ตัวเดียวไม่ทำให้โจทย์ขาด'); r.enter(); assert.strictEqual(r.res, '17'); });
+ok('sci: tan45 = 1 (ไม่เปลี่ยน)', async () => { const r = rig('sci'); await r.type('tan45'); r.enter(); assert.ok(near(num(r.res), 1)); assert.ok(!r.kb.incomplete); });
+ok('sci: log(1000)=3 sin(30)=0.5 ยังได้และไม่ขาด', async () => { for (const [t, w] of [['log(1000)', 3], ['sin(30)', 0.5]]) { const r = rig('sci'); await r.type(t); r.enter(); assert.ok(near(num(r.res), w), t); assert.ok(!r.kb.incomplete); } });
+ok('ฟังก์ชันที่หน้านั้นมี ไม่ถูกข้าม: math sqrt(16)+1=5, abs(-5)=5', async () => { for (const [t, w] of [['sqrt(16)+1', 5], ['abs(-5)', 5]]) { const r = rig('math'); await r.type(t); r.enter(); assert.strictEqual(num(r.res), w, t); } });
+ok('ขาดส่วนแล้วพิมพ์เลขต่อ ไม่ทำให้ได้คำตอบผิด (5+log(10)3 = ไม่มีคำตอบ)', async () => { const r = rig('daily'); await r.type('5+log(10)3'); r.enter(); assert.ok(noAnswer(r)); });
+
 (async () => {
   for (const [name, fn] of tests) { total++; try { await fn(); console.log('PASS ' + name); } catch (e) { fails++; console.log('FAIL ' + name + '\n  ' + String(e.message).split('\n').slice(0, 4).join('\n  ')); } }
   console.log((total - fails) + '/' + total + ' ผ่าน');

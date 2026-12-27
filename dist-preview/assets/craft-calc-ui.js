@@ -22,6 +22,10 @@
     const TAIL = ' · ไม่ได้ใส่ในโจทย์';
     const ERR_MS = o.errMs || 4000;   // ข้อความเตือนหายเองใน 4 วินาที (Poom 27 Dec 2026) · คีย์ที่ใช้ได้ถัดไปทำงานทันทีและข้อความหายด้วย
     let buf = '', bufTimer = 0, kbErr = false, errTimer = 0, skipParen = null, absDepths = [];
+    // โจทย์ขาดส่วนหนึ่ง (Poom 27 Dec 2026): ชื่อฟังก์ชันที่หน้านี้ไม่มี/คำที่ไม่รู้จักตั้งแต่ 2 ตัวอักษร ถูกข้ามทั้งก้อน (วงเล็บจนถึงตัวปิดที่คู่กัน หรือเลขที่พิมพ์ติดกัน)
+    // gap = ต้องไม่แสดงคำตอบจนกว่าจะกด Esc / AC / ลบ · skip = กำลังข้ามค่าของคำนั้น · unk = ตัวอักษรเดี่ยวที่เพิ่งถูกปฏิเสธ (ถ้าตามด้วยตัวอักษรอีกตัว = คำที่ไม่รู้จัก)
+    let gap = false, skip = null, unk = '', uw = '';
+    const changed = () => { if (ui.changed) ui.changed(); };
 
     const exprNow = () => (isSci ? page.expr : page.input.expression);
     function openParens() { const e = exprNow(); return (e.match(/\(/g) || []).length - (e.match(/\)/g) || []).length; }
@@ -29,25 +33,30 @@
     function clearBuf() { clearTimeout(bufTimer); bufTimer = 0; buf = ''; }
     function resetKb() {
       const had = kbErr || buf !== '';
-      clearBuf(); clearTimeout(errTimer); errTimer = 0; kbErr = false; skipParen = null; absDepths = [];
+      clearBuf(); clearTimeout(errTimer); errTimer = 0; kbErr = false; skipParen = null; absDepths = []; unk = '';
       if (had) hideSticky();
     }
     // ตัวที่ไม่รองรับไม่เข้าโจทย์ · ข้อความขึ้น แล้วหายเองใน ERR_MS หรือเมื่อคีย์ถัดไปทำงาน (ไม่ตัดทิ้งเงียบๆ)
-    function fail(msg) {
-      clearBuf(); skipParen = null; kbErr = true; stickyMsg(msg + TAIL);
+    function warn(msg) {
+      kbErr = true; stickyMsg(msg);
       clearTimeout(errTimer); errTimer = setTimeout(() => { errTimer = 0; if (kbErr) resetKb(); }, ERR_MS);
-      return false;
     }
+    function fail(msg) { clearBuf(); skipParen = null; warn(msg + TAIL); return false; }
+    function clearGap() { const had = gap || skip; gap = false; skip = null; unk = ''; uw = ''; if (had) changed(); }
+    function warnGap() { warn('หน้านี้ไม่มี “' + uw + '” จึงไม่แสดงคำตอบ · กด Esc หรือ ⌫ เพื่อเริ่มใหม่'); }
     function hintFor(w) {
       if (isSci) return '';
       if (isSciWord(w) && !MATH_WORDS.includes(w)) return ' · ใช้ได้ที่หน้าเครื่องคิดเลขวิทยาศาสตร์';
       return isMath ? '' : ' · ใช้ได้ที่หน้า /แอป/ หรือหน้าเครื่องคิดเลขวิทยาศาสตร์';
     }
     function badWord(w) {
+      if (w.length >= 2) { gap = true; skip = { k: 'await' }; uw = w; unk = ''; changed(); }
+      else if (/^[A-Za-z]$/.test(w)) unk = w;
       if (ALL_WORDS.has(w)) return fail('หน้านี้ไม่มี “' + w + '”' + hintFor(w));
       return fail('ไม่รู้จัก “' + w + '” ใช้ได้เฉพาะชื่อฟังก์ชันที่มีปุ่มในหน้านี้');
     }
     function badChar(ch) {
+      if (/^[A-Za-z]$/.test(ch)) unk = ch;
       if (/[฀-๿]/.test(ch)) return fail('กำลังพิมพ์ภาษาไทยอยู่ สลับคีย์บอร์ดเป็นภาษาอังกฤษก่อน');
       return fail('หน้านี้ใช้ “' + ch + '” ไม่ได้');
     }
@@ -123,31 +132,69 @@
       if (buf.length === 1 || ALL_WORDS.has(buf.toLowerCase())) bufTimer = setTimeout(() => { bufTimer = 0; commitBuf(); }, WORD_WAIT);
     }
     function typeLetter(ch) {
+      if (unk) { badWord(unk + ch); return; }   // ตัวอักษรเดี่ยวที่ถูกปฏิเสธ + ตัวอักษรถัดไป = คำที่ไม่รู้จัก
       const nb = buf + ch, w = nb.toLowerCase();
       if (PREFIXES.has(w)) { buf = nb; showBuf(); return; }
       if (ALL_WORDS.has(w)) { buf = nb; commitBuf(); return; }
       if (buf !== '') {
         // คำเดิมจบแล้ว (sin หรือตัวเดี่ยว) ตามด้วยตัวอักษรที่ต่อไม่ได้ → ทำคำเดิม แล้วเริ่มคำใหม่ · ถ้าคำเดิมไม่ใช่คำ → ไม่รู้จัก
-        if (ALL_WORDS.has(buf.toLowerCase()) || buf.length === 1) { if (commitBuf()) typeLetter(ch); return; }
+        if (ALL_WORDS.has(buf.toLowerCase()) || buf.length === 1) {
+          if (commitBuf()) typeLetter(ch);
+          else if (skip) badWord(uw + ch);   // คำเดิมใช้ไม่ได้ และตัวอักษรนี้เป็นส่วนของคำนั้น
+          else if (unk) typeLetter(ch);
+          return;
+        }
         clearBuf(); hideSticky(); badWord(w); return;
       }
       if (singleId(ch)) { pressSingle(ch); return; }
       badWord(w);
     }
 
+    // ข้ามค่าของคำที่ใช้ไม่ได้: true = กลืนคีย์นี้ (ไม่แตะข้อความเตือน)
+    function skipKey(ch, isLetter) {
+      if (ch === 'Escape' || ch === 'Delete' || ch === 'Backspace') { skip = null; return false; }
+      if (skip.k === 'await') {
+        if (isLetter) { badWord(uw + ch); return true; }
+        if (ch === '(') { skip = { k: 'paren', d: 1 }; return true; }
+        if (/^[0-9.,]$/.test(ch)) { skip = { k: 'num' }; return true; }
+        skip = null; return false;   // คำนี้ไม่มีค่าตามหลัง: โจทย์ยังขาด (gap) แต่คีย์นี้ทำงานต่อ
+      }
+      if (skip.k === 'num') {
+        if (/^[0-9.,]$/.test(ch)) return true;
+        skip = null; return false;
+      }
+      if (ch === 'Enter' || ch === '=') { skip = null; return false; }   // วงเล็บไม่ปิด: จบการข้าม
+      if (ch === '(') skip.d++;
+      else if (ch === ')' && --skip.d === 0) skip = null;
+      return true;
+    }
+
     function handleKey(ch) {
+      const isLetter = /^[A-Za-z]$/.test(ch);
+      if (skip && skipKey(ch, isLetter)) return;
+      const keepUnk = isLetter ? unk : '';
       if (kbErr) resetKb();   // ข้อความเตือนไม่ขวางคีย์ถัดไป: ปิดข้อความ แล้วคีย์นี้ทำงานทันทีในครั้งแรก
-      if (/^[A-Za-z]$/.test(ch)) { typeLetter(ch); return; }
+      unk = keepUnk;
+      if (isLetter) { typeLetter(ch); return; }
       if (ch === 'Backspace' && buf !== '') { buf = buf.slice(0, -1); if (buf === '') { clearBuf(); hideSticky(); } else showBuf(); return; }
-      if (ch === 'Escape' || ch === 'Delete') { clearBuf(); hideSticky(); skipParen = null; absDepths = []; }
-      else if (buf !== '' && !commitBuf()) return;
+      if (ch === 'Escape' || ch === 'Delete') { clearBuf(); hideSticky(); skipParen = null; absDepths = []; clearGap(); }
+      else if (buf !== '') { commitBuf(); if (skip && skipKey(ch, false)) return; }
+      if (ch === 'Backspace') clearGap();
+      if (gap && (ch === 'Enter' || ch === '=')) { warnGap(); return; }
       if (ch === '(' && skipParen !== null && skipParen === exprNow()) { skipParen = null; return; }
       skipParen = null;
       pressSingle(ch);
     }
 
-    function onClick(target) { if (target && target.closest && target.closest('[data-cc-res]')) return; if (kbErr || buf !== '') resetKb(); else { skipParen = null; absDepths = []; } }
-    return { handleKey, reset: resetKb, onClick, get error() { return kbErr; }, get pending() { return buf; } };
+    function onClick(target) {
+      if (target && target.closest && target.closest('[data-cc-res]')) return;
+      const k = target && target.closest && target.closest('[data-key]');
+      if (k && /^(?:clear|ac|back|del)$/.test(k.dataset.key)) clearGap();   // AC / ปุ่มลบบนจอล้างสถานะโจทย์ขาด
+      if (kbErr || buf !== '') resetKb(); else { skipParen = null; absDepths = []; }
+    }
+    // ปุ่ม = บนจอ: โจทย์ขาดส่วนหนึ่งห้ามคิดคำตอบ (true = กดแล้วถูกกันไว้ ขึ้นข้อความแล้ว)
+    function gate(id) { if (gap && /^(?:equals|eq)$/.test(id)) { warnGap(); return true; } return false; }
+    return { handleKey, reset: resetKb, onClick, gate, get incomplete() { return gap; }, get error() { return kbErr; }, get pending() { return buf; } };
   }
   root.CraftKeyboard = { create };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CraftKeyboard;
@@ -233,6 +280,7 @@
     let history = store.get(HKEY[kind], []);
     if (!Array.isArray(history)) history = [];
     let stepKey = null, fracState = null, toastTimer = 0;
+    let kb = null;   // คีย์บอร์ด (สร้างท้าย init) · ฟังก์ชันวาดจอเรียกใช้ก่อนสร้างได้
     if (toastEl) { toastEl.setAttribute('role', 'status'); toastEl.setAttribute('aria-live', 'polite'); toastEl.setAttribute('aria-atomic', 'true'); }
 
     function paintHist() {
@@ -282,7 +330,7 @@
     }
 
     function paintOut() {
-      if (!page.justEvaluated || page.error) { out.hidden = true; if (fracBtn) fracBtn.hidden = true; stepKey = null; fracState = null; return; }
+      if (!page.justEvaluated || page.error || (kb && kb.incomplete)) { out.hidden = true; if (fracBtn) fracBtn.hidden = true; stepKey = null; fracState = null; return; }
       const res = page.resultText;
       const key = (kind === 'sci' ? page.lastExpr : page.input.lastExpression) + '|' + res + '|' + (kind === 'sci' ? page.engine.angle : '');
       if (key === stepKey) return;
@@ -304,8 +352,10 @@
       const err = s.error !== '';
       exprSpan.textContent = s.expression;
       resEl.classList.toggle('is-err', err);
-      resSpan.textContent = err ? s.error : s.result;
-      resEl.setAttribute('aria-label', err ? s.error : 'ผลลัพธ์ ' + (s.result || 'ยังไม่มี') + ' แตะเพื่อคัดลอก');
+      // โจทย์ที่ขาดส่วนที่หน้านี้ไม่รองรับ: ช่องผลลัพธ์สดต้องไม่โชว์คำตอบของโจทย์ที่ขาด
+      const gapNow = !err && kb && kb.incomplete;
+      resSpan.textContent = err ? s.error : gapNow ? '' : s.result;
+      resEl.setAttribute('aria-label', err ? s.error : 'ผลลัพธ์ ' + ((gapNow ? '' : s.result) || 'ยังไม่มี') + ' แตะเพื่อคัดลอก');
       if (kind === 'sci') paintSci();
       paintOut();
       fit();
@@ -322,7 +372,7 @@
 
     form.addEventListener('click', (e) => {
       const b = e.target.closest('[data-key]');
-      if (b && form.contains(b)) { press(b.dataset.key); return; }
+      if (b && form.contains(b)) { if (kb && kb.gate(b.dataset.key)) return; press(b.dataset.key); return; }
       if (e.target.closest('[data-cc-open-history]')) { setHist(hist.hidden); return; }
       if (e.target.closest('[data-cc-close-history]')) { setHist(false); return; }
       const h = e.target.closest('[data-hist]');
@@ -331,7 +381,7 @@
     });
 
     function copy() {
-      if (resEl.classList.contains('is-err')) return;
+      if (resEl.classList.contains('is-err') || (kb && kb.incomplete)) return;
       const t = page.copyText;
       if (!t) return;
       const done = () => toast('คัดลอกผลลัพธ์แล้ว'), bad = () => toast('คัดลอกไม่ได้ เลือกข้อความเอง');
@@ -356,7 +406,7 @@
       toastEl.classList.add('cc-toast-key'); toastEl.textContent = msg; toastEl.hidden = false;
     }
     function hideSticky() { if (toastEl) { toastEl.classList.remove('cc-toast-key'); toastEl.hidden = true; } }
-    const kb = window.CraftKeyboard.create({ kind, page, KEYS, press, ui: { sticky: stickyMsg, hide: hideSticky } });
+    kb = window.CraftKeyboard.create({ kind, page, KEYS, press, ui: { sticky: stickyMsg, hide: hideSticky, changed: () => render() } });
     // คลิกปุ่มบนจอ = ผู้ใช้แก้เอง: ปิดข้อความ/คำที่ค้าง (ดักก่อน listener กดปุ่ม)
     form.addEventListener('click', (e) => kb.onClick(e.target), true);
 
