@@ -19,8 +19,9 @@
     const isSciWord = (w) => Object.prototype.hasOwnProperty.call(SCI_WORDS, w);
     const wordOnPage = (w) => (isSci ? isSciWord(w) && KEYS.has(SCI_WORDS[w][0]) : isMath ? MATH_WORDS.includes(w) && KEYS.has(w) : false);
     const WORD_WAIT = o.wait || 1500;   // ตัวอักษรเดี่ยวที่ยังเป็นต้นคำ (c, e, p) รอคำต่อไม่เกินเท่านี้ แล้วทำหน้าที่คีย์เดี่ยว (c = ล้าง ต้องไม่เกิน 2 วินาที)
-    const TAIL = ' · กด Esc หรือ ⌫ เพื่อแก้';
-    let buf = '', bufTimer = 0, kbErr = false, skipParen = null, absDepths = [];
+    const TAIL = ' · ไม่ได้ใส่ในโจทย์';
+    const ERR_MS = o.errMs || 4000;   // ข้อความเตือนหายเองใน 4 วินาที (Poom 27 Dec 2026) · คีย์ที่ใช้ได้ถัดไปทำงานทันทีและข้อความหายด้วย
+    let buf = '', bufTimer = 0, kbErr = false, errTimer = 0, skipParen = null, absDepths = [];
 
     const exprNow = () => (isSci ? page.expr : page.input.expression);
     function openParens() { const e = exprNow(); return (e.match(/\(/g) || []).length - (e.match(/\)/g) || []).length; }
@@ -28,10 +29,15 @@
     function clearBuf() { clearTimeout(bufTimer); bufTimer = 0; buf = ''; }
     function resetKb() {
       const had = kbErr || buf !== '';
-      clearBuf(); kbErr = false; skipParen = null; absDepths = [];
+      clearBuf(); clearTimeout(errTimer); errTimer = 0; kbErr = false; skipParen = null; absDepths = [];
       if (had) hideSticky();
     }
-    function fail(msg) { clearBuf(); skipParen = null; kbErr = true; stickyMsg(msg + TAIL); return false; }
+    // ตัวที่ไม่รองรับไม่เข้าโจทย์ · ข้อความขึ้น แล้วหายเองใน ERR_MS หรือเมื่อคีย์ถัดไปทำงาน (ไม่ตัดทิ้งเงียบๆ)
+    function fail(msg) {
+      clearBuf(); skipParen = null; kbErr = true; stickyMsg(msg + TAIL);
+      clearTimeout(errTimer); errTimer = setTimeout(() => { errTimer = 0; if (kbErr) resetKb(); }, ERR_MS);
+      return false;
+    }
     function hintFor(w) {
       if (isSci) return '';
       if (isSciWord(w) && !MATH_WORDS.includes(w)) return ' · ใช้ได้ที่หน้าเครื่องคิดเลขวิทยาศาสตร์';
@@ -130,11 +136,7 @@
     }
 
     function handleKey(ch) {
-      if (kbErr) {
-        if (ch === 'Backspace') { resetKb(); return; }
-        if (ch !== 'Escape' && ch !== 'Delete') return;   // ข้อความค้างจนผู้ใช้แก้ · ไม่คำนวณ ไม่รับตัวต่อไป
-        resetKb();
-      }
+      if (kbErr) resetKb();   // ข้อความเตือนไม่ขวางคีย์ถัดไป: ปิดข้อความ แล้วคีย์นี้ทำงานทันทีในครั้งแรก
       if (/^[A-Za-z]$/.test(ch)) { typeLetter(ch); return; }
       if (ch === 'Backspace' && buf !== '') { buf = buf.slice(0, -1); if (buf === '') { clearBuf(); hideSticky(); } else showBuf(); return; }
       if (ch === 'Escape' || ch === 'Delete') { clearBuf(); hideSticky(); skipParen = null; absDepths = []; }

@@ -53,26 +53,49 @@ ok('คีย์ตัวเดียวเดิมอื่นๆ ยังเ
 
 // ---- ไม่รองรับ → ข้อความไทย ไม่มีคำตอบ ----
 function blocked(kind, text, why) {
-  ok(kind + ': ' + text + ' → ข้อความไทย ไม่มีคำตอบ (' + why + ')', async () => {
-    const r = rig(kind); await r.type(text); r.enter();
-    assert.ok(r.ui.shown && thai(r.ui.msg), 'ต้องมีข้อความไทย: ' + JSON.stringify(r.ui.msg));
-    assert.ok(r.kb.error, 'ต้องอยู่สถานะค้าง');
-    assert.strictEqual(r.page.lastExpr === undefined ? r.page.input.lastExpression : r.page.lastExpr, null, 'ห้ามมีคำตอบ');
+  // Poom 27 Dec 2026: ข้อความขึ้นตอนพิมพ์ตัวที่ไม่รองรับ (ไม่ตัดทิ้งเงียบๆ) · ตัวนั้นไม่เข้าโจทย์ · คีย์ที่ใช้ได้ถัดไปทำงานตามปกติ
+  ok(kind + ': ' + text + ' → ข้อความไทยขึ้น และตัวที่ไม่รองรับไม่เข้าโจทย์ (' + why + ')', async () => {
+    const r = rig(kind); let seen = '';
+    for (const ch of text) { r.kb.handleKey(ch); if (r.ui.shown && thai(r.ui.msg)) seen = r.ui.msg; }
+    assert.ok(seen, 'ต้องเคยมีข้อความไทย');
+    const ex = r.expr;
+    for (const bad of ['foo', 'sqr(', 'abs', '&', '^', '!', 'ก', 'log', 'sin', 'pi', 'mod']) {
+      const okHere = (kind === 'sci' && ['sin', 'log', 'pi'].includes(bad)) || (kind === 'math' && ['abs', 'pi', 'mod', '^'].includes(bad)) || (kind === 'sci' && bad === '^');
+      if (!okHere) assert.ok(!ex.includes(bad), 'โจทย์มี ' + bad + ': ' + ex);
+    }
   });
 }
 blocked('sci', 'foo(2)', 'ไม่รู้จัก'); blocked('sci', 'sqr(9)', 'ชื่อไม่ครบ'); blocked('sci', '2&3', 'อักขระ'); blocked('sci', 'abs(2)', 'sci ไม่มีปุ่ม abs'); blocked('sci', 'mod', 'ของ /แอป/');
 blocked('daily', 'sqrt(16)', 'ไม่มีฟังก์ชัน'); blocked('daily', '2^3', '^'); blocked('daily', 'sin(30)', 'sin'); blocked('daily', 'pi*2', 'pi'); blocked('daily', '2!', '!'); blocked('daily', 'abs(2)', 'abs');
 blocked('math', 'sin(30)', 'ของ sci'); blocked('math', 'log(1000)', 'ของ sci'); blocked('math', '2e3', 'e'); blocked('daily', 'ก', 'อักษรไทย'); blocked('sci', 'ก', 'อักษรไทย'); blocked('math', 'ก', 'อักษรไทย');
-ok('daily: sqrt(16) Enter ต้องไม่ได้ 16 (หน้าจอไม่มีโจทย์/ผลค้าง)', async () => { const r = rig('daily'); await r.type('sqrt(16)'); r.enter(); assert.ok(r.ui.shown); assert.ok(!/16/.test(r.page.snap().expression), 'จอโจทย์ต้องไม่มี 16: ' + r.expr); });
+ok('daily: พิมพ์ sqrt แล้วข้อความขึ้น และ sqrt ไม่เข้าโจทย์ (คีย์ที่ใช้ได้ถัดไป เช่น "(" ทำงานตามปกติ ตามที่ Poom สั่ง 27 Dec)', async () => { const r = rig('daily'); await r.type('sqrt'); assert.ok(r.ui.shown && /sqrt/.test(r.ui.msg)); assert.strictEqual(r.expr, ''); });
 ok('ข้อความค้างจน Esc หรือ Backspace หรือกดปุ่มบนจอ แล้วคิดต่อได้', async () => {
   for (const how of ['Escape', 'Backspace', 'click']) {
-    const r = rig('daily'); await r.type('z'); r.enter();
+    const r = rig('daily'); await r.type('z');
     assert.ok(r.ui.shown); await sleep(50); assert.ok(r.ui.shown, 'ต้องค้าง');
     if (how === 'click') r.kb.onClick({ closest: () => null }); else r.kb.handleKey(how);
     assert.ok(!r.ui.shown, how); await r.type('1+1'); r.enter(); assert.strictEqual(r.res, '2', how);
   }
 });
-ok('ระหว่างข้อความค้าง ตัวอักษรต่อๆ มาและ Enter ไม่เข้าเครื่อง', async () => { const r = rig('daily'); await r.type('^12'); r.enter(); assert.strictEqual(r.expr, ''); assert.ok(r.ui.shown); });
+ok('ข้อความเตือนไม่ขวางคีย์ถัดไป: คีย์ที่ใช้ได้ทำงานครั้งแรกทันที ข้อความหาย ตัวที่ไม่รองรับไม่เข้าโจทย์', async () => {
+  for (const kind of ['daily', 'math', 'sci']) {
+    const r = rig(kind); r.kb.handleKey('&');
+    assert.ok(r.ui.shown && thai(r.ui.msg), kind + ': ต้องมีข้อความไทย'); assert.strictEqual(r.expr, '', kind + ': ตัวที่ไม่รองรับห้ามเข้าโจทย์');
+    r.kb.handleKey('7'); assert.ok(!r.ui.shown, kind + ': ข้อความต้องหายเมื่อคีย์ถัดไปทำงาน'); assert.ok(!r.kb.error); assert.strictEqual(r.expr, '7', kind + ': เลข 7 ต้องเข้าครั้งแรก');
+    await r.type('+3'); r.enter(); assert.strictEqual(num(r.res), 10, kind);
+  }
+});
+ok('ตัวไม่รองรับซ้ำติดกัน: ข้อความขึ้นทุกครั้ง ไม่เข้าโจทย์ แล้วคีย์ที่ใช้ได้ยังทำงาน', async () => { const r = rig('daily'); await r.type('1&'); assert.ok(r.ui.shown); assert.strictEqual(r.expr, '1'); await r.type('&'); assert.ok(r.ui.shown); assert.strictEqual(r.expr, '1'); await r.type('2'); assert.ok(!r.ui.shown); assert.strictEqual(r.expr, '12'); });
+function bare(errMs) {
+  const page = E.newPage('daily'), ui = { shown: false, msg: '', sticky(m) { this.msg = m; this.shown = true; }, hide() { this.shown = false; } };
+  return { page, ui, kb: K.create({ kind: 'daily', page, KEYS: new Set(IDS.daily), press: (id) => page.press(id), ui, errMs }) };
+}
+ok('ข้อความเตือนหายเองที่ 4 วินาที (ค่าเริ่มต้น) ไม่หายก่อน แล้วพิมพ์ต่อได้', async () => {
+  const { page, ui, kb } = bare(); kb.handleKey('&'); assert.ok(ui.shown);
+  await sleep(3500); assert.ok(ui.shown, 'ต้องยังอยู่ที่ 3.5 วินาที'); await sleep(800); assert.ok(!ui.shown, 'ต้องหายที่ 4 วินาที'); assert.ok(!kb.error);
+  kb.handleKey('5'); assert.strictEqual(page.snap().expression, '5');
+});
+ok('ข้อความที่สองไม่ถูกตัวจับเวลาของข้อความแรกลบก่อนเวลา', async () => { const { ui, kb } = bare(200); kb.handleKey('&'); await sleep(120); kb.handleKey('&'); await sleep(120); assert.ok(ui.shown, 'ต้องยังอยู่'); await sleep(150); assert.ok(!ui.shown); });
 ok('daily: ")" ที่ไม่มีวงเล็บเปิด และ "(" ที่ปุ่มใส่ไม่ได้ → ข้อความ', async () => { let r = rig('daily'); await r.type('2)'); assert.ok(r.kb.error && thai(r.ui.msg)); r = rig('daily'); await r.type('(2+3'); r.kb.handleKey('('); assert.ok(r.kb.error && thai(r.ui.msg)); });
 ok('ตัวเลขเกินจำนวนหลักสูงสุดที่เครื่องไม่รับ → ข้อความ (daily 15 หลัก, ปกติ 14 ไม่ขึ้น)', async () => {
   let r = rig('daily'); await r.type('1'.repeat(15)); assert.ok(!r.kb.error); await r.type('1'); assert.ok(r.kb.error && thai(r.ui.msg));
@@ -81,7 +104,7 @@ ok('ตัวเลขเกินจำนวนหลักสูงสุด�
   r = rig('daily'); await r.type('7+7'); r.enter(); await r.type('7'); assert.ok(!r.kb.error);
 });
 ok('sci: นิพจน์ยาวเกิน 120 ตัวแล้วพิมพ์เลขต่อ → ข้อความ', async () => { const r = rig('sci'); await r.type('1+'.repeat(60)); await r.type('9'); assert.ok(r.kb.error && thai(r.ui.msg)); });
-ok('ข้อความเตือนบอกคำที่ใช้ไม่ได้ และบอกว่าทำอย่างไรต่อ', async () => { const r = rig('daily'); await r.type('sqrt'); assert.ok(r.ui.msg.includes('sqrt') && /Esc/.test(r.ui.msg) && r.ui.msg.includes('วิทยาศาสตร์'), r.ui.msg); });
+ok('ข้อความเตือนบอกคำที่ใช้ไม่ได้ ที่ที่ใช้ได้ และว่าไม่ได้ใส่ในโจทย์', async () => { const r = rig('daily'); await r.type('sqrt'); assert.ok(r.ui.msg.includes('sqrt') && r.ui.msg.includes('ไม่ได้ใส่ในโจทย์') && r.ui.msg.includes('วิทยาศาสตร์'), r.ui.msg); });
 
 (async () => {
   for (const [name, fn] of tests) { total++; try { await fn(); console.log('PASS ' + name); } catch (e) { fails++; console.log('FAIL ' + name + '\n  ' + String(e.message).split('\n').slice(0, 4).join('\n  ')); } }
